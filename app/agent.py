@@ -111,14 +111,16 @@ class CheckFaqResponse(BaseModel):
     context: list[Document]
 
 
-def create_inhouse_agent(settings: Settings, checkpointer=None, search=None):
+def create_inhouse_agent(settings: Settings, checkpointer=None, search=None, model: str | None = None):
     """에이전트를 조립해 반환한다. 도구·프롬프트는 원본과 동일.
 
     - checkpointer: 3장에서 세션(대화 기록) 저장소를 끼워 넣는 자리.
-    - search: 검색 함수를 밖에서 만들어 공유할 때 (없으면 여기서 만든다).
+    - search: 검색 함수를 밖에서 만들어 공유할 때 (라우팅으로 에이전트가 2개여도 검색 스택은 하나).
+    - model: 다른 모델의 에이전트를 만들 때 (7.2 라우팅). 도구 내부의 LLM 호출도 같은 모델을 쓴다 —
+      라우팅이 진짜 비용을 줄이려면 도구 안까지 싼 모델이어야 한다.
     """
     # stream_usage=True (4.1): 스트리밍 마지막 청크에 usage를 싣는다 — 프록시(OPENAI_BASE_URL)를 쓰면 기본값이 꺼져 done 비용이 0이 된다
-    llm = ChatOpenAI(model=settings.llm_model, max_tokens=settings.max_tokens, stream_usage=True)
+    llm = ChatOpenAI(model=model or settings.llm_model, max_tokens=settings.max_tokens, stream_usage=True)
     if search is None:
         search = build_search(settings, build_vector_store(settings))
 

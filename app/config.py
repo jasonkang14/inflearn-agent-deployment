@@ -25,6 +25,7 @@ class Settings(BaseSettings):
 
     # --- 모델 ---
     llm_model: str = "gpt-4.1"
+    small_llm_model: str = "gpt-4.1-mini"  # 7.2 라우팅용 (10.1 폴백 모델로도 쓴다)
     embedding_model: str = "text-embedding-3-large"
     max_tokens: int = 4096
 
@@ -48,6 +49,8 @@ class Settings(BaseSettings):
     cache_primer: bool = False
     trim_mode: Literal["off", "keep_prefix", "naive"] = "keep_prefix"
     history_turns: int = 3  # 모델에 보내는 최근 대화 턴 수 (트리밍 창)
+    # 7.2 모델 라우팅: 난이도 분류 → simple은 mini 에이전트, complex는 gpt-4.1 에이전트
+    routing: bool = False
 
 
 @lru_cache

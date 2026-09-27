@@ -34,10 +34,20 @@ def sse(data: dict) -> str:
     return f"data: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
-async def event_stream(agent, message: str, session_id: str, *, node_filter: bool = True) -> AsyncIterator[str]:
-    usage_cb = UsageMetadataCallbackHandler()
+async def event_stream(
+    agent,
+    message: str,
+    session_id: str,
+    *,
+    node_filter: bool = True,
+    model: str | None = None,
+    difficulty: str | None = None,
+    usage_cb: UsageMetadataCallbackHandler | None = None,
+    t0: float | None = None,
+) -> AsyncIterator[str]:
+    usage_cb = usage_cb or UsageMetadataCallbackHandler()  # 7.2: 라우터가 분류기 호출부터 모은 usage·시각을 이어 받는다
     config = run_config(session_id, usage_cb)
-    t0 = time.perf_counter()
+    t0 = t0 or time.perf_counter()
     await close_dangling_tool_calls(agent, session_id)  # 4.2: 지난 턴이 도구 단계에서 끊겼다면 먼저 닫는다
 
     yield sse({"type": "session", "session_id": session_id})
@@ -75,5 +85,7 @@ async def event_stream(agent, message: str, session_id: str, *, node_filter: boo
             "latency_s": round(time.perf_counter() - t0, 3),
             "request_id": current_request_id(),  # 6.1
             "worker_pid": WORKER_PID,
+            "model": model,  # 7.2
+            "difficulty": difficulty,
         }
     )

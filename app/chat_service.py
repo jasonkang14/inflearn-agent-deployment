@@ -72,4 +72,18 @@ def usage_from(cb: UsageMetadataCallbackHandler) -> Usage:
         inp += usage.get("input_tokens", 0)
         out += usage.get("output_tokens", 0)
         cached += (usage.get("input_token_details") or {}).get("cache_read", 0)
-    return Usage(input_tokens=inp, output_tokens=out, cache_read_tokens=cached)
+    return Usage(input_tokens=inp, output_tokens=out, cache_read_tokens=cached, models=sorted(cb.usage_metadata))
+
+
+async def pick_agent(state, message: str, callbacks=None):
+    """7.2: 라우팅이 켜져 있으면 난이도를 분류해 에이전트를 고른다 → (agent, model, difficulty).
+
+    callbacks: 그 요청의 usage 콜백 — 분류기(mini 1회)의 토큰도 응답의 usage·cost_usd에 들어간다.
+    """
+    settings = state.settings
+    if getattr(state, "classify", None):
+        level = await state.classify(message, callbacks)
+        if level == "simple":
+            return state.mini_agent, settings.small_llm_model, level
+        return state.agent, settings.llm_model, level
+    return state.agent, settings.llm_model, None

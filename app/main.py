@@ -38,6 +38,17 @@ async def lifespan(app: FastAPI):
     async with build_checkpointer(settings) as checkpointer:
         search = build_search(settings, build_vector_store(settings))
         app.state.agent = create_inhouse_agent(settings, checkpointer=checkpointer, search=search)
+        # 7.2: 라우팅이 켜지면 mini 에이전트 + 난이도 분류기를 함께 준비한다.
+        # 두 에이전트가 같은 checkpointer·검색 스택을 공유하므로 세션은 모델과 무관하게 이어진다.
+        app.state.mini_agent = None
+        app.state.classify = None
+        if settings.routing:
+            from app.routing import build_classifier
+
+            app.state.mini_agent = create_inhouse_agent(
+                settings, checkpointer=checkpointer, search=search, model=settings.small_llm_model
+            )
+            app.state.classify = build_classifier(settings)
         yield
 
 

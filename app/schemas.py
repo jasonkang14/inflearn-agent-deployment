@@ -17,7 +17,8 @@ class ChatRequest(BaseModel):
 class Usage(BaseModel):
     input_tokens: int = 0
     output_tokens: int = 0
-    cache_read_tokens: int = 0  # 7.1 프롬프트 캐싱 검증용 (같은 프롬프트를 반복하면 >0 — 7.1에서 의도적으로 키운다)
+    cache_read_tokens: int = 0  # 7.1 프롬프트 캐싱 검증용
+    models: list[str] = []  # 7.2: 이 요청에서 실제로 호출된 모델들 (도구 내부 LLM까지 mini인지 증명)
 
 
 class ChatResponse(BaseModel):
@@ -30,6 +31,7 @@ class ChatResponse(BaseModel):
     model: str
     request_id: str | None = None  # 6.1: 응답 ↔ 로그 ↔ 트레이스를 잇는 열쇠
     worker_pid: int | None = None  # 6.1/8.1: 어느 워커가 답했나
+    difficulty: str | None = None  # 7.2: 라우팅 결과 (simple → mini, complex → gpt-4.1)
 
 
 class ErrorDetail(BaseModel):

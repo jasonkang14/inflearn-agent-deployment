@@ -29,6 +29,8 @@ services:
       # --- Part 2 최적화 스위치 — 호스트 환경 변수로 켠다. 예: CACHE_PRIMER=true docker compose up -d --build ---
       CACHE_PRIMER: ${CACHE_PRIMER:-false}       # 7.1
       TRIM_MODE: ${TRIM_MODE:-keep_prefix}       # 7.1 (naive = 고장 재현)
+      ROUTING: ${ROUTING:-false}                 # 7.2
+      SMALL_LLM_MODEL: ${SMALL_LLM_MODEL:-gpt-4.1-mini}   # 7.2 싼 모델 — 여기 없으면 호스트에서 바꿔도 조용히 무시된다
     depends_on:
       postgres:
         condition: service_healthy
