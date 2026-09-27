@@ -38,3 +38,15 @@ class ErrorDetail(BaseModel):
 
 class ErrorResponse(BaseModel):
     error: ErrorDetail
+
+
+class MessageOut(BaseModel):
+    role: str  # user | assistant
+    content: str
+
+
+class SessionMessages(BaseModel):
+    """3.2: 대화 기록 조회 응답 — 클라이언트가 새로고침 후 화면을 복원하는 데 쓴다."""
+
+    session_id: str
+    messages: list[MessageOut]

@@ -37,6 +37,8 @@ class Settings(BaseSettings):
 
     # --- 세션 (3장): memory | postgres ---
     checkpointer: Literal["memory", "postgres"] = "memory"  # 3.1 InMemorySaver (재시작하면 증발) · 3.2 postgres — 오타면 기동 시 에러
+    database_url: str = "postgresql://postgres:postgres@localhost:5432/agent"  # 3.2
+    db_pool_size: int = 10  # 3.2 커넥션 풀 크기 (워커당)
 
 
 @lru_cache

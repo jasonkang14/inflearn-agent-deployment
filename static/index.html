@@ -58,6 +58,20 @@ function showSession() {
 }
 showSession();
 
+// ── 대화 기록 복원 (3.2) ───────────────────────────────────
+// 세션이 서버(DB)에 살아 있으므로, 새로고침해도 이어서 대화할 수 있다.
+async function restore() {
+  if (!sessionId) return;
+  try {
+    const res = await fetch(`/sessions/${sessionId}/messages`);
+    if (!res.ok) return;
+    const data = await res.json();
+    for (const m of data.messages) add(m.role === "user" ? "me" : "bot", m.content);
+  } catch {}
+  window.__bt.historyLoaded = true;
+}
+restore();
+
 document.getElementById("new-chat").addEventListener("click", () => {
   sessionId = null;
   STORE.removeItem("session_id");

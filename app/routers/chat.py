@@ -12,7 +12,7 @@ from langchain_core.callbacks import UsageMetadataCallbackHandler
 from langchain_core.messages import HumanMessage
 
 from app.pricing import cost_usd as compute_cost
-from app.schemas import ChatRequest, ChatResponse, ErrorResponse, Usage
+from app.schemas import ChatRequest, ChatResponse, ErrorResponse, MessageOut, SessionMessages, Usage
 
 router = APIRouter()
 
@@ -78,3 +78,22 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
         latency_s=round(latency, 3),
         model=settings.llm_model,
     )
+
+
+@router.get("/sessions/{session_id}/messages", response_model=SessionMessages)
+async def session_messages(session_id: str, request: Request) -> SessionMessages:
+    """3.2: 클라이언트가 새로고침해도 대화를 복원할 수 있게 기록을 내려준다.
+
+    체크포인터에 쌓인 상태에서 사용자/어시스턴트 발화만 추려 반환한다
+    (도구 호출·도구 결과는 내부 기록이므로 제외). 모르는 세션은 빈 목록.
+    """
+    agent = request.app.state.agent
+    state = await agent.aget_state({"configurable": {"thread_id": session_id}})
+    messages = state.values.get("messages", []) if state.values else []
+    history: list[MessageOut] = []
+    for m in messages:
+        if m.type == "human":
+            history.append(MessageOut(role="user", content=str(m.content)))
+        elif m.type == "ai" and m.content and not getattr(m, "tool_calls", None):
+            history.append(MessageOut(role="assistant", content=str(m.content)))
+    return SessionMessages(session_id=session_id, messages=history)
