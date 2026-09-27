@@ -51,6 +51,10 @@ class Settings(BaseSettings):
     history_turns: int = 3  # 모델에 보내는 최근 대화 턴 수 (트리밍 창)
     # 7.2 모델 라우팅: 난이도 분류 → simple은 mini 에이전트, complex는 gpt-4.1 에이전트
     routing: bool = False
+    # 8.1 시맨틱 캐시: off | memory(워커별 — 고장 재현) | redis(공유)
+    semantic_cache: Literal["off", "memory", "redis"] = "off"
+    semantic_cache_threshold: float = 0.85
+    redis_url: str = "redis://localhost:6379/0"
 
 
 @lru_cache

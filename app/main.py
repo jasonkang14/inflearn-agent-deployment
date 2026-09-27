@@ -20,9 +20,10 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.agent import create_inhouse_agent
+from app.caching import build_cache
 from app.checkpoints import build_checkpointer
 from app.config import get_settings
-from app.observability import AccessLogMiddleware, setup_logging
+from app.observability import WORKER_PID, AccessLogMiddleware, setup_logging
 from app.retrieval import build_search, build_vector_store
 from app.routers import chat, demos
 
@@ -49,6 +50,8 @@ async def lifespan(app: FastAPI):
                 settings, checkpointer=checkpointer, search=search, model=settings.small_llm_model
             )
             app.state.classify = build_classifier(settings)
+        # 8.1: 시맨틱 캐시 — memory는 워커 안에, redis는 워커 밖(공유)에 산다
+        app.state.semantic_cache = build_cache(settings)
         yield
 
 
@@ -91,7 +94,7 @@ app.include_router(demos.router)  # 2.3: 고장 재현용 /demo/chat-blocking ·
 
 @app.get("/healthz")
 async def healthz():
-    return {"status": "ok", "version": app.version}
+    return {"status": "ok", "version": app.version, "pid": WORKER_PID}  # pid: 8.1 멀티 워커 데모에서 워커 구분
 
 
 # 클라이언트(2.2): 한 파일짜리 HTML을 같은 오리진에서 정적 파일로 서빙한다 → CORS가 필요 없다.

@@ -31,6 +31,8 @@ services:
       TRIM_MODE: ${TRIM_MODE:-keep_prefix}       # 7.1 (naive = 고장 재현)
       ROUTING: ${ROUTING:-false}                 # 7.2
       SMALL_LLM_MODEL: ${SMALL_LLM_MODEL:-gpt-4.1-mini}   # 7.2 싼 모델 — 여기 없으면 호스트에서 바꿔도 조용히 무시된다
+      SEMANTIC_CACHE: ${SEMANTIC_CACHE:-off}    # 8.1 (off | memory | redis)
+      SEMANTIC_CACHE_THRESHOLD: ${SEMANTIC_CACHE_THRESHOLD:-0.85}
     depends_on:
       postgres:
         condition: service_healthy

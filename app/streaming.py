@@ -1,4 +1,4 @@
-"""SSE 스트리밍 (4.1 토큰 · 4.2 진행 이벤트) — 토큰이 생기는 즉시, 도구 호출은 시작·완료 순간에 흘려보낸다.
+"""SSE 스트리밍 (4.1 토큰 · 4.2 진행 이벤트 · 8.1 캐시 적중 스트림) — 토큰이 생기는 즉시, 도구 호출은 시작·완료 순간에 흘려보낸다.
 
 와이어 포맷 (text/event-stream): 프레임마다 `data: <json>\\n\\n`, JSON의 `type`이 이벤트 종류.
     {"type": "session", "session_id": "..."}
@@ -34,6 +34,28 @@ def sse(data: dict) -> str:
     return f"data: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
+async def cached_stream(hit: dict, session_id: str, latency_s: float = 0.0) -> AsyncIterator[str]:
+    """8.1: 캐시 적중 응답 — 토큰 1개(완성 답변) + done. 클라이언트는 일반 스트림과 같은 코드로 처리한다."""
+    yield sse({"type": "session", "session_id": session_id})
+    yield sse({"type": "token", "content": hit["answer"], "node": "cache"})
+    yield sse(
+        {
+            "type": "done",
+            "session_id": session_id,
+            "sources": hit["sources"],
+            "usage": {},
+            "cost_usd": 0.0,
+            "latency_s": latency_s,  # 적중도 공짜 시간은 아니다 — 임베딩 1회 + Redis 조회 + 세션 기록
+            "request_id": current_request_id(),
+            "worker_pid": WORKER_PID,
+            "model": "cache",
+            "difficulty": None,
+            "cache_hit": True,
+            "cache_similarity": hit["similarity"],
+        }
+    )
+
+
 async def event_stream(
     agent,
     message: str,
@@ -44,6 +66,7 @@ async def event_stream(
     difficulty: str | None = None,
     usage_cb: UsageMetadataCallbackHandler | None = None,
     t0: float | None = None,
+    on_done=None,
 ) -> AsyncIterator[str]:
     usage_cb = usage_cb or UsageMetadataCallbackHandler()  # 7.2: 라우터가 분류기 호출부터 모은 usage·시각을 이어 받는다
     config = run_config(session_id, usage_cb)
@@ -75,6 +98,8 @@ async def event_stream(
 
     state = await agent.aget_state(config)
     messages = state.values.get("messages", [])
+    if on_done is not None and messages:  # 8.1: 미스였던 첫 질문의 답을 캐시에 적재
+        await on_done(messages[-1].content, sources_from(messages))
     yield sse(
         {
             "type": "done",
@@ -87,5 +112,6 @@ async def event_stream(
             "worker_pid": WORKER_PID,
             "model": model,  # 7.2
             "difficulty": difficulty,
+            "cache_hit": False,  # 8.1
         }
     )

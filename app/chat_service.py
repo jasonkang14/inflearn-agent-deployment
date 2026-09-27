@@ -5,7 +5,7 @@
 """
 
 from langchain_core.callbacks import UsageMetadataCallbackHandler
-from langchain_core.messages import ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 from app.observability import current_request_id
 from app.schemas import Usage
@@ -87,3 +87,21 @@ async def pick_agent(state, message: str, callbacks=None):
             return state.mini_agent, settings.small_llm_model, level
         return state.agent, settings.llm_model, level
     return state.agent, settings.llm_model, None
+
+
+async def is_first_turn(agent, session_id: str) -> bool:
+    """8.1: 세션의 **첫 질문**인가? (맥락 없는 질문만 시맨틱 캐시 대상)
+
+    '세션 없는 요청만 캐시'로 정의하면 session_id를 미리 만들어 보내는 클라이언트는 첫 질문도 캐시를 못 쓴다
+    (이 강의의 브라우저는 첫 질문에 id 없이 보낸다). 그래서 "대화 기록이 비어 있는가"로 판정한다 (DB 왕복 1회).
+    """
+    state = await agent.aget_state({"configurable": {"thread_id": session_id}})
+    return not (state.values or {}).get("messages")
+
+
+async def remember_cached_turn(agent, session_id: str, question: str, answer: str) -> None:
+    """8.1: 캐시로 답했더라도 세션에는 대화를 남긴다 — 안 그러면 후속 질문이 맥락을 잃는다 (3장 × 8.1 상호작용)."""
+    await agent.aupdate_state(
+        {"configurable": {"thread_id": session_id}},
+        {"messages": [HumanMessage(content=question), AIMessage(content=answer)]},
+    )

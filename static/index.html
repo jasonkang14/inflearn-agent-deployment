@@ -166,8 +166,9 @@ form.addEventListener("submit", async (e) => {
           const elapsedMs = Math.round(performance.now() - startedAt);
           const ttft = (window.__bt.last.firstTokenMs ?? elapsedMs) / 1000;
           const ttfp = (window.__bt.last.firstProgressMs ?? window.__bt.last.firstTokenMs ?? elapsedMs) / 1000;
-          meta(bubble, `첫 신호 ${ttfp.toFixed(1)}s · 첫 토큰 ${ttft.toFixed(1)}s · 전체 ${(elapsedMs / 1000).toFixed(1)}s · $${ev.cost_usd} · ${(ev.sources || []).join(", ") || "-"}`);
-          window.__bt.last = { ...window.__bt.last, doneEpoch: Date.now(), elapsedMs, status: 200, answer, cost: ev.cost_usd, sources: ev.sources };
+          const badge = ev.cache_hit ? "⚡ 캐시 적중 · " : "";   // 8.1: 다른 사용자의 답을 재사용했으면 표시
+          meta(bubble, `${badge}첫 신호 ${ttfp.toFixed(1)}s · 첫 토큰 ${ttft.toFixed(1)}s · 전체 ${(elapsedMs / 1000).toFixed(1)}s · $${ev.cost_usd} · worker ${ev.worker_pid ?? "-"} · ${(ev.sources || []).join(", ") || "-"}`);
+          window.__bt.last = { ...window.__bt.last, doneEpoch: Date.now(), elapsedMs, status: 200, answer, cost: ev.cost_usd, sources: ev.sources, cache: ev.cache_hit ? "hit" : "miss", pid: ev.worker_pid };
         } else if (ev.type === "error") {
           throw new Error(ev.detail || "stream error");
         }
