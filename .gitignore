@@ -7,3 +7,5 @@ __pycache__/
 data/
 # 강사용 강의 자료 (추적하지 않음 — 어느 태그를 checkout해도 워킹트리에 남는다)
 lectures/
+# 9.4 프롬프트 자동 개선 후보 (채택은 사람이 검토 후)
+prompts/system_*.txt

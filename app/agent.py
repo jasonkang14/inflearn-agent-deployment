@@ -38,7 +38,7 @@ FAQ_SOURCE = "employee_benefits_and_welfare_faq"
 PRIMER_PATH = ROOT / "prompts" / "primer.txt"
 
 
-def build_system_prompt(settings: Settings) -> str:
+def build_system_prompt(settings: Settings, base: str = SYSTEM_PROMPT) -> str:
     """7.1: 캐시가 걸리는 구조 — 요청마다 **바이트 단위로 동일한** 프리픽스를 앞에 둔다.
 
     OpenAI 자동 프롬프트 캐싱은 "1,024 토큰 이상의 동일 프리픽스"에만 적중한다. 이 에이전트의 시스템
@@ -48,8 +48,8 @@ def build_system_prompt(settings: Settings) -> str:
     매번 달라져 캐시가 깨진다.
     """
     if not settings.cache_primer:
-        return SYSTEM_PROMPT
-    return SYSTEM_PROMPT + "\n\n" + PRIMER_PATH.read_text(encoding="utf-8")
+        return base
+    return base + "\n\n" + PRIMER_PATH.read_text(encoding="utf-8")
 
 
 class TrimHistoryMiddleware(AgentMiddleware):
@@ -111,13 +111,16 @@ class CheckFaqResponse(BaseModel):
     context: list[Document]
 
 
-def create_inhouse_agent(settings: Settings, checkpointer=None, search=None, model: str | None = None):
+def create_inhouse_agent(
+    settings: Settings, checkpointer=None, search=None, model: str | None = None, system_prompt: str | None = None
+):
     """에이전트를 조립해 반환한다. 도구·프롬프트는 원본과 동일.
 
     - checkpointer: 3장에서 세션(대화 기록) 저장소를 끼워 넣는 자리.
     - search: 검색 함수를 밖에서 만들어 공유할 때 (라우팅으로 에이전트가 2개여도 검색 스택은 하나).
     - model: 다른 모델의 에이전트를 만들 때 (7.2 라우팅). 도구 내부의 LLM 호출도 같은 모델을 쓴다 —
       라우팅이 진짜 비용을 줄이려면 도구 안까지 싼 모델이어야 한다.
+    - system_prompt: 9.4 자동 개선 루프가 후보 프롬프트를 같은 에이전트 구조로 평가할 때.
     """
     # stream_usage=True (4.1): 스트리밍 마지막 청크에 usage를 싣는다 — 프록시(OPENAI_BASE_URL)를 쓰면 기본값이 꺼져 done 비용이 0이 된다
     llm = ChatOpenAI(model=model or settings.llm_model, max_tokens=settings.max_tokens, stream_usage=True)
@@ -190,7 +193,7 @@ Examples:
     return create_agent(
         model=llm,
         tools=[retriever_tool, check_faq, get_document_name],
-        system_prompt=build_system_prompt(settings),  # 7.1: 프라이머
+        system_prompt=build_system_prompt(settings, system_prompt or SYSTEM_PROMPT),  # 7.1: 프라이머 · 9.4: 후보도 같은 프라이머를 붙여 평가
         checkpointer=checkpointer,
         middleware=build_middleware(settings),  # 7.1: 히스토리 트리밍
     )
