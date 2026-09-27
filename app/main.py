@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.agent import create_inhouse_agent
+from app.checkpoints import build_checkpointer
 from app.config import get_settings
 from app.retrieval import build_search, build_vector_store
 from app.routers import chat, demos
@@ -30,9 +31,11 @@ async def lifespan(app: FastAPI):
     """서버 기동 시 한 번만 에이전트를 조립한다 — import 시점이 아니라 기동 시점에, 요청마다가 아니라 한 번."""
     settings = get_settings()
     app.state.settings = settings
-    search = build_search(settings, build_vector_store(settings))
-    app.state.agent = create_inhouse_agent(settings, search=search)
-    yield
+    # 3.1: checkpointer(대화 기록 저장소)는 앱 수명과 함께 열고 닫는다
+    async with build_checkpointer(settings) as checkpointer:
+        search = build_search(settings, build_vector_store(settings))
+        app.state.agent = create_inhouse_agent(settings, checkpointer=checkpointer, search=search)
+        yield
 
 
 app = FastAPI(title="사내 문서 Q&A 에이전트", lifespan=lifespan)

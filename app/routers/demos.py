@@ -10,6 +10,7 @@
 """
 
 import time
+import uuid
 
 from fastapi import APIRouter, Request
 from langchain_core.messages import HumanMessage
@@ -24,7 +25,10 @@ async def chat_blocking(req: ChatRequest, request: Request):
     """2.1 원형: async def + 동기 invoke = 이벤트 루프 블로킹 (2.3의 '고장')."""
     agent = request.app.state.agent
     t0 = time.perf_counter()
-    result = agent.invoke({"messages": [HumanMessage(content=req.message)]})
+    result = agent.invoke(
+        {"messages": [HumanMessage(content=req.message)]},
+        {"configurable": {"thread_id": str(uuid.uuid4())}},  # 3.1~: checkpointer가 있으면 thread_id 필수
+    )
     return {
         "answer": result["messages"][-1].content,
         "latency_s": round(time.perf_counter() - t0, 3),
@@ -36,7 +40,10 @@ def chat_threadpool(req: ChatRequest, request: Request):
     """`def` 엔드포인트: FastAPI가 스레드풀에서 실행 → 루프는 안 막히지만 스레드 수(기본 40)에 묶인다."""
     agent = request.app.state.agent
     t0 = time.perf_counter()
-    result = agent.invoke({"messages": [HumanMessage(content=req.message)]})
+    result = agent.invoke(
+        {"messages": [HumanMessage(content=req.message)]},
+        {"configurable": {"thread_id": str(uuid.uuid4())}},  # 3.1~: checkpointer가 있으면 thread_id 필수
+    )
     return {
         "answer": result["messages"][-1].content,
         "latency_s": round(time.perf_counter() - t0, 3),

@@ -5,6 +5,7 @@
 """
 
 import time
+import uuid
 
 from fastapi import APIRouter, Request
 from langchain_core.callbacks import UsageMetadataCallbackHandler
@@ -34,6 +35,11 @@ def sources_from(messages) -> list[str]:
     return list(dict.fromkeys(srcs))
 
 
+def run_config(session_id: str, usage_cb: UsageMetadataCallbackHandler) -> dict:
+    """checkpointer는 `thread_id`로 대화를 구분한다 (3.1). 같은 id = 같은 대화."""
+    return {"configurable": {"thread_id": session_id}, "callbacks": [usage_cb]}
+
+
 def usage_from(cb: UsageMetadataCallbackHandler) -> Usage:
     inp = out = cached = 0
     for usage in cb.usage_metadata.values():
@@ -52,18 +58,20 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
     """기동 시 조립해 둔 에이전트(app.state.agent)를 **비동기로** 호출한다 (2.3)."""
     agent = request.app.state.agent
     settings = request.app.state.settings
+    session_id = req.session_id or str(uuid.uuid4())  # 3.1: 없으면 새 세션 발급
     usage_cb = UsageMetadataCallbackHandler()
 
     t0 = time.perf_counter()
     result = await agent.ainvoke(
         {"messages": [HumanMessage(content=req.message)]},
-        {"callbacks": [usage_cb]},
+        run_config(session_id, usage_cb),
     )
     latency = time.perf_counter() - t0
 
     messages = result["messages"]
     return ChatResponse(
         answer=messages[-1].content,
+        session_id=session_id,
         sources=sources_from(messages),
         usage=usage_from(usage_cb),
         cost_usd=compute_cost(usage_cb.usage_metadata),

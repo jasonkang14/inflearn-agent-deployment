@@ -10,6 +10,8 @@ from pydantic import BaseModel, Field
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000, description="사용자 질문")
+    # 3.1: 안 보내면 서버가 새 세션을 발급한다 = 요청마다 기억이 없는 API
+    session_id: str | None = Field(default=None, max_length=128, description="대화 세션 ID (checkpointer thread_id) — 그대로 DB 키가 되므로 길이 제한")
 
 
 class Usage(BaseModel):
@@ -20,6 +22,7 @@ class Usage(BaseModel):
 
 class ChatResponse(BaseModel):
     answer: str
+    session_id: str  # 3.1: 클라이언트는 이 값을 기억해 다음 요청에 되돌려준다
     sources: list[str] = Field(default_factory=list, description="답변에 사용된 문서(source) 목록")
     usage: Usage
     cost_usd: float

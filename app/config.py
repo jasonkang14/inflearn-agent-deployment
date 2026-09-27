@@ -11,6 +11,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings
 
@@ -33,6 +34,9 @@ class Settings(BaseSettings):
     chroma_seed_dir: str = str(ROOT / "inhouse_collection")
     # Chroma는 열기만 해도 sqlite/HNSW 파일을 수정한다 → 런타임 복사본을 쓴다 (git이 더러워지지 않게)
     chroma_persist_dir: str = str(ROOT / "data" / "chroma")
+
+    # --- 세션 (3장): memory | postgres ---
+    checkpointer: Literal["memory", "postgres"] = "memory"  # 3.1 InMemorySaver (재시작하면 증발) · 3.2 postgres — 오타면 기동 시 에러
 
 
 @lru_cache

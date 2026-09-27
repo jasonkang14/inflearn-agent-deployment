@@ -46,9 +46,10 @@ async def send(page, message: str) -> dict:
     }
 
 
-async def run_tab(page, label: str, messages: list[str], delay: float, results: dict):
+async def run_tab(page, url: str, label: str, messages: list[str], delay: float, results: dict):
     if delay:
         await asyncio.sleep(delay)
+    await page.goto(url)  # 지연 후에 페이지를 연다 = "두 번째 사용자가 나중에 접속"
     out = []
     for i, m in enumerate(messages):
         r = await send(page, m)
@@ -79,7 +80,7 @@ async def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--a", action="append", default=[], help="탭 A가 보낼 메시지(여러 번 가능)")
     ap.add_argument("--b", action="append", default=[], help="탭 B가 보낼 메시지(여러 번 가능)")
-    ap.add_argument("--b-delay", type=float, default=0.5, help="탭 B 시작 지연(초)")
+    ap.add_argument("--b-delay", type=float, default=0.5, help="탭 B가 페이지를 열고 보내기 시작할 때까지의 지연(초)")
     ap.add_argument("--shots", default=None, help="스크린샷 디렉토리")
     ap.add_argument("--every", type=float, default=2.0, help="스크린샷 간격(초)")
     ap.add_argument("--url", default=BASE)
@@ -95,15 +96,13 @@ async def main() -> None:
         context = await browser.new_context(viewport={"width": 640, "height": 600})
         page_a = await context.new_page()
         page_b = await context.new_page()
-        await page_a.goto(args.url)
-        await page_b.goto(args.url)
 
         results: dict = {}
         stop = asyncio.Event()
         snap = asyncio.create_task(snapshots({"A": page_a, "B": page_b}, shots, args.every, stop)) if shots else None
         await asyncio.gather(
-            run_tab(page_a, "A", args.a, 0, results),
-            run_tab(page_b, "B", args.b, args.b_delay, results),
+            run_tab(page_a, args.url, "A", args.a, 0, results),
+            run_tab(page_b, args.url, "B", args.b, args.b_delay, results),
         )
         stop.set()
         if snap:
@@ -113,9 +112,11 @@ async def main() -> None:
 
         storage = None
         if args.storage:
-            storage = {
+            storage = {  # 저장소에 남은 값과 각 탭이 실제로 쓴 세션 id
                 "A": await page_a.evaluate(f"window.{args.storage}.getItem('session_id')"),
                 "B": await page_b.evaluate(f"window.{args.storage}.getItem('session_id')"),
+                "used_A": await page_a.evaluate("window.__bt && window.__bt.sessionId"),
+                "used_B": await page_b.evaluate("window.__bt && window.__bt.sessionId"),
             }
         await browser.close()
 
