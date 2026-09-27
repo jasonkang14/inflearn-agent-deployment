@@ -1,4 +1,8 @@
-"""챗 엔드포인트 (2.1) — 에이전트를 `POST /chat`으로 감싼다."""
+"""챗 엔드포인트 (2.1) — 에이전트를 `POST /chat`으로 감싼다.
+
+2.3: `await agent.ainvoke(...)` — LLM 응답을 기다리는 동안 이벤트 루프를 다른 요청에 넘긴다.
+2.1의 원형(`async def` + 동기 `invoke`)은 `routers/demos.py`에 고장 재현용으로 보존한다.
+"""
 
 import time
 
@@ -45,13 +49,13 @@ def usage_from(cb: UsageMetadataCallbackHandler) -> Usage:
     responses={422: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
 )
 async def chat(req: ChatRequest, request: Request) -> ChatResponse:
-    """첫 엔드포인트. 기동 시 조립해 둔 에이전트(app.state.agent)를 호출한다."""
+    """기동 시 조립해 둔 에이전트(app.state.agent)를 **비동기로** 호출한다 (2.3)."""
     agent = request.app.state.agent
     settings = request.app.state.settings
     usage_cb = UsageMetadataCallbackHandler()
 
     t0 = time.perf_counter()
-    result = agent.invoke(
+    result = await agent.ainvoke(
         {"messages": [HumanMessage(content=req.message)]},
         {"callbacks": [usage_cb]},
     )

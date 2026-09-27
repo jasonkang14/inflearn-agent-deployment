@@ -22,7 +22,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.agent import create_inhouse_agent
 from app.config import get_settings
 from app.retrieval import build_search, build_vector_store
-from app.routers import chat
+from app.routers import chat, demos
 
 
 @asynccontextmanager
@@ -64,6 +64,7 @@ async def internal_error(_: Request, exc: Exception):
 
 
 app.include_router(chat.router)
+app.include_router(demos.router)  # 2.3: 고장 재현용 /demo/chat-blocking · /demo/chat-threadpool
 
 
 @app.get("/healthz")
