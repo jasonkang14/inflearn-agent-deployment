@@ -13,7 +13,7 @@ from fastapi.responses import StreamingResponse
 from langchain_core.callbacks import UsageMetadataCallbackHandler
 from langchain_core.messages import HumanMessage
 
-from app.chat_service import run_config, sources_from, usage_from
+from app.chat_service import close_dangling_tool_calls, run_config, sources_from, usage_from
 from app.pricing import cost_usd as compute_cost
 from app.schemas import ChatRequest, ChatResponse, ErrorResponse, MessageOut, SessionMessages
 from app.streaming import event_stream
@@ -34,6 +34,7 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
     usage_cb = UsageMetadataCallbackHandler()
 
     t0 = time.perf_counter()
+    await close_dangling_tool_calls(agent, session_id)  # 4.2: 스트림이 도구 단계에서 끊겨 남은 호출을 닫는다
     result = await agent.ainvoke(
         {"messages": [HumanMessage(content=req.message)]},
         run_config(session_id, usage_cb),

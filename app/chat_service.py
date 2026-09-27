@@ -5,6 +5,7 @@
 """
 
 from langchain_core.callbacks import UsageMetadataCallbackHandler
+from langchain_core.messages import ToolMessage
 
 from app.schemas import Usage
 
@@ -30,6 +31,28 @@ def sources_from(messages) -> list[str]:
 def run_config(session_id: str, usage_cb: UsageMetadataCallbackHandler) -> dict:
     """checkpointer는 `thread_id`로 대화를 구분한다 (3.1). 같은 id = 같은 대화."""
     return {"configurable": {"thread_id": session_id}, "callbacks": [usage_cb]}
+
+
+async def close_dangling_tool_calls(agent, session_id: str) -> int:
+    """4.2: 도구 단계 도중 끊긴 턴을 닫는다 — 결과가 없는 도구 호출마다 '중단됨' 결과를 채운다.
+
+    스트림을 받던 클라이언트가 끊기면(새로고침·탭 닫기) 그래프 실행이 취소된다. 그때 model 단계가 만든
+    도구 호출(AIMessage.tool_calls)은 이미 저장됐는데, tools 단계의 결과(ToolMessage)는 저장되지 않는다.
+    OpenAI는 도구 호출마다 결과를 요구하므로 그대로 두면 이 세션은 다음 턴부터 매번 400 → 500이 된다.
+    끊김은 서버가 막을 수 없다 → 다음 턴을 시작하기 전에 마지막 메시지를 보고 고친다.
+    """
+    config = {"configurable": {"thread_id": session_id}}
+    state = await agent.aget_state(config)
+    messages = state.values.get("messages", []) if state.values else []
+    last = messages[-1] if messages else None
+    if last is None or last.type != "ai" or not last.tool_calls:
+        return 0
+    closing = [
+        ToolMessage(content="(연결이 끊겨 도구 실행이 중단됐습니다)", tool_call_id=tc["id"], name=tc["name"])
+        for tc in last.tool_calls
+    ]
+    await agent.aupdate_state(config, {"messages": closing}, as_node="tools")
+    return len(closing)
 
 
 def usage_from(cb: UsageMetadataCallbackHandler) -> Usage:

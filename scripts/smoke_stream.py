@@ -6,7 +6,9 @@
     uv run python scripts/smoke_stream.py "국내 출장 시 1일 식비 기준은 얼마인가요?"
     uv run python scripts/smoke_stream.py "질문" --raw          # 노드 필터 없이 (?raw=1) → 도구 내부 LLM 출력 누출 확인
     uv run python scripts/smoke_stream.py "질문" --session <id> # 같은 세션으로 이어 묻기
-출력: 이벤트 타임라인(t · type · 내용) + SUMMARY JSON(ttfp_s=첫 진행 신호, ttft_s=첫 토큰, total_s, tokens, done)
+출력: 이벤트 타임라인(t · type · 내용) + SUMMARY JSON(ttfp_s=첫 진행 신호(4.2 tool_start), ttft_s=첫 토큰, total_s, tokens, done)
+
+멀티스텝 에이전트에서는 토큰 스트리밍(4.1)보다 진행 이벤트(4.2)가 체감을 더 크게 바꾼다 — 두 숫자를 나란히 본다.
 """
 
 import argparse

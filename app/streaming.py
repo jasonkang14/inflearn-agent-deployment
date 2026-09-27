@@ -1,8 +1,10 @@
-"""SSE 스트리밍 (4.1) — 토큰이 생기는 즉시 흘려보낸다.
+"""SSE 스트리밍 (4.1 토큰 · 4.2 진행 이벤트) — 토큰이 생기는 즉시, 도구 호출은 시작·완료 순간에 흘려보낸다.
 
 와이어 포맷 (text/event-stream): 프레임마다 `data: <json>\\n\\n`, JSON의 `type`이 이벤트 종류.
     {"type": "session", "session_id": "..."}
     {"type": "token",   "content": "연차", "node": "model"}
+    {"type": "tool_start", "name": "check_faq", "t": 1.1}          # 4.2: 모델이 도구 호출을 만들기 시작한 순간
+    {"type": "tool_end",   "name": "check_faq", "t": 2.3}          # 4.2: 도구 실행이 끝난 순간
     {"type": "done",    "session_id": ..., "sources": [...], "usage": {...}, "cost_usd": ..., "latency_s": ...}
 
 주의(수업 포인트): `stream_mode="messages"`는 그래프 안에서 도는 **모든** LLM 호출의 출력을 흘린다 —
@@ -11,6 +13,8 @@ check_faq의 'Yes'/'No', get_document_name의 문서명까지 사용자 화면�
 
 저장은 따로 하지 않는다 — checkpointer가 그래프 실행과 함께 상태를 저장하므로,
 스트림이 끝나면 대화 기록도 이미 완성돼 있다 (3장의 세션이 그대로 이어진다).
+끊김(4.2): 도구 단계 도중 클라이언트가 끊으면 실행이 취소돼 '결과 없는 도구 호출'이 기록에 남는다 →
+다음 턴을 시작하기 전에 `close_dangling_tool_calls`(app/chat_service.py)가 닫는다.
 """
 
 import json
@@ -20,7 +24,7 @@ from typing import AsyncIterator
 from langchain_core.callbacks import UsageMetadataCallbackHandler
 from langchain_core.messages import HumanMessage
 
-from app.chat_service import run_config, sources_from, usage_from
+from app.chat_service import close_dangling_tool_calls, run_config, sources_from, usage_from
 from app.pricing import cost_usd as compute_cost
 
 
@@ -33,16 +37,30 @@ async def event_stream(agent, message: str, session_id: str, *, node_filter: boo
     usage_cb = UsageMetadataCallbackHandler()
     config = run_config(session_id, usage_cb)
     t0 = time.perf_counter()
+    await close_dangling_tool_calls(agent, session_id)  # 4.2: 지난 턴이 도구 단계에서 끊겼다면 먼저 닫는다
 
     yield sse({"type": "session", "session_id": session_id})
-    async for chunk, meta in agent.astream(
-        {"messages": [HumanMessage(content=message)]}, config, stream_mode="messages"
+    seen_tool_calls: set[str] = set()
+    # 4.2: "messages"(토큰) + "updates"(노드 완료) 두 스트림을 함께 받는다
+    async for mode, payload in agent.astream(
+        {"messages": [HumanMessage(content=message)]}, config, stream_mode=["messages", "updates"]
     ):
-        node = meta.get("langgraph_node")
-        if node_filter and node != "model":
-            continue  # 도구 안에서 도는 LLM(check_faq의 Yes/No 등)의 출력은 사용자에게 보내지 않는다
-        if isinstance(chunk.content, str) and chunk.content:
-            yield sse({"type": "token", "content": chunk.content, "node": node})
+        if mode == "messages":
+            chunk, meta = payload
+            # 도구 호출 시작 = 모델이 tool_call 청크를 만들기 시작하는 순간 (도구가 실제로 돌기 전이라 가장 빠른 신호)
+            for tc in getattr(chunk, "tool_call_chunks", None) or []:
+                name, call_id = tc.get("name"), tc.get("id")
+                if name and call_id and call_id not in seen_tool_calls:
+                    seen_tool_calls.add(call_id)
+                    yield sse({"type": "tool_start", "name": name, "t": round(time.perf_counter() - t0, 2)})
+            node = meta.get("langgraph_node")
+            if node_filter and node != "model":
+                continue  # 도구 안에서 도는 LLM(check_faq의 Yes/No 등)의 출력은 사용자에게 보내지 않는다
+            if isinstance(chunk.content, str) and chunk.content:
+                yield sse({"type": "token", "content": chunk.content, "node": node})
+        elif mode == "updates" and "tools" in payload:
+            for m in (payload["tools"] or {}).get("messages", []):  # 도구 실행 완료
+                yield sse({"type": "tool_end", "name": getattr(m, "name", ""), "t": round(time.perf_counter() - t0, 2)})
 
     state = await agent.aget_state(config)
     messages = state.values.get("messages", [])

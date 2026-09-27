@@ -97,8 +97,13 @@ function meta(el, text) {
   el.appendChild(m);
 }
 
-// ── 스트리밍 전송 (4.1) ─────────────────────────────────
+// ── 스트리밍 전송 (4.1 토큰 + 4.2 진행 이벤트) ─────────────────
 // EventSource는 GET 전용이라, POST 스트림은 fetch + ReadableStream으로 읽는다.
+const TOOL_LABELS = {              // 4.2: 도구 호출 이벤트를 사용자 언어의 상태 칩으로
+  check_faq: "FAQ 확인 중…",
+  get_document_name: "관련 문서 선택 중…",
+  retriever_tool: "문서 검색 중…",
+};
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const message = input.value.trim();
@@ -114,7 +119,7 @@ form.addEventListener("submit", async (e) => {
   bubble.appendChild(status);
 
   const startedAt = performance.now();
-  window.__bt.last = { message, startedEpoch: Date.now(), firstTokenMs: null, tokens: 0, doneEpoch: null, elapsedMs: null, status: null, answer: null };
+  window.__bt.last = { message, startedEpoch: Date.now(), firstProgressMs: null, firstTokenMs: null, tokens: 0, doneEpoch: null, elapsedMs: null, status: null, answer: null };
   let answer = "";
   try {
     const res = await fetch("/chat/stream", {
@@ -143,6 +148,11 @@ form.addEventListener("submit", async (e) => {
           sessionId = ev.session_id;
           STORE.setItem("session_id", sessionId);
           showSession();
+        } else if (ev.type === "tool_start") {  // 4.2: 침묵을 진행 상황으로 바꾼다
+          if (window.__bt.last.firstProgressMs == null) window.__bt.last.firstProgressMs = Math.round(performance.now() - startedAt);
+          status.textContent = TOOL_LABELS[ev.name] || ev.name + " 실행 중…";
+        } else if (ev.type === "tool_end") {
+          status.textContent = (TOOL_LABELS[ev.name] || ev.name + " 실행 중…").replace("중…", "완료");
         } else if (ev.type === "token") {
           if (!answer) {                       // 첫 토큰이 오면 진행 표시 제거
             status.remove();
@@ -155,7 +165,8 @@ form.addEventListener("submit", async (e) => {
         } else if (ev.type === "done") {
           const elapsedMs = Math.round(performance.now() - startedAt);
           const ttft = (window.__bt.last.firstTokenMs ?? elapsedMs) / 1000;
-          meta(bubble, `첫 토큰 ${ttft.toFixed(1)}s · 전체 ${(elapsedMs / 1000).toFixed(1)}s · $${ev.cost_usd} · ${(ev.sources || []).join(", ") || "-"}`);
+          const ttfp = (window.__bt.last.firstProgressMs ?? window.__bt.last.firstTokenMs ?? elapsedMs) / 1000;
+          meta(bubble, `첫 신호 ${ttfp.toFixed(1)}s · 첫 토큰 ${ttft.toFixed(1)}s · 전체 ${(elapsedMs / 1000).toFixed(1)}s · $${ev.cost_usd} · ${(ev.sources || []).join(", ") || "-"}`);
           window.__bt.last = { ...window.__bt.last, doneEpoch: Date.now(), elapsedMs, status: 200, answer, cost: ev.cost_usd, sources: ev.sources };
         } else if (ev.type === "error") {
           throw new Error(ev.detail || "stream error");
