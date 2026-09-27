@@ -2,10 +2,11 @@
 
 에이전트 도구는 "질문 + 문서명(source)"으로 검색한다. 도구가 검색 구현(Chroma인지,
 로컬 파일인지 서버인지, dense인지 하이브리드인지)을 몰라도 되도록 함수 하나로 경계를 긋는다.
-5.1에서 Chroma 서버(HttpClient) 연결, 9.1에서 하이브리드 검색이 이 파일에 추가된다.
+5.1 Chroma 서버(HttpClient) 연결 · 9.1 하이브리드 검색이 이 파일에 추가된다.
 """
 
 import shutil
+import time
 from pathlib import Path
 
 from langchain_chroma import Chroma
@@ -26,9 +27,34 @@ def ensure_local_store(settings: Settings) -> str:
     return str(dst)
 
 
+def get_chroma_client(settings: Settings, retries: int = 30, wait_s: float = 1.0):
+    """5.1/5.2: Chroma 서버 클라이언트. 컨테이너가 앱보다 늦게 뜰 수 있으니 잠깐 재시도한다
+    (chroma 이미지엔 curl·wget·python이 없어 HTTP healthcheck를 그냥은 못 건다 — 그래서 앱 쪽에서 재시도)."""
+    import chromadb
+
+    last: Exception | None = None
+    for _ in range(retries):
+        try:
+            return chromadb.HttpClient(host=settings.chroma_host, port=settings.chroma_port)
+        except Exception as exc:  # 연결 거부 등
+            last = exc
+            time.sleep(wait_s)
+    raise RuntimeError(f"Chroma 서버({settings.chroma_host}:{settings.chroma_port})에 연결할 수 없습니다: {last}")
+
+
 def build_vector_store(settings: Settings) -> Chroma:
-    """Chroma 연결 — 호출할 때만 열린다 (import 부작용 없음)."""
+    """Chroma 연결 — 호출할 때만 열린다 (import 부작용 없음).
+
+    - 로컬(2.1~): persist 디렉토리(런타임 복사본)를 프로세스 안에서 연다
+    - 컨테이너(5.1~): CHROMA_HOST 가 지정되면 Chroma 서버에 HTTP로 붙는다 — 워커가 몇 개든 안전하게 공유
+    """
     embeddings = OpenAIEmbeddings(model=settings.embedding_model)
+    if settings.chroma_host:
+        return Chroma(
+            client=get_chroma_client(settings),
+            collection_name=settings.chroma_collection,
+            embedding_function=embeddings,
+        )
     return Chroma(
         collection_name=settings.chroma_collection,
         embedding_function=embeddings,

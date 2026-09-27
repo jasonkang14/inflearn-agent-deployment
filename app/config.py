@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     chroma_seed_dir: str = str(ROOT / "inhouse_collection")
     # Chroma는 열기만 해도 sqlite/HNSW 파일을 수정한다 → 런타임 복사본을 쓴다 (git이 더러워지지 않게)
     chroma_persist_dir: str = str(ROOT / "data" / "chroma")
+    # 5.1/5.2 벡터DB 전략: CHROMA_HOST 가 없으면 로컬 persist 디렉토리, 있으면 Chroma 서버(HttpClient)
+    chroma_host: str | None = None
+    chroma_port: int = 8001  # 호스트에서 접속하는 포트(compose가 8001→8000 공개). 컨테이너 안에서는 8000
 
     # --- 세션 (3장): memory | postgres ---
     checkpointer: Literal["memory", "postgres"] = "memory"  # 3.1 InMemorySaver (재시작하면 증발) · 3.2 postgres — 오타면 기동 시 에러
