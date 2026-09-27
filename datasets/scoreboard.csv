@@ -1,2 +1,4 @@
 stage,cost_usd,latency_p50_s,ttft_s,rps,accuracy,retrieval_recall,note
 6.2 baseline,0.007973,4.617,4.413,0.8707,0.9286,0.7857,"플래그 전부 off, compose, workers=1 | recall(lenient)=0.857"
+6.2 baseline (sources v2),0.007836,4.714,4.487,0.8868,1,0.9286,플래그 전부 off · sources=실제 회수 청크 정의(9.1) | recall(lenient)=1.000
+9.1 hybrid,0.011363,4.734,4.534,0.8867,0.9286,0.8571,HYBRID_SEARCH=true · 다른 플래그 off | recall(lenient)=0.929

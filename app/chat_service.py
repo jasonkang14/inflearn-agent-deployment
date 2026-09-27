@@ -4,6 +4,8 @@
 같은 헬퍼가 필요한데, 라우터 모듈을 서로 import하면 순환이 생기기 때문.
 """
 
+import re
+
 from langchain_core.callbacks import UsageMetadataCallbackHandler
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
@@ -11,18 +13,31 @@ from app.observability import current_request_id
 from app.schemas import Usage
 
 
+SOURCE_RE = re.compile(r"['\"]source['\"]:\s*['\"]([a-z_]+)['\"]")
+
+
 def sources_from(messages) -> list[str]:
-    """이번 턴(마지막 사용자 메시지 이후)의 도구 기록에서 사용 문서를 추출."""
-    last_human = max(
-        (i for i, m in enumerate(messages) if m.type == "human"), default=-1
-    )
+    """이번 턴(마지막 사용자 메시지 이후)에 **실제로 회수된 청크**의 문서(source) 목록.
+
+    9.1에서 정의를 바꿨다. 처음(2.1)에는 "에이전트가 고른 문서"(check_faq Yes → FAQ, get_document_name의 출력)로
+    셌는데, 그것은 검색 결과가 아니라 **라우팅 결정**이다. 검색 방식이 바뀌면 답은 맞는데 recall만 움직이는
+    착시가 생긴다. 그래서 도구가 돌려준 Document 메타데이터의 source를 읽는다 — recall이 "무엇을 세는지"를 먼저
+    못 박아야 최적화의 결론이 뒤집히지 않는다. (메타데이터를 못 읽은 경우에만 옛 정의로 폴백)
+    """
+    last_human = max((i for i, m in enumerate(messages) if m.type == "human"), default=-1)
+    turn = messages[last_human + 1 :]
     srcs: list[str] = []
-    for m in messages[last_human + 1 :]:
+    for m in turn:
+        if m.type == "tool":
+            for name in SOURCE_RE.findall(str(getattr(m, "content", ""))):
+                if name not in srcs:
+                    srcs.append(name)
+    if srcs:
+        return srcs
+    for m in turn:  # 폴백: 라우팅 결정
         name = getattr(m, "name", None)
         content = str(getattr(m, "content", ""))
-        if name == "check_faq" and (
-            "'is_in_faq': True" in content or '"is_in_faq": true' in content
-        ):
+        if name == "check_faq" and ("'is_in_faq': True" in content or '"is_in_faq": true' in content):
             srcs.append("employee_benefits_and_welfare_faq")
         elif name == "get_document_name":
             srcs.append(content.strip())

@@ -55,6 +55,8 @@ class Settings(BaseSettings):
     semantic_cache: Literal["off", "memory", "redis"] = "off"
     semantic_cache_threshold: float = 0.85
     redis_url: str = "redis://localhost:6379/0"
+    # 9.1 하이브리드 검색 (source별 BM25 + dense 앙상블)
+    hybrid_search: bool = False
 
 
 @lru_cache

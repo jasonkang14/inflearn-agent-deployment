@@ -31,6 +31,8 @@ COPY app ./app
 COPY static ./static
 # 7.1 캐시 프라이머 — 빠뜨리면 컨테이너에서만 FileNotFoundError (Dockerfile 주석은 반드시 별도 줄에)
 COPY prompts ./prompts
+# 9.1 하이브리드 검색의 BM25 인덱스 재료 (원문)
+COPY documents ./documents
 
 # 벡터DB·세션DB는 이미지에 없다 — 볼륨 마운트(5.1) 또는 전용 컨테이너(5.2)로 연결한다
 EXPOSE 8000

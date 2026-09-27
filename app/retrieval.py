@@ -3,6 +3,12 @@
 에이전트 도구는 "질문 + 문서명(source)"으로 검색한다. 도구가 검색 구현(Chroma인지,
 로컬 파일인지 서버인지, dense인지 하이브리드인지)을 몰라도 되도록 함수 하나로 경계를 긋는다.
 5.1 Chroma 서버(HttpClient) 연결 · 9.1 하이브리드 검색이 이 파일에 추가된다.
+
+9.1: 에이전트의 도구는 source(문서명)로 필터링해 검색한다. BM25는 메타데이터 필터를 지원하지 않으므로
+문서(source)별로 BM25 인덱스를 만들어 dense(필터 적용)와 EnsembleRetriever로 결합한다.
+재순위(rerank)는 서비스 기본 경로에 넣지 않았다 — 이 코퍼스에서 측정하면(scripts/retrieval_eval.py --rerank)
+오히려 recall이 떨어지고, 한국어를 읽는 재순위 모델(MultiBERT-L-12)은 첫 실행에 103MB(압축) 다운로드 + 메모리를 얹는다
+(영어 전용 TinyBERT는 3.4MB). 이득인지는 반드시 측정으로 판단.
 """
 
 import shutil
@@ -13,7 +19,7 @@ from langchain_chroma import Chroma
 from langchain_core.documents import Document
 from langchain_openai import OpenAIEmbeddings
 
-from app.config import Settings
+from app.config import ROOT, Settings
 
 
 def ensure_local_store(settings: Settings) -> str:
@@ -62,11 +68,49 @@ def build_vector_store(settings: Settings) -> Chroma:
     )
 
 
+def load_chunks(documents_dir: Path | None = None) -> list[Document]:
+    """9.1: BM25 인덱스용 청크. 원문(documents/*.md)을 1000/150으로 쪼개 source 메타데이터를 붙인다.
+    (dense 쪽은 이전 강의에서 만든 컬렉션을 그대로 쓴다 — 두 검색기의 청크 경계는 다르다)"""
+    from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+    splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=150)
+    docs: list[Document] = []
+    for path in sorted((documents_dir or ROOT / "documents").glob("*.md")):
+        for chunk in splitter.split_text(path.read_text(encoding="utf-8")):
+            docs.append(Document(page_content=chunk, metadata={"source": path.stem}))
+    return docs
+
+
 def build_search(settings: Settings, vector_store: Chroma):
-    """search(question, source) -> list[Document] 함수를 만든다."""
+    """search(question, source) -> list[Document] 함수를 만든다. 플래그 하나로 Before/After를 비교하는 지점."""
     dense = vector_store.as_retriever(search_kwargs={"k": 4})
 
+    if not settings.hybrid_search:
+
+        def search(question: str, source: str) -> list[Document]:
+            return dense.invoke(question, filter={"source": source})
+
+        return search
+
+    # --- 9.1: source별 BM25 + dense 앙상블 (무거운 BM25 인덱스는 기동 시 한 번만 만든다) ---
+    from langchain_classic.retrievers import EnsembleRetriever
+    from langchain_community.retrievers import BM25Retriever
+
+    by_source: dict[str, list[Document]] = {}
+    for c in load_chunks():
+        by_source.setdefault(c.metadata["source"], []).append(c)
+
+    retrievers: dict[str, EnsembleRetriever] = {}
+    for source, source_chunks in by_source.items():
+        bm25 = BM25Retriever.from_documents(source_chunks)
+        bm25.k = 4
+        dense_filtered = vector_store.as_retriever(search_kwargs={"k": 4, "filter": {"source": source}})
+        retrievers[source] = EnsembleRetriever(retrievers=[bm25, dense_filtered], weights=[0.4, 0.6])
+
     def search(question: str, source: str) -> list[Document]:
-        return dense.invoke(question, filter={"source": source})
+        retriever = retrievers.get(source)
+        if retriever is None:  # 미등록 문서명 → dense 폴백
+            return dense.invoke(question, filter={"source": source})
+        return retriever.invoke(question)
 
     return search
