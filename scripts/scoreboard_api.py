@@ -7,7 +7,7 @@
 사용법:
     uv run python scripts/scoreboard_api.py "6.2 baseline" --note "플래그 전부 off, workers=1"
     uv run python scripts/scoreboard_api.py "8.1 semantic-cache (warm)" --no-rps
-옵션: --limit N (문항 수) · --no-rps (hey 생략) · --bypass-cache (X-Cache-Bypass: 1, 8.1~) · --csv 경로 · --hey-n/--hey-c
+옵션: --limit N (문항 수) · --no-rps (hey 생략) · --bypass-cache (X-Cache-Bypass: 1, 8.1~) · --hey-bypass-cache (hey만 우회, 10.2) · --csv 경로 · --hey-n/--hey-c
 근거: 문항별 결과 JSONL과 hey 원본을 data/evidence/ 에 남긴다.
 """
 
@@ -90,8 +90,10 @@ def ask(client: httpx.Client, base: str, question: str, bypass_cache: bool) -> d
     return {"answer": "".join(tokens), "ttft_s": ttft, "total_s": time.perf_counter() - t0, "done": done or {}, "error": error}
 
 
-def measure_rps(question: str, base: str, out_path, n: int, c: int) -> float | None:
+def measure_rps(question: str, base: str, out_path, n: int, c: int, bypass_cache: bool = False) -> float | None:
     env = {**os.environ, "BASE_URL": base}
+    if bypass_cache:  # 10.2: hey는 같은 질문을 반복한다 → 캐시가 켜져 있으면 '캐시 적중 처리량'을 잰다. 콜드 처리량은 우회해서
+        env["HEY_HEADER"] = "X-Cache-Bypass: 1"
     try:
         r = subprocess.run(
             [str(ROOT / "scripts" / "hey.sh"), question, str(n), str(c), "/chat", str(out_path)],
@@ -119,6 +121,7 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--no-rps", action="store_true")
     ap.add_argument("--bypass-cache", action="store_true", help="시맨틱 캐시 우회 (8.1~ 콜드 측정)")
+    ap.add_argument("--hey-bypass-cache", action="store_true", help="부하 테스트(hey)만 캐시 우회 — 골든은 캐시를 채우고 RPS는 콜드 처리량 (10.2)")
     ap.add_argument("--hey-n", type=int, default=8)
     ap.add_argument("--hey-c", type=int, default=4)
     ap.add_argument("--csv", default=scoreboard.SCOREBOARD_PATH)
@@ -183,9 +186,12 @@ def main() -> int:
     rps = None
     if not args.no_rps:
         print(f"  부하 테스트(hey -n {args.hey_n} -c {args.hey_c})…")
-        rps = measure_rps(df.iloc[0]["question"], args.base, EVIDENCE / f"hey-{slug}.txt", args.hey_n, args.hey_c)
+        rps = measure_rps(df.iloc[0]["question"], args.base, EVIDENCE / f"hey-{slug}.txt", args.hey_n, args.hey_c,
+                          bypass_cache=args.bypass_cache or args.hey_bypass_cache)
 
     note = args.note or ""
+    if rps is not None and (args.bypass_cache or args.hey_bypass_cache):
+        note = (note + " | hey=bypass").strip(" |")  # 이 RPS가 콜드 처리량이라는 표시 — 행만 봐도 알 수 있게
     if rec_lenient != rec_strict:
         note = (note + f" | recall(lenient)={rec_lenient:.3f}").strip(" |")
     if len(ok) < len(rows):
