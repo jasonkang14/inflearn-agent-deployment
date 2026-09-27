@@ -45,7 +45,8 @@ def create_inhouse_agent(settings: Settings, checkpointer=None, search=None):
     - checkpointer: 3장에서 세션(대화 기록) 저장소를 끼워 넣는 자리.
     - search: 검색 함수를 밖에서 만들어 공유할 때 (없으면 여기서 만든다).
     """
-    llm = ChatOpenAI(model=settings.llm_model, max_tokens=settings.max_tokens)
+    # stream_usage=True (4.1): 스트리밍 마지막 청크에 usage를 싣는다 — 프록시(OPENAI_BASE_URL)를 쓰면 기본값이 꺼져 done 비용이 0이 된다
+    llm = ChatOpenAI(model=settings.llm_model, max_tokens=settings.max_tokens, stream_usage=True)
     if search is None:
         search = build_search(settings, build_vector_store(settings))
 

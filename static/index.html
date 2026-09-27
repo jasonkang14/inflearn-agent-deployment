@@ -17,7 +17,8 @@
   .msg { max-width: 72%; padding: 10px 14px; border-radius: 14px; line-height: 1.5; font-size: 14px; white-space: pre-wrap; }
   .me { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
   .bot { align-self: flex-start; background: var(--card); border: 1px solid #e3e5e8; border-bottom-left-radius: 4px; }
-  .bot.wait { color: var(--muted); font-style: italic; }
+  .bot .tool { color: var(--muted); font-style: italic; font-size: 13px; }
+  .bot .tool::before { content: "⚙️ "; }
   .meta { color: var(--muted); font-size: 12px; margin-top: 6px; }
   form { display: flex; gap: 8px; padding: 14px 20px; background: var(--card); border-top: 1px solid #e3e5e8; }
   input { flex: 1; padding: 11px 14px; border: 1px solid #d5d8dc; border-radius: 10px; font-size: 14px; outline: none; }
@@ -96,7 +97,8 @@ function meta(el, text) {
   el.appendChild(m);
 }
 
-// ── 전송 ──────────────────────────────────────────────────
+// ── 스트리밍 전송 (4.1) ─────────────────────────────────
+// EventSource는 GET 전용이라, POST 스트림은 fetch + ReadableStream으로 읽는다.
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const message = input.value.trim();
@@ -104,27 +106,66 @@ form.addEventListener("submit", async (e) => {
   input.value = "";
   send.disabled = true;
   add("me", message);
-  const wait = add("bot wait", "생각 중…");
+
+  const bubble = add("bot", "");
+  const status = document.createElement("div");
+  status.className = "tool";
+  status.textContent = "생각 중…";
+  bubble.appendChild(status);
+
   const startedAt = performance.now();
-  window.__bt.last = { message, startedEpoch: Date.now(), doneEpoch: null, elapsedMs: null, status: null, answer: null };
+  window.__bt.last = { message, startedEpoch: Date.now(), firstTokenMs: null, tokens: 0, doneEpoch: null, elapsedMs: null, status: null, answer: null };
+  let answer = "";
   try {
-    const res = await fetch("/chat", {
+    const res = await fetch("/chat/stream", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message, session_id: sessionId }),
     });
-    const data = await res.json();
-    const elapsedMs = Math.round(performance.now() - startedAt);
-    if (!res.ok) throw new Error(data.error ? data.error.message : "HTTP " + res.status);
-    sessionId = data.session_id;              // 서버가 발급/확인한 세션을 이어서 사용
-    STORE.setItem("session_id", sessionId);
-    showSession();
-    wait.classList.remove("wait");
-    wait.textContent = data.answer;
-    meta(wait, `${(elapsedMs / 1000).toFixed(1)}s · $${data.cost_usd} · ${data.sources.join(", ") || "-"}`);
-    window.__bt.last = { ...window.__bt.last, doneEpoch: Date.now(), elapsedMs, status: res.status, answer: data.answer, cost: data.cost_usd, sources: data.sources };
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error ? data.error.message : "HTTP " + res.status);
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const frames = buffer.split("\n\n");
+      buffer = frames.pop(); // 마지막 조각은 아직 미완성일 수 있다
+      for (const frame of frames) {
+        if (!frame.startsWith("data: ")) continue;
+        const ev = JSON.parse(frame.slice(6));
+        if (ev.type === "session") {
+          sessionId = ev.session_id;
+          STORE.setItem("session_id", sessionId);
+          showSession();
+        } else if (ev.type === "token") {
+          if (!answer) {                       // 첫 토큰이 오면 진행 표시 제거
+            status.remove();
+            window.__bt.last.firstTokenMs = Math.round(performance.now() - startedAt);
+          }
+          answer += ev.content;
+          bubble.textContent = answer;
+          window.__bt.last.tokens++;
+          log.scrollTop = log.scrollHeight;
+        } else if (ev.type === "done") {
+          const elapsedMs = Math.round(performance.now() - startedAt);
+          const ttft = (window.__bt.last.firstTokenMs ?? elapsedMs) / 1000;
+          meta(bubble, `첫 토큰 ${ttft.toFixed(1)}s · 전체 ${(elapsedMs / 1000).toFixed(1)}s · $${ev.cost_usd} · ${(ev.sources || []).join(", ") || "-"}`);
+          window.__bt.last = { ...window.__bt.last, doneEpoch: Date.now(), elapsedMs, status: 200, answer, cost: ev.cost_usd, sources: ev.sources };
+        } else if (ev.type === "error") {
+          throw new Error(ev.detail || "stream error");
+        }
+      }
+    }
+    if (!answer) bubble.textContent = "(응답 없음)";
+    if (!window.__bt.last.doneEpoch) window.__bt.last = { ...window.__bt.last, doneEpoch: Date.now(), elapsedMs: Math.round(performance.now() - startedAt), status: "closed", answer };
   } catch (err) {
-    wait.textContent = "⚠️ 오류: " + err.message;
+    bubble.textContent = "⚠️ 오류: " + err.message;
     window.__bt.last = { ...window.__bt.last, doneEpoch: Date.now(), elapsedMs: Math.round(performance.now() - startedAt), status: "error", answer: null };
   } finally {
     send.disabled = false;
