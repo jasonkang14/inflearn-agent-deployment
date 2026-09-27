@@ -13,6 +13,16 @@
 ```bash
 uv sync                  # 의존성 설치
 cp .env.sample .env      # OPENAI_API_KEY, LANGSMITH_* 입력
+scripts/server.sh start  # Part 1: 호스트에서 uvicorn (2.1~4.2)
+```
+
+5.2부터는 전체 스택(app + Postgres + Chroma + Redis)을 compose로 띄운다:
+
+```bash
+scripts/chroma_data.sh            # 벡터DB 런타임 복사본 준비 (최초 1회 또는 리셋)
+docker compose up -d --build      # 코드를 고쳤으면 --build 를 잊지 말 것
+open http://localhost:8000
+docker compose down               # 세션 기록은 볼륨(pgdata)에 남는다
 ```
 
 ## 회차별 체크포인트

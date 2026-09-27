@@ -38,7 +38,8 @@ async def lifespan(app: FastAPI):
         yield
 
 
-app = FastAPI(title="사내 문서 Q&A 에이전트", lifespan=lifespan)
+# version은 5.2의 "--build 누락" 함정 확인용 — 코드를 고쳤는데 /healthz가 옛 버전을 말하면 이미지를 다시 빌드하지 않은 것
+app = FastAPI(title="사내 문서 Q&A 에이전트", version="0.5.2", lifespan=lifespan)
 
 
 # --- 에러 응답: 어떤 실패든 같은 모양의 JSON({"error": {...}})으로 내려준다 ---
@@ -72,7 +73,7 @@ app.include_router(demos.router)  # 2.3: 고장 재현용 /demo/chat-blocking ·
 
 @app.get("/healthz")
 async def healthz():
-    return {"status": "ok"}
+    return {"status": "ok", "version": app.version}
 
 
 # 클라이언트(2.2): 한 파일짜리 HTML을 같은 오리진에서 정적 파일로 서빙한다 → CORS가 필요 없다.
