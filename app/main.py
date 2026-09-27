@@ -16,6 +16,7 @@ from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.agent import create_inhouse_agent
@@ -68,3 +69,9 @@ app.include_router(chat.router)
 @app.get("/healthz")
 async def healthz():
     return {"status": "ok"}
+
+
+# 클라이언트(2.2): 한 파일짜리 HTML을 같은 오리진에서 정적 파일로 서빙한다 → CORS가 필요 없다.
+# (클라이언트를 다른 호스트(:8080 등)에 두면 브라우저가 프리플라이트를 보내고 CORSMiddleware가 필요해진다)
+# ⚠️ 반드시 라우트 등록 **뒤에** 마운트한다 — 먼저 마운트하면 "/"가 /chat까지 가로채 405가 난다.
+app.mount("/", StaticFiles(directory=str(ROOT / "static"), html=True), name="static")

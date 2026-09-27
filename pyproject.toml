@@ -22,6 +22,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "matplotlib>=3.10",  # utils.scoreboard.plot
+    "playwright>=1.48",  # 2.2 창 2개 데모 자동화 (scripts/two_windows.py) — uv run playwright install chromium
 ]
 
 [tool.uv]
