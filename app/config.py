@@ -43,6 +43,12 @@ class Settings(BaseSettings):
     database_url: str = "postgresql://postgres:postgres@localhost:5432/agent"  # 3.2
     db_pool_size: int = 10  # 3.2 커넥션 풀 크기 (워커당)
 
+    # --- 최적화 스위치 (Part 2) — 같은 이미지를 플래그만 바꿔 켜고 끄며 스코어보드로 비교한다 ---
+    # 7.1 프롬프트 캐싱: 안정 프리픽스(프라이머)를 1,024 토큰 위로 + 히스토리 트리밍 방식
+    cache_primer: bool = False
+    trim_mode: Literal["off", "keep_prefix", "naive"] = "keep_prefix"
+    history_turns: int = 3  # 모델에 보내는 최근 대화 턴 수 (트리밍 창)
+
 
 @lru_cache
 def get_settings() -> Settings:

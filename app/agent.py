@@ -13,14 +13,16 @@
 from typing import List
 
 from langchain.agents import create_agent
+from langchain.agents.middleware import AgentMiddleware
 from langchain_core.documents import Document
+from langchain_core.messages import HumanMessage
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.tools import tool
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel
 
-from app.config import Settings
+from app.config import ROOT, Settings
 from app.retrieval import build_search, build_vector_store
 
 SYSTEM_PROMPT = """You are an AI assistant that helps employees answer questions about company policies and procedures.
@@ -32,6 +34,76 @@ Please provide a final answer to the user's question based on the information yo
 Make sure not to mention anything that is not in the retrieved documents or the FAQ context in your final answer."""
 
 FAQ_SOURCE = "employee_benefits_and_welfare_faq"
+
+PRIMER_PATH = ROOT / "prompts" / "primer.txt"
+
+
+def build_system_prompt(settings: Settings) -> str:
+    """7.1: 캐시가 걸리는 구조 — 요청마다 **바이트 단위로 동일한** 프리픽스를 앞에 둔다.
+
+    OpenAI 자동 프롬프트 캐싱은 "1,024 토큰 이상의 동일 프리픽스"에만 적중한다. 이 에이전트의 시스템
+    프롬프트+도구 정의는 그에 못 미쳐 매 요청이 정가다(6.2에서 cache_read_tokens=0). 프라이머(문서 카탈로그·
+    답변 규칙·용어·예시 — 패딩이 아니라 실제로 쓸모 있는 고정 텍스트)를 붙여 임계값을 넘기면 두 번째 요청부터
+    이 구간이 75% 할인된다. 반드시 "안정적인 내용"이어야 한다 — 타임스탬프·세션ID 하나만 섞여도 프리픽스가
+    매번 달라져 캐시가 깨진다.
+    """
+    if not settings.cache_primer:
+        return SYSTEM_PROMPT
+    return SYSTEM_PROMPT + "\n\n" + PRIMER_PATH.read_text(encoding="utf-8")
+
+
+class TrimHistoryMiddleware(AgentMiddleware):
+    """7.1: 모델 호출 직전에 메시지 창을 자른다 — 저장(checkpointer)은 그대로, **모델에 보내는 것**만.
+
+    - keep_prefix(naive=False): 시스템 프리픽스는 유지하고 최근 N개 **턴**만 (캐시 유지, 도구 호출 짝 보존)
+    - naive(naive=True)       : 앞쪽(시스템 포함)을 잘라 최근 N개 **메시지**만 (캐시가 죽고, 짝이 갈려 400 — 수업 시연용)
+
+    ⚠️ 서비스는 ainvoke/astream(비동기)으로, 노트북·스크립트는 invoke(동기)로 에이전트를 부른다.
+       @wrap_model_call 데코레이터로 한쪽만 만들면 반대쪽에서 NotImplementedError로 **전 요청이 죽는다**
+       (async만 구현 → 스크립트가 죽고, sync만 구현 → 서비스가 500). 그래서 AgentMiddleware를 상속해 둘 다 구현한다.
+    """
+
+    def __init__(self, turns: int, naive: bool = False):
+        super().__init__()
+        self.turns, self.naive = turns, naive
+
+    @staticmethod
+    def trim_to_last_turns(msgs: list, turns: int) -> list:
+        """최근 `turns`개의 **대화 턴**만 남긴다 (턴 = 사람 메시지 ~ 다음 사람 메시지 직전).
+
+        메시지 개수로 자르면 안 되는 이유(실제로 밟은 함정 2종):
+          ① `msgs[-n:]` → tool_calls / ToolMessage 짝이 갈려 OpenAI 400
+             ("messages with role 'tool' must be a response to a preceeding message with 'tool_calls'")
+          ② `trim_messages(start_on="human")` → 도구 호출이 많은 요청에서 **빈 목록**이 되어
+             모델이 입력 없이 또 도구를 부르는 **무한 루프**
+        턴 경계로 자르면 각 턴이 self-contained라 짝이 절대 갈리지 않고, 진행 중인 턴은 통째로 보존된다.
+        """
+        starts = [i for i, m in enumerate(msgs) if isinstance(m, HumanMessage)]
+        if len(starts) <= turns:
+            return msgs
+        return msgs[starts[-turns] :]
+
+    def _trim(self, request):
+        msgs = list(request.messages)
+        if len(msgs) <= self.turns:  # 메시지 수 ≤ 턴 수면 사람 메시지도 ≤ 턴 수 → 자를 게 없다(naive도 시스템 프롬프트를 지우지 않게)
+            return request
+        if self.naive:
+            # 순진한 방식: 뒤에서 n개만 남기고 시스템 프롬프트도 버린다 → ① 프리픽스가 사라져 캐시가 죽고 ② 짝이 갈리면 400
+            return request.override(messages=msgs[-self.turns :], system_message=None)
+        return request.override(messages=self.trim_to_last_turns(msgs, self.turns))
+
+    def wrap_model_call(self, request, handler):
+        return handler(self._trim(request))
+
+    async def awrap_model_call(self, request, handler):
+        return await handler(self._trim(request))
+
+
+def build_middleware(settings: Settings) -> list:
+    """7.1: 히스토리 트리밍 미들웨어 (TRIM_MODE=keep_prefix | naive | off)."""
+    if settings.trim_mode == "off":
+        return []
+    return [TrimHistoryMiddleware(turns=settings.history_turns, naive=settings.trim_mode == "naive")]
 
 
 class CheckFaqResponse(BaseModel):
@@ -116,6 +188,7 @@ Examples:
     return create_agent(
         model=llm,
         tools=[retriever_tool, check_faq, get_document_name],
-        system_prompt=SYSTEM_PROMPT,
+        system_prompt=build_system_prompt(settings),  # 7.1: 프라이머
         checkpointer=checkpointer,
+        middleware=build_middleware(settings),  # 7.1: 히스토리 트리밍
     )

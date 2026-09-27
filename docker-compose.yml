@@ -26,6 +26,9 @@ services:
       LLM_MODEL: ${LLM_MODEL:-gpt-4.1}
       # 워커 수는 8.1 멀티 워커 데모에서 2로 올린다: UVICORN_WORKERS=2 docker compose up -d
       UVICORN_WORKERS: ${UVICORN_WORKERS:-1}
+      # --- Part 2 최적화 스위치 — 호스트 환경 변수로 켠다. 예: CACHE_PRIMER=true docker compose up -d --build ---
+      CACHE_PRIMER: ${CACHE_PRIMER:-false}       # 7.1
+      TRIM_MODE: ${TRIM_MODE:-keep_prefix}       # 7.1 (naive = 고장 재현)
     depends_on:
       postgres:
         condition: service_healthy
