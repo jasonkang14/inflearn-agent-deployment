@@ -1,0 +1,9 @@
+.env
+.venv/
+__pycache__/
+*.py[oc]
+.DS_Store
+# 런타임 산출물 — Chroma 런타임 복사본(data/chroma), 서버 로그, 배치 결과, 측정 근거
+data/
+# 강사용 강의 자료 (추적하지 않음 — 어느 태그를 checkout해도 워킹트리에 남는다)
+lectures/

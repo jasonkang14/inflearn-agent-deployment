@@ -1,0 +1,24 @@
+[project]
+name = "inflearn-agent-deployment"
+version = "0.1.0"
+description = "AI 에이전트 배포와 최적화 (노트북에서 실서비스까지) — 인프런 강의 실습 저장소"
+requires-python = ">=3.13"
+dependencies = [
+    # --- 에이전트 (이전 강의와 동일 스택) ---
+    "langchain>=1.2.6",
+    "langchain-chroma>=1.1.0",
+    "langchain-openai",
+    "langsmith>=0.1.0",
+    "openai",
+    "python-dotenv>=1.2.1",
+    "chromadb==1.5.9",  # 5.2의 Chroma 컨테이너 이미지 태그(chromadb/chroma:1.5.9)와 반드시 일치
+]
+
+[dependency-groups]
+dev = [
+    "matplotlib>=3.10",  # utils.scoreboard.plot
+]
+
+[tool.uv]
+# 검증된 스택(2026-08-23)으로 결정적으로 해석되게 — 그 이후 릴리스는 무시한다
+exclude-newer = "2026-08-24T00:00:00Z"
