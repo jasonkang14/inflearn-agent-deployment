@@ -25,6 +25,7 @@ dependencies = [
 dev = [
     "matplotlib>=3.10",  # utils.scoreboard.plot
     "playwright>=1.48",  # 2.2 창 2개 데모 자동화 (scripts/two_windows.py) — uv run playwright install chromium
+    "pandas>=2.2",  # 6.2 골든 데이터셋·스코어보드 (호스트 측정 도구 — 이미지에는 안 들어간다)
 ]
 
 [tool.uv]
