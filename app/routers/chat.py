@@ -14,6 +14,7 @@ from langchain_core.callbacks import UsageMetadataCallbackHandler
 from langchain_core.messages import HumanMessage
 
 from app.chat_service import close_dangling_tool_calls, run_config, sources_from, usage_from
+from app.observability import WORKER_PID, current_request_id
 from app.pricing import cost_usd as compute_cost
 from app.schemas import ChatRequest, ChatResponse, ErrorResponse, MessageOut, SessionMessages
 from app.streaming import event_stream
@@ -42,15 +43,29 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
     latency = time.perf_counter() - t0
 
     messages = result["messages"]
-    return ChatResponse(
+    usage = usage_from(usage_cb)
+    resp = ChatResponse(
         answer=messages[-1].content,
         session_id=session_id,
         sources=sources_from(messages),
-        usage=usage_from(usage_cb),
+        usage=usage,
         cost_usd=compute_cost(usage_cb.usage_metadata),
         latency_s=round(latency, 3),
         model=settings.llm_model,
+        request_id=current_request_id(),
+        worker_pid=WORKER_PID,
     )
+    # 6.1: 요청별 지표를 access 로그 한 줄에 실어 보낸다 (미들웨어가 합친다)
+    request.state.log_fields = {
+        "session_id": session_id,
+        "model": resp.model,
+        "cost_usd": resp.cost_usd,
+        "input_tokens": usage.input_tokens,
+        "output_tokens": usage.output_tokens,
+        "cache_read_tokens": usage.cache_read_tokens,
+        "sources": resp.sources,
+    }
+    return resp
 
 
 @router.post("/chat/stream")

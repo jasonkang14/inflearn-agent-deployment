@@ -25,6 +25,7 @@ from langchain_core.callbacks import UsageMetadataCallbackHandler
 from langchain_core.messages import HumanMessage
 
 from app.chat_service import close_dangling_tool_calls, run_config, sources_from, usage_from
+from app.observability import WORKER_PID, current_request_id
 from app.pricing import cost_usd as compute_cost
 
 
@@ -72,5 +73,7 @@ async def event_stream(agent, message: str, session_id: str, *, node_filter: boo
             "usage": usage_from(usage_cb).model_dump(),
             "cost_usd": compute_cost(usage_cb.usage_metadata),
             "latency_s": round(time.perf_counter() - t0, 3),
+            "request_id": current_request_id(),  # 6.1
+            "worker_pid": WORKER_PID,
         }
     )

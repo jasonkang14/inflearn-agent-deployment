@@ -7,6 +7,7 @@
 from langchain_core.callbacks import UsageMetadataCallbackHandler
 from langchain_core.messages import ToolMessage
 
+from app.observability import current_request_id
 from app.schemas import Usage
 
 
@@ -29,8 +30,18 @@ def sources_from(messages) -> list[str]:
 
 
 def run_config(session_id: str, usage_cb: UsageMetadataCallbackHandler) -> dict:
-    """checkpointer는 `thread_id`로 대화를 구분한다 (3.1). 같은 id = 같은 대화."""
-    return {"configurable": {"thread_id": session_id}, "callbacks": [usage_cb]}
+    """checkpointer는 `thread_id`로 대화를 구분한다 (3.1). 같은 id = 같은 대화.
+
+    6.1: 트레이스에 이름(run_name="chat")과 request_id/session_id 메타데이터를 실어
+    로그 ↔ 트레이스를 이어 붙인다. 이름이 있어야 9.4에서 "서비스 요청만" 골라낼 수 있다.
+    """
+    return {
+        "configurable": {"thread_id": session_id},
+        "callbacks": [usage_cb],
+        "run_name": "chat",
+        "metadata": {"request_id": current_request_id(), "session_id": session_id},
+        "tags": ["service"],
+    }
 
 
 async def close_dangling_tool_calls(agent, session_id: str) -> int:

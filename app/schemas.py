@@ -28,6 +28,8 @@ class ChatResponse(BaseModel):
     cost_usd: float
     latency_s: float
     model: str
+    request_id: str | None = None  # 6.1: 응답 ↔ 로그 ↔ 트레이스를 잇는 열쇠
+    worker_pid: int | None = None  # 6.1/8.1: 어느 워커가 답했나
 
 
 class ErrorDetail(BaseModel):

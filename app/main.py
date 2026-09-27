@@ -22,8 +22,11 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.agent import create_inhouse_agent
 from app.checkpoints import build_checkpointer
 from app.config import get_settings
+from app.observability import AccessLogMiddleware, setup_logging
 from app.retrieval import build_search, build_vector_store
 from app.routers import chat, demos
+
+setup_logging()  # 6.1: JSON 한 줄 로그 (uvicorn access 로그 대체)
 
 
 @asynccontextmanager
@@ -40,6 +43,7 @@ async def lifespan(app: FastAPI):
 
 # version은 5.2의 "--build 누락" 함정 확인용 — 코드를 고쳤는데 /healthz가 옛 버전을 말하면 이미지를 다시 빌드하지 않은 것
 app = FastAPI(title="사내 문서 Q&A 에이전트", version="0.5.2", lifespan=lifespan)
+app.add_middleware(AccessLogMiddleware)  # 6.1: 요청 ID 발급/에코 + 구조화 로그
 
 
 # --- 에러 응답: 어떤 실패든 같은 모양의 JSON({"error": {...}})으로 내려준다 ---
@@ -60,10 +64,13 @@ async def http_error(_: Request, exc: StarletteHTTPException):
 
 
 @app.exception_handler(Exception)
-async def internal_error(_: Request, exc: Exception):
+async def internal_error(request: Request, exc: Exception):
+    # 6.1: 처리 안 된 예외의 500은 미들웨어 바깥(ServerErrorMiddleware)에서 만들어져 X-Request-ID가 안 붙는다 → 여기서 붙인다
+    rid = getattr(request.state, "request_id", None)
     return JSONResponse(
         status_code=500,
-        content={"error": {"type": "internal_error", "message": f"{type(exc).__name__}: {exc}"}},
+        content={"error": {"type": "internal_error", "message": f"{type(exc).__name__}: {exc}", "request_id": rid}},
+        headers={"X-Request-ID": rid} if rid else None,
     )
 
 
