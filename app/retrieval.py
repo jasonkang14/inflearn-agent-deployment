@@ -48,24 +48,33 @@ def get_chroma_client(settings: Settings, retries: int = 30, wait_s: float = 1.0
     raise RuntimeError(f"Chroma 서버({settings.chroma_host}:{settings.chroma_port})에 연결할 수 없습니다: {last}")
 
 
-def build_vector_store(settings: Settings) -> Chroma:
+def build_vector_store(settings: Settings, collection: str | None = None) -> Chroma:
     """Chroma 연결 — 호출할 때만 열린다 (import 부작용 없음).
 
     - 로컬(2.1~): persist 디렉토리(런타임 복사본)를 프로세스 안에서 연다
     - 컨테이너(5.1~): CHROMA_HOST 가 지정되면 Chroma 서버에 HTTP로 붙는다 — 워커가 몇 개든 안전하게 공유
+    - collection(9.2~): 재색인·버전 관리 스크립트가 다른 컬렉션을 열 때 (기본은 settings.chroma_collection)
     """
     embeddings = OpenAIEmbeddings(model=settings.embedding_model)
+    name = collection or settings.chroma_collection
     if settings.chroma_host:
-        return Chroma(
-            client=get_chroma_client(settings),
-            collection_name=settings.chroma_collection,
-            embedding_function=embeddings,
-        )
-    return Chroma(
-        collection_name=settings.chroma_collection,
-        embedding_function=embeddings,
-        persist_directory=ensure_local_store(settings),
-    )
+        return Chroma(client=get_chroma_client(settings), collection_name=name, embedding_function=embeddings)
+    return Chroma(collection_name=name, embedding_function=embeddings, persist_directory=ensure_local_store(settings))
+
+
+def collection_count(settings: Settings, name: str) -> int | None:
+    """9.2: 컬렉션을 '만들지 않고' 들여다본다 — 없으면 None.
+
+    Chroma(collection_name=…)로 열면 없는 이름도 빈 컬렉션이 생긴다(확인만 하려다 흔적이 남는다) → 클라이언트에게 묻는다.
+    """
+    import chromadb
+    from chromadb.errors import NotFoundError
+
+    client = get_chroma_client(settings) if settings.chroma_host else chromadb.PersistentClient(ensure_local_store(settings))
+    try:
+        return client.get_collection(name).count()
+    except NotFoundError:
+        return None
 
 
 def load_chunks(documents_dir: Path | None = None) -> list[Document]:

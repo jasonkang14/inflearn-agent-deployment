@@ -21,6 +21,7 @@ services:
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/agent
       CHROMA_HOST: chroma          # 설정되면 앱이 HttpClient로 전환된다 (app/retrieval.py)
       CHROMA_PORT: "8000"
+      CHROMA_COLLECTION: ${CHROMA_COLLECTION:-inhouse-collection}   # 9.2 블루/그린 전환 (여기 없으면 호스트 env가 조용히 무시된다)
       REDIS_URL: redis://redis:6379/0
       # 모델도 환경 변수 — 교체에 재빌드가 필요 없다 (10.1 장애 재현에도 사용)
       LLM_MODEL: ${LLM_MODEL:-gpt-4.1}
