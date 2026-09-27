@@ -52,6 +52,16 @@ def build_system_prompt(settings: Settings, base: str = SYSTEM_PROMPT) -> str:
     return base + "\n\n" + PRIMER_PATH.read_text(encoding="utf-8")
 
 
+def make_llm(settings: Settings, model: str | None = None, *, faulty: bool = True) -> ChatOpenAI:
+    """LLM 한 개. stream_usage=True(4.1). faulty=True면 10.1의 장애 주입(FAULT_INJECT)이 걸린다 — 폴백 모델은 faulty=False."""
+    llm = ChatOpenAI(model=model or settings.llm_model, max_tokens=settings.max_tokens, stream_usage=True)
+    if faulty and settings.fault_inject:
+        from app.reliability import FaultInjector
+
+        llm = FaultInjector(settings.fault_inject).wrap(llm)
+    return llm
+
+
 class TrimHistoryMiddleware(AgentMiddleware):
     """7.1: 모델 호출 직전에 메시지 창을 자른다 — 저장(checkpointer)은 그대로, **모델에 보내는 것**만.
 
@@ -100,10 +110,19 @@ class TrimHistoryMiddleware(AgentMiddleware):
 
 
 def build_middleware(settings: Settings) -> list:
-    """7.1: 히스토리 트리밍 미들웨어 (TRIM_MODE=keep_prefix | naive | off)."""
-    if settings.trim_mode == "off":
-        return []
-    return [TrimHistoryMiddleware(turns=settings.history_turns, naive=settings.trim_mode == "naive")]
+    """7.1: 히스토리 트리밍 (TRIM_MODE) + 10.1: 재시도·폴백.
+
+    목록의 첫 항목이 가장 바깥이다 → [Fallback, Retry, Trim]: 모델 호출이 실패하면 재시도 후 백업 모델로,
+    트리밍은 매 (재)시도 직전에 적용된다.
+    """
+    middleware: list = []
+    if settings.fallbacks:
+        from app.reliability import reliability_middleware
+
+        middleware += reliability_middleware(settings, make_llm(settings, settings.small_llm_model, faulty=False))
+    if settings.trim_mode != "off":
+        middleware.append(TrimHistoryMiddleware(turns=settings.history_turns, naive=settings.trim_mode == "naive"))
+    return middleware
 
 
 class CheckFaqResponse(BaseModel):
@@ -112,7 +131,12 @@ class CheckFaqResponse(BaseModel):
 
 
 def create_inhouse_agent(
-    settings: Settings, checkpointer=None, search=None, model: str | None = None, system_prompt: str | None = None
+    settings: Settings,
+    checkpointer=None,
+    search=None,
+    model: str | None = None,
+    system_prompt: str | None = None,
+    llm=None,
 ):
     """에이전트를 조립해 반환한다. 도구·프롬프트는 원본과 동일.
 
@@ -121,9 +145,9 @@ def create_inhouse_agent(
     - model: 다른 모델의 에이전트를 만들 때 (7.2 라우팅). 도구 내부의 LLM 호출도 같은 모델을 쓴다 —
       라우팅이 진짜 비용을 줄이려면 도구 안까지 싼 모델이어야 한다.
     - system_prompt: 9.4 자동 개선 루프가 후보 프롬프트를 같은 에이전트 구조로 평가할 때.
+    - llm: 모델 객체를 직접 넘길 때 (10.1의 with_fallbacks 함정 재현용 — 평소에는 make_llm이 만든다).
     """
-    # stream_usage=True (4.1): 스트리밍 마지막 청크에 usage를 싣는다 — 프록시(OPENAI_BASE_URL)를 쓰면 기본값이 꺼져 done 비용이 0이 된다
-    llm = ChatOpenAI(model=model or settings.llm_model, max_tokens=settings.max_tokens, stream_usage=True)
+    llm = llm or make_llm(settings, model)
     if search is None:
         search = build_search(settings, build_vector_store(settings))
 

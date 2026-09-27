@@ -120,3 +120,14 @@ async def remember_cached_turn(agent, session_id: str, question: str, answer: st
         {"configurable": {"thread_id": session_id}},
         {"messages": [HumanMessage(content=question), AIMessage(content=answer)]},
     )
+
+
+def answered_by(messages, configured_model: str) -> str:
+    """10.1: 실제로 답한 모델명. 관측 지표는 '설정'이 아니라 '실제'를 실어야 한다 —
+    폴백이 백업 모델로 답했는데 응답에 주 모델 이름이 나가면 장애가 있었다는 사실이 지표에서 사라진다."""
+    for m in reversed(messages):
+        if m.type == "ai":
+            name = (getattr(m, "response_metadata", None) or {}).get("model_name")
+            if name:
+                return name
+    return configured_model

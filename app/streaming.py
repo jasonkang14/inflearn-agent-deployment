@@ -6,6 +6,7 @@
     {"type": "tool_start", "name": "check_faq", "t": 1.1}          # 4.2: 모델이 도구 호출을 만들기 시작한 순간
     {"type": "tool_end",   "name": "check_faq", "t": 2.3}          # 4.2: 도구 실행이 끝난 순간
     {"type": "done",    "session_id": ..., "sources": [...], "usage": {...}, "cost_usd": ..., "latency_s": ...}
+    {"type": "error",   "error_type": "RateLimitError", "message": "..."}   # 10.1: 스트림 도중 실패도 이벤트로 (연결만 끊지 않는다)
 
 주의(수업 포인트): `stream_mode="messages"`는 그래프 안에서 도는 **모든** LLM 호출의 출력을 흘린다 —
 check_faq의 'Yes'/'No', get_document_name의 문서명까지 사용자 화면에 토큰으로 찍힌다.
@@ -24,7 +25,7 @@ from typing import AsyncIterator
 from langchain_core.callbacks import UsageMetadataCallbackHandler
 from langchain_core.messages import HumanMessage
 
-from app.chat_service import close_dangling_tool_calls, run_config, sources_from, usage_from
+from app.chat_service import answered_by, close_dangling_tool_calls, run_config, sources_from, usage_from
 from app.observability import WORKER_PID, current_request_id
 from app.pricing import cost_usd as compute_cost
 
@@ -71,9 +72,19 @@ async def event_stream(
     usage_cb = usage_cb or UsageMetadataCallbackHandler()  # 7.2: 라우터가 분류기 호출부터 모은 usage·시각을 이어 받는다
     config = run_config(session_id, usage_cb)
     t0 = t0 or time.perf_counter()
-    await close_dangling_tool_calls(agent, session_id)  # 4.2: 지난 턴이 도구 단계에서 끊겼다면 먼저 닫는다
 
     yield sse({"type": "session", "session_id": session_id})
+    try:
+        await close_dangling_tool_calls(agent, session_id)  # 4.2 · 10.1: try 안으로 — 여기서 DB가 실패해도 빈 200이 아니라 error 이벤트
+        async for frame in _run(
+            agent, message, session_id, config, usage_cb, t0, node_filter=node_filter, model=model, difficulty=difficulty, on_done=on_done
+        ):
+            yield frame
+    except Exception as exc:  # 10.1: 스트림 도중 에러도 이벤트로 전달한다 — 클라이언트가 '침묵 후 끊김'이 아니라 이유를 본다
+        yield sse({"type": "error", "error_type": type(exc).__name__, "message": str(exc)[:200]})
+
+
+async def _run(agent, message, session_id, config, usage_cb, t0, *, node_filter, model, difficulty, on_done) -> AsyncIterator[str]:
     seen_tool_calls: set[str] = set()
     # 4.2: "messages"(토큰) + "updates"(노드 완료) 두 스트림을 함께 받는다
     async for mode, payload in agent.astream(
@@ -110,7 +121,7 @@ async def event_stream(
             "latency_s": round(time.perf_counter() - t0, 3),
             "request_id": current_request_id(),  # 6.1
             "worker_pid": WORKER_PID,
-            "model": model,  # 7.2
+            "model": answered_by(messages, model),  # 7.2 · 10.1: 실제로 답한 모델
             "difficulty": difficulty,
             "cache_hit": False,  # 8.1
         }

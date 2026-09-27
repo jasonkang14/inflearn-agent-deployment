@@ -57,6 +57,10 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     # 9.1 하이브리드 검색 (source별 BM25 + dense 앙상블)
     hybrid_search: bool = False
+    # 10.1 신뢰성: 재시도·폴백 / 장애 주입(수업용, 예: "rate_limit:0.5")
+    fallbacks: bool = False
+    retry_attempts: int = 2  # 지수 백오프 0.5s·1s (+지터) 뒤 폴백 — 모델 노드마다 반복되므로 크게 잡으면 요청이 길어진다
+    fault_inject: str | None = None
 
 
 @lru_cache

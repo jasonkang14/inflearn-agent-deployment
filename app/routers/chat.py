@@ -4,6 +4,7 @@
 2.1의 원형(`async def` + 동기 `invoke`)은 `routers/demos.py`에 고장 재현용으로 보존한다.
 4.1: `POST /chat/stream` — 같은 에이전트를 SSE로 흘려보낸다 (생성기는 app/streaming.py).
 8.1: 시맨틱 캐시 — 세션의 첫 질문이면 캐시를 먼저 본다 (`X-Cache-Bypass: 1`로 우회, 측정용).
+10.1: 응답의 model은 **실제로 답한 모델**(response_metadata) — 폴백이 동작했을 때 설정값을 그대로 내보내면 거짓말이 된다.
 """
 
 import time
@@ -14,7 +15,16 @@ from fastapi.responses import StreamingResponse
 from langchain_core.callbacks import UsageMetadataCallbackHandler
 from langchain_core.messages import HumanMessage
 
-from app.chat_service import close_dangling_tool_calls, is_first_turn, pick_agent, remember_cached_turn, run_config, sources_from, usage_from
+from app.chat_service import (
+    answered_by,
+    close_dangling_tool_calls,
+    is_first_turn,
+    pick_agent,
+    remember_cached_turn,
+    run_config,
+    sources_from,
+    usage_from,
+)
 from app.observability import WORKER_PID, current_request_id
 from app.pricing import cost_usd as compute_cost
 from app.schemas import ChatRequest, ChatResponse, ErrorResponse, MessageOut, SessionMessages, Usage
@@ -70,6 +80,7 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
 
     messages = result["messages"]
     usage = usage_from(usage_cb)
+    model = answered_by(messages, model)  # 10.1: 폴백이 동작했으면 설정값이 아니라 실제 모델명
     if cacheable:  # 8.1: 미스였던 첫 질문의 답을 캐시에 적재 → 다른 사용자·워커가 재사용
         await cache.add(req.message, messages[-1].content, sources_from(messages))
     resp = ChatResponse(

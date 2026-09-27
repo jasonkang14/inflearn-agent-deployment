@@ -35,6 +35,9 @@ services:
       SEMANTIC_CACHE: ${SEMANTIC_CACHE:-off}    # 8.1 (off | memory | redis)
       SEMANTIC_CACHE_THRESHOLD: ${SEMANTIC_CACHE_THRESHOLD:-0.85}
       HYBRID_SEARCH: ${HYBRID_SEARCH:-false}     # 9.1
+      FALLBACKS: ${FALLBACKS:-false}             # 10.1 재시도·폴백 미들웨어
+      FAULT_INJECT: ${FAULT_INJECT:-}            # 10.1 수업용 장애 주입 (예: rate_limit:0.5)
+      RETRY_ATTEMPTS: ${RETRY_ATTEMPTS:-2}       # 10.1 모델 노드마다 재시도 횟수 — 여기 없으면 호스트에서 바꿔도 무시된다
     depends_on:
       postgres:
         condition: service_healthy
