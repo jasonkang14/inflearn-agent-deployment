@@ -23,7 +23,7 @@
 
 ## 기술 결정
 
-12. **Chroma 런타임 복사본** — 제공 자산 `inhouse_collection/`은 읽기 전용 시드. Chroma는 열기만 해도 sqlite/HNSW를 수정하므로 1.2부터 `data/chroma/`(gitignore)로 복사해 쓴다(`app/retrieval.ensure_local_store`, `scripts/chroma_data.sh`). 이게 없으면 태그를 옮길 때마다 `git checkout`이 "로컬 변경이 있다"며 막힌다. 5.2 컨테이너도 같은 복사본을 마운트.
+12. **Chroma 런타임 복사본** — 제공 자산 `inhouse_collection/`은 읽기 전용 시드. Chroma는 열기만 해도 sqlite/HNSW를 수정하므로 1.2부터 `data/chroma/`(gitignore)로 복사해 쓴다(`app/retrieval.ensure_local_store`, `scripts/chroma_data.sh`). 이게 없으면 서버를 띄울 때마다 추적 파일(`chroma.sqlite3`·HNSW)이 수정돼 `git status`가 늘 더럽고, `git add .` 한 번에 바이너리가 커밋된다(태그 간 동일 파일이라 checkout은 막히지 않고 변경이 조용히 따라다닌다). 5.2 컨테이너도 같은 복사본을 마운트.
 13. **Chroma는 전용 컨테이너**(`chromadb/chroma:1.5.9`, 클라이언트 `chromadb==1.5.9`와 일치 필수). 멀티 워커 동시 쓰기 회피 + 9.2/9.3의 쓰기가 서비스 중에도 안전.
 14. **스트리밍은 SSE `data: {json}` 프레임, `type` 필드가 이벤트 종류** — session·token·tool_start·tool_end·done·error. `langgraph_node=="model"` 필터 필수(`?raw=1`이 고장 스위치). `stream_usage=True` 없으면 done의 비용이 0.
 15. **미들웨어는 sync·async 둘 다 구현**(`TrimHistoryMiddleware(AgentMiddleware)`) — 서비스는 ainvoke/astream, `scripts/ask.py`는 invoke. 한쪽만 만들면 반대쪽이 NotImplementedError로 전부 죽는다(실제로 밟음).

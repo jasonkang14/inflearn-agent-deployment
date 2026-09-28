@@ -10,6 +10,7 @@
 | 2026-08-15 | 답안지 최종 코드 | 전 회차 runbook 실행 | 23/23 동작 ($0.00787 → $0.00276, −65%) |
 | 2026-08-23 | `~/agent-deployment-backtest` | 수강생 관점 독립 재구현(회차별 태그) | ✅10 ⚠️12 ❌0 (−62%) |
 | **2026-09-27** | **이 저장소(재구축, 태그 23개)** | 회차별 커밋 직후 스모크 + 6.2/9.1/10.2 골든 재측정 | **23/23 동작, 아래 표** |
+| 2026-09-27 | 이 저장소, 태그별 재검증 | `lectures/tools/verify_tags.sh` — 태그마다 별도 worktree에서 `uv sync --frozen` → import → 서버 기동(8010) → `/healthz` → `/chat` 1회 | **23/23 통과** (`lectures/evidence/verify_tags.txt`) |
 
 ## 요약 (2026-09-27, 이 저장소)
 
@@ -37,12 +38,12 @@
 | 3.2 | 재시작 증발 | Postgres 풀 → **재시작 후 '영희' 기억** · 4 테이블 · 기록 API · 새로고침 복원 + 후속 질문 '지민' 기억 |
 | 4.1 | `/chat` TTFB 6.13s = total · `?raw=1` 스트림에 'No'·문서명·Document 덤프 누출 | 노드 필터 → TTFT 4.62s vs 전체 4.79s (토큰 44) · 창 2개 동시 스트리밍 |
 | 4.2 | 첫 토큰까지 ~5s 침묵 | **첫 진행 신호 0.67s**(check_faq) → 첫 토큰 5.09s → done 5.24s · 브라우저 칩 0.51s |
-| 5.1 | `COPY . .`: 컨텍스트 564MB, 이미지 **1.59GB, .env·.venv(393M) 포함** · env 없이 → OpenAIError · DB localhost → refused | 멀티스테이지: 컨텍스트 1.5KB, 875MB, .env 없음 · `host.docker.internal` → healthy 3s |
+| 5.1 | `COPY . .`: 컨텍스트 564MB, 이미지 **1.59GB, .env·.venv(393M) 포함** · env 없이 → OpenAIError · DB localhost → refused | 멀티스테이지: 컨텍스트 1.5KB, 875MB, .env 없음 · `host.docker.internal` → healthz 응답 3s, docker health `healthy` |
 | 5.2 | `up -d`만 → version 0.5.2 유지 | `up -d --build` 9s, 4 서비스 · HttpClient 26청크 · down/up → 세션 2메시지 생존 |
 | 6.1 | uvicorn 한 줄 로그(ID·비용 없음) | X-Request-ID 에코 · JSON 로그(latency_ms·cost·tokens) · 트레이스 범인 **check_faq 2.79s(41%) / VectorStoreRetriever 2.09s(31%)** |
 | 6.2 | 기준선 없음 | **$0.007973 · p50 4.62s · TTFT 4.41s · RPS 0.87 · acc 0.929 · recall 0.786**(v1 정의, lenient 0.857) |
 | 7.1 | 프리픽스(system 147 + tools) < 1,024 → 같은 질문 3회 cache_read 0 | 프라이머 954토큰 → cache_read 2304→2432 · **원샷 비용 $0.0083→$0.0127(↑)** · 멀티턴 3/5 적중 · TRIM_MODE=naive → **400** |
-| 7.2 | 전부 gpt-4.1 $0.0109 | simple → mini **$0.0021(−80%)**, 도구 내부까지 mini · complex → gpt-4.1 · p50 6.4→6.9s |
+| 7.2 | 전부 gpt-4.1 $0.0109 | simple → mini **$0.0021(−80%)**, 도구 내부까지 mini · complex → gpt-4.1 · 단일 요청 지연 6.4→6.9s (골든 p50은 백테스트에서 +98%) |
 | 7.3 | — | 14건 제출 → 완료 · 동기 $0.00084 → 배치 **$0.00042(50%)** |
 | 8.1 | memory × 워커 2: pid 10·9 **각자 miss** | Redis: miss 1회 후 양 pid hit 0.2s · 창 2개 **A 5.7s miss → B 287ms hit** · 적중 후 후속 질문 맥락 유지(4메시지) · 임계값 **균형점 없음**(0.883 vs 0.887) · 0.80에서 해외 출장 → 국내 답 오적중 |
 | 9.1 | dense 0.929 · BM25 0.929(다른 문항 놓침) | 검색기 **hybrid 1.000** · +TinyBERT 0.929 · +MultiBERT 0.857 · 서비스 hybrid: $0.0114(+45%) acc 0.929 recall 0.857(개선 없음) · 베이스라인 v2: acc 1.0 recall 0.929 |
