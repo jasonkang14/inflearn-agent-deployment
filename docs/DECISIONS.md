@@ -29,9 +29,9 @@
 15. **미들웨어는 sync·async 둘 다 구현**(`TrimHistoryMiddleware(AgentMiddleware)`) — 서비스는 ainvoke/astream, `scripts/ask.py`는 invoke. 한쪽만 만들면 반대쪽이 NotImplementedError로 전부 죽는다(실제로 밟음).
 16. **재시도·폴백은 LangChain 1.x 미들웨어** `[ModelFallbackMiddleware(mini), ModelRetryMiddleware(on_failure="error")]` 순서(첫 항목이 바깥) = 재시도 후 폴백. `with_fallbacks`를 `create_agent(model=)`에 넘기면 생성은 되고 요청 때 `bind_tools` AttributeError. `retry_attempts=2` 기본(모델 노드마다 백오프가 반복되므로 3이면 요청이 20초).
 17. **응답 `model`은 실제로 답한 모델**(`response_metadata.model_name`) — 폴백이 동작해도 설정값을 내보내면 지표에서 장애가 사라진다.
-18. **시맨틱 캐시는 "세션의 첫 질문"에만** + 적중 시 `aupdate_state`로 세션 기록. "세션 없는 요청만"이면 브라우저(항상 session_id)에서 캐시가 영원히 안 걸린다. 임계값 0.85 기본 — 균형점은 없다(오적중 0.887 > 정상 최대 0.883), 범위를 좁히는 것이 답.
+18. **시맨틱 캐시는 "세션의 첫 질문"에만** + 적중 시 `aupdate_state`로 세션 기록. "세션 없는 요청만"은 클라이언트가 세션 ID를 언제 만드느냐에 기댄다 — 우리 클라이언트는 첫 요청에 null을 보내 우연히 동작하지만, ID를 먼저 만드는 클라이언트(백테스트)는 영원히 미적중. 임계값 0.85 기본 — 균형점은 없다(오적중 0.887 > 정상 최대 0.883). **0.85에서도 해외/국내 오적중이 난다**(`cache_sweep.py`), 0.90이면 사실상 같은 질문만 적중 — 기본값은 촬영 전 결정 사항.
 19. **`sources` = 실제 회수된 청크의 source**(9.1부터). 라우팅 결정으로 세면 검색 방식이 바뀔 때 recall이 뒤집힌다. 6.2 베이스라인은 두 정의로 각각 기록해 두었다.
-20. **재순위는 서비스 기본 경로에서 제외** — hybrid 1.000 > +TinyBERT 0.929 > +MultiBERT 0.857(이 저장소 재측정 2026-09-27). 150MB 모델·메모리 비용까지. "측정으로 판단"의 소재.
+20. **재순위는 서비스 기본 경로에서 제외** — hybrid 1.000 > +TinyBERT 0.929 > +MultiBERT 0.857(이 저장소 재측정 2026-09-27). 단 EnsembleRetriever는 중복 제거 후 최대 8청크를 돌려주고 재순위는 4청크로 자르므로 같은 k의 비교가 아니다 — 재순위(4) vs dense(4)로 봐도 이득은 없다. 150MB 모델·메모리 비용까지. "측정으로 판단"의 소재.
 21. **라우팅 시 도구 내부 LLM까지 mini** — 팩토리 구조라 가능. 노트북은 도구가 전역 gpt-4.1을 물어 절감이 반쪽이었다.
 22. **에러 응답 봉투 `{"error": {type, message, details}}`** — 2.1부터. Starlette HTTPException(404 포함)도 같은 봉투.
 
