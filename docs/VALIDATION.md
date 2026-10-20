@@ -11,6 +11,7 @@
 | 2026-08-23 | `~/agent-deployment-backtest` | 수강생 관점 독립 재구현(회차별 태그) | ✅10 ⚠️12 ❌0 (−62%) |
 | **2026-09-27** | **이 저장소(재구축, 태그 23개)** | 회차별 커밋 직후 스모크 + 6.2/9.1/10.2 골든 재측정 | **23/23 동작, 아래 표** |
 | 2026-09-27 | 이 저장소, 태그별 재검증 | `lectures/tools/verify_tags.sh` — 태그마다 별도 worktree에서 `uv sync --frozen` → import → 서버 기동(8010) → `/healthz` → `/chat` 1회 | **23/23 통과** (`lectures/evidence/verify_tags.txt`) |
+| **2026-10-20** | **1.2를 2.1에 합친 뒤(태그 22개)** | `verify_tags.sh` — 위와 같은 방식 + 6.1~10.2는 `python -P -c 'import app.config'`(설치 확인), `set -o pipefail` | **22/22 통과** — 서버 21개 healthz·/chat, 설치 확인 12개 (`lectures/evidence/verify_tags-fold-1.2.txt`) · Docker 5.2(app 미설치)·6.1(editable) 이미지 healthy |
 
 ## 요약 (2026-09-27, 이 저장소)
 
@@ -30,7 +31,7 @@
 
 | 회차 | 고장 | 수리 후 증명 |
 |---|---|---|
-| 1.2 | `.env` 없이 `import agents.inhouse_agent` → OpenAIError · import 8.0s · `scripts/ask.py` → ModuleNotFoundError(build-system 없음) | `.env` 없이 `import app.agent` 0.7s 부작용 0 · ask.py 루트/`scripts/` 동일 답 · 조립 0.1s |
+| 1.2 (2026-10-20 2.1에 합쳐짐) | `.env` 없이 `import agents.inhouse_agent` → OpenAIError · import 8.0s · `scripts/ask.py` → ModuleNotFoundError(build-system 없음) | `.env` 없이 `import app.agent` 0.7s 부작용 0 · ask.py 루트/`scripts/` 동일 답 · 조립 0.1s |
 | 2.1 | — | `POST /chat` 3.4s $0.0051 · `{}` → 422 봉투 · 404 봉투 |
 | 2.2 | 창 2개: A 2.9s, **B 7.2s**(A 뒤에서 대기) | 브라우저 대화 OK |
 | 2.3 | blocking x4: 대기 0/2.0/4.1/6.1s, 전체 8.7s, hey RPS 0.48 p50 8.4s | ainvoke x4: 대기 0, p50 2.3s, hey **RPS 1.84 p50 2.1s** · 스레드풀 변형 2.2s |

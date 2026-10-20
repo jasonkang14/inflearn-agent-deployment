@@ -13,7 +13,7 @@
 
 ## 회차 코드 제공 방식 (2026-09-27 확정 — 기획서 미결 #4)
 
-6. **git 태그 23개, 선형 히스토리.** 태그 = 회차 종료 상태. `git checkout 2.2` = 2.3 시작점, `git diff 2.2 2.3` = 그 회차의 변경.
+6. **git 태그 22개(2026-10-20 — 처음엔 23개, 1.2를 2.1에 합침 → 결정 23), 선형 히스토리.** 태그 = 회차 종료 상태. `git checkout 2.2` = 2.3 시작점, `git diff 2.2 2.3` = 그 회차의 변경.
    백테스트(`~/agent-deployment-backtest`)가 같은 방식으로 23/23 재현에 성공한 것이 근거. 대안(chapters/ 스냅샷·브랜치)은 diff 보기가 불편하거나 병합이 어려움.
 7. **답안지 레이아웃(app/routers·checkpoints.py …)을 기준으로 재구축**하고 백테스트에만 있던 코드를 회차별로 이식. 이식분: 턴 경계 트리밍, 미들웨어 폴백, `two_windows.py`, 클라이언트 스냅샷, request_id/run_name, ttft·rps 스코어보드, 첫 질문 캐싱·`aupdate_state`, `--no-context` 대조군, `scoreboard_compare.py`, `submit|check|collect` 배치.
 8. **회차마다 파일 하나가 늘어나는 구조**: 2.1 `schemas.py` · 3.1 `checkpoints.py` · 4.1 `streaming.py`+`chat_service.py` · 6.1 `observability.py` · 7.2 `routing.py` · 8.1 `caching.py` · 10.1 `reliability.py`. 라우트는 `routers/chat.py`에 유지.
@@ -23,10 +23,10 @@
 
 ## 기술 결정
 
-12. **Chroma 런타임 복사본** — 제공 자산 `inhouse_collection/`은 읽기 전용 시드. Chroma는 열기만 해도 sqlite/HNSW를 수정하므로 1.2부터 `data/chroma/`(gitignore)로 복사해 쓴다(`app/retrieval.ensure_local_store`, `scripts/chroma_data.sh`). 이게 없으면 서버를 띄울 때마다 추적 파일(`chroma.sqlite3`·HNSW)이 수정돼 `git status`가 늘 더럽고, `git add .` 한 번에 바이너리가 커밋된다(태그 간 동일 파일이라 checkout은 막히지 않고 변경이 조용히 따라다닌다). 5.2 컨테이너도 같은 복사본을 마운트.
+12. **Chroma 런타임 복사본** — 제공 자산 `inhouse_collection/`은 읽기 전용 시드. Chroma는 열기만 해도 sqlite/HNSW를 수정하므로 2.1(옛 1.2)부터 `data/chroma/`(gitignore)로 복사해 쓴다(`app/retrieval.ensure_local_store`, `scripts/chroma_data.sh`). 이게 없으면 서버를 띄울 때마다 추적 파일(`chroma.sqlite3`·HNSW)이 수정돼 `git status`가 늘 더럽고, `git add .` 한 번에 바이너리가 커밋된다(태그 간 동일 파일이라 checkout은 막히지 않고 변경이 조용히 따라다닌다). 5.2 컨테이너도 같은 복사본을 마운트.
 13. **Chroma는 전용 컨테이너**(`chromadb/chroma:1.5.9`, 클라이언트 `chromadb==1.5.9`와 일치 필수). 멀티 워커 동시 쓰기 회피 + 9.2/9.3의 쓰기가 서비스 중에도 안전.
 14. **스트리밍은 SSE `data: {json}` 프레임, `type` 필드가 이벤트 종류** — session·token·tool_start·tool_end·done·error. `langgraph_node=="model"` 필터 필수(`?raw=1`이 고장 스위치). `stream_usage=True` 없으면 done의 비용이 0.
-15. **미들웨어는 sync·async 둘 다 구현**(`TrimHistoryMiddleware(AgentMiddleware)`) — 서비스는 ainvoke/astream, `scripts/ask.py`는 invoke. 한쪽만 만들면 반대쪽이 NotImplementedError로 전부 죽는다(실제로 밟음).
+15. **미들웨어는 sync·async 둘 다 구현**(`TrimHistoryMiddleware(AgentMiddleware)`) — 서비스는 ainvoke/astream, 노트북·스크립트(옛 `scripts/ask.py`, 10.1 `fallback_demo.py`)는 invoke. 한쪽만 만들면 반대쪽이 NotImplementedError로 전부 죽는다(실제로 밟음).
 16. **재시도·폴백은 LangChain 1.x 미들웨어** `[ModelFallbackMiddleware(mini), ModelRetryMiddleware(on_failure="error")]` 순서(첫 항목이 바깥) = 재시도 후 폴백. `with_fallbacks`를 `create_agent(model=)`에 넘기면 생성은 되고 요청 때 `bind_tools` AttributeError. `retry_attempts=2` 기본(모델 노드마다 백오프가 반복되므로 3이면 요청이 20초).
 17. **응답 `model`은 실제로 답한 모델**(`response_metadata.model_name`) — 폴백이 동작해도 설정값을 내보내면 지표에서 장애가 사라진다.
 18. **시맨틱 캐시는 "세션의 첫 질문"에만** + 적중 시 `aupdate_state`로 세션 기록. "세션 없는 요청만"은 클라이언트가 세션 ID를 언제 만드느냐에 기댄다 — 우리 클라이언트는 첫 요청에 null을 보내 우연히 동작하지만, ID를 먼저 만드는 클라이언트(백테스트)는 영원히 미적중. 임계값 0.85 기본 — 균형점은 없다(오적중 0.887 > 정상 최대 0.883). **0.85에서도 해외/국내 오적중이 난다**(`cache_sweep.py`), 0.90이면 사실상 같은 질문만 적중 — 기본값은 촬영 전 결정 사항.
@@ -34,6 +34,12 @@
 20. **재순위는 서비스 기본 경로에서 제외** — hybrid 1.000 > +TinyBERT 0.929 > +MultiBERT 0.857(이 저장소 재측정 2026-09-27). 단 EnsembleRetriever는 중복 제거 후 최대 8청크를 돌려주고 재순위는 4청크로 자르므로 같은 k의 비교가 아니다 — 재순위(4) vs dense(4)로 봐도 이득은 없다. 150MB 모델·메모리 비용까지. "측정으로 판단"의 소재.
 21. **라우팅 시 도구 내부 LLM까지 mini** — 팩토리 구조라 가능. 노트북은 도구가 전역 gpt-4.1을 물어 절감이 반쪽이었다.
 22. **에러 응답 봉투 `{"error": {type, message, details}}`** — 2.1부터. Starlette HTTPException(404 포함)도 같은 봉투.
+23. **1.2(노트북 코드를 패키지로)를 2.1에 합침 (2026-10-20).** 1.2는 스크립트(`scripts/ask.py`)를 진입점으로 `[build-system]`(편집 가능 설치)을 넣었지만,
+    FastAPI 서버는 `uvicorn app.main:app`을 저장소 루트(컨테이너는 WORKDIR)에서 띄워 app 패키지를 설치 없이 찾는다 — 실측: `[build-system]` 없이 uvicorn·server.sh·5.2 이미지 모두 정상.
+    설정도 Settings(pydantic-settings `env_file` + `extra="ignore"`)와 진입점의 `load_dotenv`가 같은 `.env`를 따로 읽었다(env_file 값은 os.environ에 안 올라가서 OpenAI 키용 load_dotenv가 어차피 필요).
+    → **Settings는 os.environ만 읽고, `.env` → os.environ은 `app/main.py` 한 줄**(컨테이너는 compose `env_file`) — Settings·OpenAI·LangSmith가 같은 곳을 본다.
+    `[build-system]`은 첫 `import app` 스크립트가 나오는 6.1로. `fastapi[standard]`(`fastapi dev/run`)는 쓰지 않는다 — 같은 uvicorn을 감싸고 13개 패키지를 더 데려온다.
+    태그 2.1~10.2는 트리 변환으로 재작성(줄 수 보존 → 회차별 해설 줄 번호 유지), 회차별 diff는 2.1·6.1 외 동일. 옛 이력: 브랜치 `archive/pre-fold-1.2`. 검증 `lectures/evidence/verify_tags-fold-1.2.txt` 22/22.
 
 ## 함정 기록 (재발 방지 — 대부분 수업 소재)
 

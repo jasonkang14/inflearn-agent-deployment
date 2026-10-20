@@ -4,7 +4,7 @@
 
 ## 지금 어디까지 왔나
 
-**단계: 회차별 코드 체크포인트(git 태그 23개) + 강의 자료(개요·데모 노트·낱말 대본) 완료. 촬영 전 리허설 단계.**
+**단계: 회차별 코드 체크포인트(git 태그 22개 — 2026-10-20 1.2를 2.1에 합침) + 강의 자료(개요·데모 노트·낱말 대본) 완료. 촬영 전 리허설 단계.**
 
 | 마일스톤 | 상태 |
 |---|---|
@@ -12,6 +12,7 @@
 | 답안지 코드 + 엔드투엔드 검증 (2026-08-15) | ✅ |
 | 수강생 관점 백테스트 (2026-08-23, `~/agent-deployment-backtest`) | ✅ 23/23 재현, 발견 사항 F-* |
 | **회차별 git 태그 23개 재구축 + 회차별 스모크** (2026-09-27) | ✅ [VALIDATION.md](VALIDATION.md) |
+| **1.2를 2.1에 합침 — 태그 22개, 서버 중심 설정(Settings는 os.environ) · `[build-system]`은 6.1** (2026-10-20) | ✅ verify_tags 22/22 · [DECISIONS.md](DECISIONS.md) 23 |
 | **강의 자료 `lectures/`** (README·STYLE·MANIFEST·회차별 script/demo/transcript/changes.patch·evidence) | ✅ (gitignore — 별도 백업 필요) |
 | Docker Desktop 스모크 · 창 2개 육안 리허설 · 촬영 | ⬜ 사용자 |
 
