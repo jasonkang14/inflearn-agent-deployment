@@ -1,7 +1,7 @@
 """사내 문서 Q&A 베이스라인 에이전트 (OpenAI 버전).
 
-이전 강의(`inflearn-ai-agent-eval`)의 `inhouse_agent`를 그대로 가져왔습니다.
-LLM은 OpenAI `gpt-4.1`을 사용합니다.
+이전 강의의 `inhouse_agent`를 그대로 가져왔습니다.
+LLM은 OpenAI `gpt-5.4-mini`을 사용합니다.
 프롬프트 캐싱·모델 라우팅·Batch API 등 최적화를 적용하기 위한
 기준선(baseline)입니다. 검색은 동일하게 OpenAI 임베딩 + Chroma를 사용합니다.
 """
@@ -15,8 +15,8 @@ load_dotenv()
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from langchain_chroma import Chroma
 
-# 메인 LLM: 베이스라인은 gpt-4.1 1개로 고정 (이 강의 7.2에서 gpt-4.1-mini로 라우팅)
-llm = ChatOpenAI(model="gpt-4.1", max_tokens=4096)
+# 메인 LLM: 베이스라인은 gpt-5.4-mini
+llm = ChatOpenAI(model="gpt-5.4-mini", use_responses_api=True, temperature=1)
 
 # 임베딩 + 벡터 스토어는 이전 강의에서 만든 컬렉션을 재사용
 embeddings = OpenAIEmbeddings(model="text-embedding-3-large")
