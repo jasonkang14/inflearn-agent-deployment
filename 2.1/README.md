@@ -1,16 +1,16 @@
 # 🔌 2.1 FastAPI로 감싸기 — 노트북 에이전트에 주소를 달다
 
-1.1의 에이전트를 FastAPI 서버로 띄운다. 서버는 에이전트 파일을 셀처럼 실행하지 않고 **import**한다 — 그래서 import 한 줄의 부작용을 먼저 보고, 설정·자원·조립을 떼어 낸 `app/`을 연다. 이 회차부터 노트북은 없다: 터미널 두 개(왼쪽 명령 · 오른쪽 서버)와 브라우저(LangSmith)만 쓴다.
+1.1의 에이전트를 FastAPI 서버로 띄운다. 서버는 에이전트 파일을 셀처럼 실행하지 않고 **import**한다 
 
 ## 🗂 이 폴더의 코드
-| 파일 | 하는 일 | 1.1 표의 어느 줄 |
-|---|---|---|
-| `app/config.py` | `Settings` — 모델명·경로를 환경 변수에서. 경로는 절대경로 | 벡터DB 경로 |
-| `app/retrieval.py` | 벡터DB 연결 — 부를 때 연다. 시드 대신 런타임 복사본(`data/chroma`) | import 부작용 |
-| `app/agent.py` | `create_inhouse_agent(settings)` — 원본과 같은 도구·프롬프트를 함수 안에서 조립 | import 부작용 |
-| `app/schemas.py` | `ChatRequest` · `ChatResponse` — 답과 `run_id`만. 토큰·비용·지연은 LangSmith에서 | — |
-| `app/routers/chat.py` | `POST /chat` — 1.1과 같은 `agent.invoke(...)` | 쓰는 사람은 나 한 명 |
-| `app/main.py` | `.env` → os.environ 한 번 · lifespan에서 조립 한 번 | 키는 `.env`에 |
+| 파일 | 하는 일 |
+|---|---|
+| `app/config.py` | `Settings` — 모델명·경로를 환경 변수에서. 경로는 절대경로 |
+| `app/retrieval.py` | 벡터DB 연결 — 부를 때 연다. 시드 대신 런타임 복사본(`data/chroma`) |
+| `app/agent.py` | `create_inhouse_agent(settings)` — 원본과 같은 도구·프롬프트를 함수 안에서 조립 |
+| `app/schemas.py` | `ChatRequest` · `ChatResponse` — 답과 `run_id`만. 토큰·비용·지연은 LangSmith에서 |
+| `app/routers/chat.py` | `POST /chat` — 1.1과 같은 `agent.invoke(...)` |
+| `app/main.py` | `.env` → os.environ 한 번 · lifespan에서 조립 한 번 |
 
 ## ⚙️ 시작 상태
 - 저장소 루트에서 `git status`가 깨끗하다 (1.1 뒤라 `inhouse_collection`이 `M`이면 `git checkout -- inhouse_collection`)
@@ -18,7 +18,7 @@
 - 셸에 키가 export돼 있지 않다 — `unset OPENAI_API_KEY` (있으면 `.env`를 치워도 import가 성공한다)
 
 ---
-
+ 
 ## 1️⃣ 고장 — 주소가 없고, import 한 줄에 부작용 셋
 
 저장소 루트, 왼쪽 터미널.
