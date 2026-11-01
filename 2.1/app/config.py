@@ -6,10 +6,9 @@
 
 - 모든 경로는 절대경로 → CWD가 어디든 같은 벡터DB를 연다.
 - `.env`는 여기서 읽지 않는다 — 진입점(app/main.py의 load_dotenv · compose의 env_file)이 os.environ에 올린다.
-- import 시 아무것도 만들지 않는다. `get_settings()`를 호출할 때 os.environ을 읽는다.
+- import 시 아무것도 만들지 않는다. `Settings()`를 만들 때 os.environ을 읽는다.
 """
 
-from functools import lru_cache
 from pathlib import Path
 
 from pydantic_settings import BaseSettings
@@ -34,7 +33,3 @@ class Settings(BaseSettings):
     # Chroma는 열기만 해도 sqlite/HNSW 파일을 수정한다 → 런타임 복사본을 쓴다 (git이 더러워지지 않게)
     chroma_persist_dir: str = str(SERVICE_DIR / "data" / "chroma")
 
-
-@lru_cache
-def get_settings() -> Settings:
-    return Settings()

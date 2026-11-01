@@ -15,16 +15,14 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.agent import create_inhouse_agent
-from app.config import get_settings
+from app.config import Settings
 from app.routers import chat
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """서버 기동 시 한 번만 에이전트를 조립한다 — import 시점이 아니라 기동 시점에, 요청마다가 아니라 한 번."""
-    settings = get_settings()
-    app.state.settings = settings
-    app.state.agent = create_inhouse_agent(settings)
+    app.state.agent = create_inhouse_agent(Settings())
     yield
 
 
@@ -35,7 +33,3 @@ app = FastAPI(title="사내 문서 Q&A 에이전트", lifespan=lifespan)
 # 처리 못 한 예외 500 "Internal Server Error"(내부 정보는 응답에 싣지 않고, 트레이스백은 서버 로그에 남는다)
 app.include_router(chat.router)
 
-
-@app.get("/healthz")
-async def healthz():
-    return {"status": "ok"}

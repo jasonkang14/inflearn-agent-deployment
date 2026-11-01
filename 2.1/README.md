@@ -8,7 +8,7 @@
 | `app/config.py` | `Settings` — 모델명·경로를 환경 변수에서. 경로는 절대경로 | 벡터DB 경로 |
 | `app/retrieval.py` | 벡터DB 연결 — 부를 때 연다. 시드 대신 런타임 복사본(`data/chroma`) | import 부작용 |
 | `app/agent.py` | `create_inhouse_agent(settings)` — 원본과 같은 도구·프롬프트를 함수 안에서 조립 | import 부작용 |
-| `app/schemas.py` | `ChatRequest` · `ChatResponse` — 토큰은 LangChain `UsageMetadata`, 비용·지연 대신 `run_id` | — |
+| `app/schemas.py` | `ChatRequest` · `ChatResponse` — 답과 `run_id`만. 토큰·비용·지연은 LangSmith에서 | — |
 | `app/routers/chat.py` | `POST /chat` — 1.1과 같은 `agent.invoke(...)` | 쓰는 사람은 나 한 명 |
 | `app/main.py` | `.env` → os.environ 한 번 · lifespan에서 조립 한 번 | 키는 `.env`에 |
 
@@ -66,8 +66,8 @@ git checkout -- inhouse_collection
 
 ```bash
 cd 2.1
-uv run python -c "from app.config import get_settings; s = get_settings(); print(s.llm_model); print(s.chroma_seed_dir); print(s.chroma_persist_dir)"
-LLM_MODEL=gpt-5.4 uv run python -c "from app.config import get_settings; print(get_settings().llm_model)"   # → gpt-5.4 — 환경 변수가 이긴다
+uv run python -c "from app.config import Settings; s = Settings(); print(s.llm_model); print(s.chroma_seed_dir); print(s.chroma_persist_dir)"
+LLM_MODEL=gpt-5.4 uv run python -c "from app.config import Settings; print(Settings().llm_model)"   # → gpt-5.4 — 환경 변수가 이긴다
 uv run python -c "import app.main, os; print('data', os.path.exists('data'))"                               # → data False — 진입점까지 import해도 아무것도 안 생긴다
 ```
 
@@ -82,13 +82,12 @@ uv run uvicorn app.main:app     # → Application startup complete.
 왼쪽 터미널:
 
 ```bash
-curl localhost:8000/healthz     # → {"status":"ok"}
 curl -s -X POST localhost:8000/chat -H 'content-type: application/json' \
   -d '{"message": "국내 출장 시 1일 식비 기준은 얼마인가요?"}' | uv run python -m json.tool --no-ensure-ascii
 git -C .. status --short        # → 시드는 그대로 (data/는 .gitignore)
 ```
 
-응답: `answer` · `sources`(expense_management_guide) · `usage`(약 3,800토큰) · `model` · `run_id`. 비용·지연 칸은 없다 — **브라우저 LangSmith** 프로젝트 `inflearn-agent-deployment`의 Runs 맨 위(= 이 `run_id`) → Latency 약 8–10s · Cost 약 $0.0035. 코드 없이 `.env`의 `LANGSMITH_TRACING=true`만으로 남는다.
+응답: `answer` · `run_id` 둘뿐. 토큰·비용·지연은 **브라우저 LangSmith** 프로젝트 `inflearn-agent-deployment`의 Runs 맨 위(= 이 `run_id`) → Latency 약 8–12s · Tokens 약 3,800 · Cost 약 $0.0035. 코드 없이 `.env`의 `LANGSMITH_TRACING=true`만으로 남는다.
 
 ## 4️⃣ 실패 — FastAPI가 정해 둔 응답
 

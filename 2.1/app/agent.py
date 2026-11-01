@@ -29,25 +29,21 @@ Use the tools provided to you to answer the user's question
 Please provide a final answer to the user's question based on the information you have retrieved from your tool without adding any extra information.
 Make sure not to mention anything that is not in the retrieved documents or the FAQ context in your final answer."""
 
-FAQ_SOURCE = "employee_benefits_and_welfare_faq"
-
 
 def create_inhouse_agent(settings: Settings):
-    """에이전트를 조립해 반환한다. 도구·프롬프트는 원본과 동일 — LLM이 보는 도구 결과도 한 글자까지 같다.
-
-    check_faq만 FAQ에서 찾은 청크를 artifact로 따로 돌려준다(LLM에는 안 가고 ToolMessage.artifact에 남는다)
-    → 라우터가 문자열을 뒤지지 않고 "FAQ로 답했나"를 읽는다.
-    """
+    """에이전트를 조립해 반환한다. 도구·프롬프트는 원본과 같다."""
     llm = ChatOpenAI(model=settings.llm_model, use_responses_api=True, temperature=1)
     retriever = build_vector_store(settings).as_retriever()
 
-    @tool(response_format="content_and_artifact")
-    def check_faq(question: str) -> tuple[dict, list[Document]]:
+    @tool
+    def check_faq(question: str) -> dict:
         """Check if the question is in the FAQ.
         If the question is in the FAQ, return the context of the question.
         Otherwise, return an empty list.
         """
-        context = retriever.invoke(question, filter={"source": FAQ_SOURCE})
+        context = retriever.invoke(
+            question, filter={"source": "employee_benefits_and_welfare_faq"}
+        )
         check_faq_prompt = ChatPromptTemplate.from_messages(
             [
                 (
@@ -60,11 +56,10 @@ If the question is in the FAQ, return 'Yes'. Otherwise, return 'No'.""",
         )
         check_faq_chain = check_faq_prompt | llm | StrOutputParser()
         is_in_faq = check_faq_chain.invoke({"question": question, "context": context})
-        result = {
+        return {
             "is_in_faq": is_in_faq == "Yes",
             "context": context if is_in_faq == "Yes" else [],
         }
-        return result, result["context"]  # (LLM이 보는 내용, artifact)
 
     @tool
     def get_document_name(question: str) -> str:

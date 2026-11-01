@@ -14,23 +14,15 @@ from langchain_openai import OpenAIEmbeddings
 from app.config import Settings
 
 
-def ensure_local_store(settings: Settings) -> str:
-    """런타임 복사본(data/chroma)이 없으면 시드(inhouse_collection)에서 복사한다."""
-    dst = Path(settings.chroma_persist_dir)
-    if not dst.exists():
-        src = Path(settings.chroma_seed_dir)
-        if not src.exists():
-            raise FileNotFoundError(f"벡터DB 시드가 없습니다: {src}")
-        shutil.copytree(src, dst)
-    return str(dst)
-
-
 def build_vector_store(settings: Settings) -> Chroma:
-    """Chroma 연결 — 호출할 때만 열린다 (import 부작용 없음)."""
-    embeddings = OpenAIEmbeddings(model=settings.embedding_model)
+    """Chroma 연결 — 호출할 때만 열린다 (import 부작용 없음).
+
+    Chroma는 열기만 해도 파일을 쓴다 → 커밋된 시드가 아니라 런타임 복사본을 연다(없으면 시드에서 한 번 복사).
+    """
+    if not Path(settings.chroma_persist_dir).exists():
+        shutil.copytree(settings.chroma_seed_dir, settings.chroma_persist_dir)
     return Chroma(
         collection_name=settings.chroma_collection,
-        embedding_function=embeddings,
-        persist_directory=ensure_local_store(settings),
+        embedding_function=OpenAIEmbeddings(model=settings.embedding_model),
+        persist_directory=settings.chroma_persist_dir,
     )
-
