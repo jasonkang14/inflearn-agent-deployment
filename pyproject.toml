@@ -37,6 +37,8 @@ dev = [
 [tool.uv]
 # 검증된 스택(2026-08-23)으로 결정적으로 해석되게 — 그 이후 릴리스는 무시한다
 exclude-newer = "2026-08-24T00:00:00Z"
+# langsmith만 예외 — 0.14.14+ 가 있어야 runs.query가 httpx2와 같이 동작하고 include_subtree_usage를 쓸 수 있다
+exclude-newer-package = { langsmith = "2026-10-30T00:00:00Z" }
 
 # 6.1: `app`을 편집 가능한 패키지로 설치 — `python scripts/x.py`는 sys.path[0]이 scripts/라서 `import app`을 못 한다.
 # (서버는 이게 없어도 된다 — uvicorn은 실행 디렉토리(저장소 루트 · 컨테이너 WORKDIR)에서 app 패키지를 찾는다)
