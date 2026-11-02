@@ -1,9 +1,0 @@
-stage,cost_usd,latency_p50_s,ttft_s,rps,accuracy,retrieval_recall,note
-6.2 baseline,0.007973,4.617,4.413,0.8707,0.9286,0.7857,"플래그 전부 off, compose, workers=1 | recall(lenient)=0.857"
-6.2 baseline (sources v2),0.007836,4.714,4.487,0.8868,1,0.9286,플래그 전부 off · sources=실제 회수 청크 정의(9.1) | recall(lenient)=1.000
-9.1 hybrid,0.011363,4.734,4.534,0.8867,0.9286,0.8571,HYBRID_SEARCH=true · 다른 플래그 off | recall(lenient)=0.929
-10.2 final (cold),0.002344,5.918,5.238,14.7292,1,0.9286,"primer+routing+redis캐시+폴백, contextual 컬렉션, workers=2, 빈 캐시 | recall(lenient)=1.000"
-10.2 final (warm),0.0,0.205,0.205,12.2019,1,0.9286,"동일 설정, 캐시 채워진 상태 (RPS는 캐시 적중 처리량) | recall(lenient)=1.000"
-6.2 baseline (sources v2),0.008173,5.045,4.765,0.8264,1,0.9286,"2026-10-17 같은 날 재측정 — 10.2 코드, 플래그 전부 off, workers=1, inhouse-collection | recall(lenient)=1.000"
-10.2 final (cold),0.002273,6.157,5.445,0.7287,0.9286,0.9286,"2026-10-17 같은 날 재측정 — primer+routing+redis캐시+폴백, contextual 컬렉션, workers=2, 빈 캐시, hey는 캐시 우회(콜드 처리량) | recall(lenient)=1.000"
-10.2 final (warm),0.0,0.247,0.247,13.6592,0.9286,0.9286,"2026-10-17 같은 날 재측정 — 동일 설정, 캐시 채워진 상태 (RPS는 캐시 적중 처리량) | recall(lenient)=1.000"
