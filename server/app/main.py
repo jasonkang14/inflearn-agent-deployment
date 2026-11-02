@@ -28,9 +28,9 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="사내 문서 Q&A 에이전트", lifespan=lifespan)
 
-# 클라이언트(2.2)는 다른 오리진(:5173)이다 → 브라우저가 POST 전에 OPTIONS(프리플라이트)로 먼저 묻는다.
-# 허락한 오리진·메서드면 Access-Control-Allow-Origin을 붙여 답한다. 없으면 OPTIONS /chat 405 → 브라우저는 POST를 보내지 않는다.
-# (Content-Type 헤더는 Starlette가 기본으로 허용한다. 메서드는 기본이 GET뿐이라 POST를 적는다)
+# 클라이언트(2.2)는 다른 오리진(:5173)이고 JSON을 POST한다 → 브라우저가 먼저 OPTIONS(프리플라이트)로 묻는다.
+# 미들웨어가 허락하면 200 + Access-Control-Allow-Origin, 목록에 없는 오리진·메서드면 400 → 어느 쪽이든 브라우저는 그 답을 보고 POST를 보낼지 정한다.
+# (미들웨어가 없으면 OPTIONS를 처리할 곳이 없어 405. Content-Type 헤더는 Starlette가 기본으로 허용하고, 메서드는 기본이 GET뿐이라 POST를 적는다)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["POST"])
 
 
