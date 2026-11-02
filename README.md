@@ -6,7 +6,7 @@
 |---|---|
 | `1.1` | 1.1 노트북 데모 — 노트북에서만 도는 사내 문서 Q&A 에이전트 |
 | `2.1` | 2.1 FastAPI로 감싸기 — 같은 에이전트를 `server/`의 API 서버로 |
-| `2.2` | 2.2 클라이언트 v1 — `client/`의 React 앱이 서버를 부른다 (CORS) |
+| `2.2` | 2.2 클라이언트 붙이기 — CORS와 동시 요청 (`client/`의 React 앱 · `CORSMiddleware` · `await agent.ainvoke`) |
 
 ## 🚀 시작하기
 
