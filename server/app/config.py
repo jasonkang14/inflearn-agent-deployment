@@ -13,7 +13,7 @@ from pathlib import Path
 
 from pydantic_settings import BaseSettings
 
-SERVICE_DIR = Path(__file__).resolve().parent.parent  # 이 서비스 폴더 (2.1/)
+SERVICE_DIR = Path(__file__).resolve().parent.parent  # 이 서비스 폴더 (server/)
 ROOT = SERVICE_DIR.parent  # 저장소 루트 — .env와 제공 자산(inhouse_collection)이 있는 곳
 
 
