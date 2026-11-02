@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 
 from dotenv import load_dotenv
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.agent import create_inhouse_agent
 from app.config import ROOT, Settings
@@ -15,15 +16,22 @@ from app.routers import chat
 
 load_dotenv(ROOT / ".env")  # .env → os.environ은 여기 한 곳(Docker에선 compose env_file) — Settings·OpenAI·LangSmith가 모두 os.environ을 읽는다
 
+settings = Settings()  # 환경 변수만 읽는다(자원은 안 만든다) — CORS 오리진이 앱을 만들 때 필요해서 모듈에서 한 번
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """서버 기동 시 한 번만 에이전트를 조립한다 — import 시점이 아니라 기동 시점에, 요청마다가 아니라 한 번."""
-    app.state.agent = create_inhouse_agent(Settings()) 
+    app.state.agent = create_inhouse_agent(settings)
     yield
 
 
 app = FastAPI(title="사내 문서 Q&A 에이전트", lifespan=lifespan)
+
+# 클라이언트(2.2)는 다른 오리진(:5173)이다 → 브라우저가 POST 전에 OPTIONS(프리플라이트)로 먼저 묻는다.
+# 허락한 오리진·메서드면 Access-Control-Allow-Origin을 붙여 답한다. 없으면 OPTIONS /chat 405 → 브라우저는 POST를 보내지 않는다.
+# (Content-Type 헤더는 Starlette가 기본으로 허용한다. 메서드는 기본이 GET뿐이라 POST를 적는다)
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["POST"])
 
 
 # 에러 응답은 FastAPI 기본값 그대로 둔다: 검증 실패 422 {"detail": [...]} · 없는 경로 404 {"detail": "Not Found"} ·

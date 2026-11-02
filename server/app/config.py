@@ -33,3 +33,8 @@ class Settings(BaseSettings):
     # Chroma는 열기만 해도 sqlite/HNSW 파일을 수정한다 → 런타임 복사본을 쓴다 (git이 더러워지지 않게)
     chroma_persist_dir: str = str(SERVICE_DIR / "data" / "chroma")
 
+    # --- CORS (2.2) ---
+    # 이 API를 브라우저에서 부를 수 있는 오리진. 클라이언트(client/, Vite)가 :5173에서 뜬다.
+    # 배포하면 프론트 도메인으로 바꾼다: CORS_ORIGINS='["https://qa.example.com"]'
+    cors_origins: list[str] = ["http://localhost:5173"]
+
