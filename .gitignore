@@ -3,8 +3,6 @@
 __pycache__/
 *.py[oc]
 .DS_Store
-# 서버의 벡터DB — 저장소에 올리지 않는다 (처음 한 번: cp -R inhouse_collection server/)
-server/inhouse_collection/
 # 로컬 작업 폴더 (저장소에 올리지 않는다)
 docs/
 lectures/
@@ -12,4 +10,5 @@ data/
 2.2/
 final/
 -/
+server/
 client/
