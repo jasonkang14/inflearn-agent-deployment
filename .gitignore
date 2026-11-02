@@ -3,15 +3,13 @@
 __pycache__/
 *.py[oc]
 .DS_Store
-# 런타임 산출물 — Chroma 런타임 복사본(data/chroma), 서버 로그, 배치 결과, 측정 근거
-data/
 # 서버의 벡터DB — 저장소에 올리지 않는다 (처음 한 번: cp -R inhouse_collection server/)
 server/inhouse_collection/
-# 강사용 강의 자료 (추적하지 않음 — 어느 태그를 checkout해도 워킹트리에 남는다)
+# 로컬 작업 폴더 (저장소에 올리지 않는다)
+docs/
 lectures/
-# 9.4 프롬프트 자동 개선 후보 (채택은 사람이 검토 후)
-prompts/system_*.txt
+data/
 2.2/
 final/
-client/
 -/
+client/
