@@ -1,4 +1,4 @@
-"""사내 문서 Q&A 에이전트 — 서비스 버전 (2.1).
+"""사내 문서 Q&A 에이전트 — 서비스 버전 (2.1~2.2).
 
 원본 `agents/inhouse_agent.py`(노트북 셀 스타일)와 로직은 동일하다. 차이는 구조:
 
@@ -6,7 +6,10 @@
   생기지 않는다. 원본은 import하는 순간 모듈 스코프에서 Chroma가 열렸다(키가 없으면 import 자체가 실패).
 - **설정 분리** — 모델명·경로가 코드 상수가 아니라 `Settings`에서 온다.
 - **팩토리** — `create_inhouse_agent()`가 필요한 시점(서버 기동)에 조립한다.
-  도구는 전역이 아니라 클로저로 `llm`/`retriever`를 받는다 — 검색 호출(`retriever.invoke(..., filter=...)`)은 원본과 같다.
+  도구는 전역이 아니라 클로저로 `llm`/`retriever`를 받는다 — 검색 호출(`filter={"source": ...}`)은 원본과 같다.
+- **끝까지 await (2.2)** — 엔드포인트가 `await agent.ainvoke`로 부르므로 도구도 `async def` + `await ...ainvoke`.
+  도구가 동기(`def`)면 LangChain이 기본 스레드풀(이 맥에선 14개)에서 돌려서, 안의 LLM 호출이 스레드를 몇 초씩 붙잡는다.
+  (Chroma는 비동기 검색이 없어 `retriever.ainvoke`도 검색 자체는 잠깐 스레드에서 돈다)
 """
 
 from typing import List
@@ -36,12 +39,12 @@ def create_inhouse_agent(settings: Settings):
     retriever = build_vector_store(settings).as_retriever()
 
     @tool
-    def check_faq(question: str) -> dict:
+    async def check_faq(question: str) -> dict:
         """Check if the question is in the FAQ.
         If the question is in the FAQ, return the context of the question.
         Otherwise, return an empty list.
         """
-        context = retriever.invoke(
+        context = await retriever.ainvoke(
             question, filter={"source": "employee_benefits_and_welfare_faq"}
         )
         check_faq_prompt = ChatPromptTemplate.from_messages(
@@ -55,14 +58,14 @@ If the question is in the FAQ, return 'Yes'. Otherwise, return 'No'.""",
             ]
         )
         check_faq_chain = check_faq_prompt | llm | StrOutputParser()
-        is_in_faq = check_faq_chain.invoke({"question": question, "context": context})
+        is_in_faq = await check_faq_chain.ainvoke({"question": question, "context": context})
         return {
             "is_in_faq": is_in_faq == "Yes",
             "context": context if is_in_faq == "Yes" else [],
         }
 
     @tool
-    def get_document_name(question: str) -> str:
+    async def get_document_name(question: str) -> str:
         """Get the document name based on the question."""
         determine_document_prompt = ChatPromptTemplate.from_messages(
             [
@@ -91,13 +94,13 @@ Examples:
             ]
         )
         determine_document_chain = determine_document_prompt | llm | StrOutputParser()
-        document_name = determine_document_chain.invoke({"question": question})
+        document_name = await determine_document_chain.ainvoke({"question": question})
         return document_name
 
     @tool
-    def retriever_tool(question: str, document_name: str) -> List[Document]:
+    async def retriever_tool(question: str, document_name: str) -> List[Document]:
         """Retrieve the document based on the question and document name."""
-        context = retriever.invoke(question, filter={"source": document_name})
+        context = await retriever.ainvoke(question, filter={"source": document_name})
         return context
 
     return create_agent(
