@@ -7,6 +7,7 @@
 | `1.1` | 1.1 노트북 데모 — 노트북에서만 도는 사내 문서 Q&A 에이전트 |
 | `2.1` | 2.1 FastAPI로 감싸기 — 같은 에이전트를 `server/`의 API 서버로 |
 | `2.2` | 2.2 클라이언트 붙이기 — CORS와 동시 요청 (`client/`의 React 앱 · `CORSMiddleware` · `await agent.ainvoke`) |
+| `2.3` | 2.3 대화 기억 — 재시작해도 이어지는 세션 (`session_id` → `thread_id` · `AsyncPostgresSaver` · `GET /sessions/{id}/messages`) |
 
 ## 🚀 시작하기
 
@@ -31,6 +32,17 @@ uv run uvicorn app.main:app        # http://localhost:8000/docs
 curl -X POST localhost:8000/chat -H 'Content-Type: application/json' -d '{"message": "출장 식비 한도가 얼마인가요?"}'
 ```
 
+### 2.3 대화 기록 저장소 (Postgres)
+
+서버보다 먼저, Docker로 Postgres 하나를 띄웁니다 (대화 기록은 볼륨 `chat_history_pgdata`에 남습니다):
+
+```bash
+docker run -d --name chat-history-postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=chat_history \
+  -p 5432:5432 -v chat_history_pgdata:/var/lib/postgresql/data postgres:17-alpine
+```
+
+다음부터는 `docker start chat-history-postgres`로 다시 켭니다.
+
 ### 2.2 클라이언트
 
 서버를 띄워 둔 채로 다른 터미널에서:
@@ -53,8 +65,8 @@ server/app/                  # 2.1 API 서버
   main.py                    # FastAPI 조립 — lifespan에서 에이전트를 한 번 만든다
   agent.py                   # create_inhouse_agent(settings)
   retrieval.py               # 벡터DB 연결
-  config.py                  # 설정 (환경 변수)
-  schemas.py · routers/chat.py   # POST /chat
+  config.py                  # 설정 (환경 변수) — 대화 기록 DB 주소 database_url (2.3)
+  schemas.py · routers/chat.py   # POST /chat (session_id로 대화를 이어 간다) · GET /sessions/{id}/messages
   inhouse_agent.py           # 1.1 에이전트를 그대로 옮긴 것 (고장 장면용)
 client/src/App.jsx           # 2.2 React 클라이언트 (Vite)
 ```

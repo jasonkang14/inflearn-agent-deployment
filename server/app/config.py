@@ -36,3 +36,7 @@ class Settings(BaseSettings):
     # 배포하면 프론트 도메인으로 바꾼다: CORS_ORIGINS='["https://qa.example.com"]'
     cors_origins: list[str] = ["http://localhost:5173"]
 
+    # --- 대화 기록 (2.3) ---
+    # 체크포인터가 대화를 저장하는 Postgres. 로컬은 README의 `docker run` 한 줄로 띄운 컨테이너(:5432, DB chat_history)
+    database_url: str = "postgresql://postgres:postgres@localhost:5432/chat_history"
+

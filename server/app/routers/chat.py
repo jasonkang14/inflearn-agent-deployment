@@ -1,11 +1,12 @@
-"""챗 엔드포인트 (2.1~2.2) — 에이전트를 `POST /chat`으로 감싼다."""
+"""챗 엔드포인트 (2.1~2.3) — 에이전트를 `POST /chat`으로 감싸고, 저장된 대화를 돌려준다."""
 
 import uuid
+from uuid import UUID
 
 from fastapi import APIRouter, Request
 from langchain_core.messages import HumanMessage
 
-from app.schemas import ChatRequest, ChatResponse
+from app.schemas import ChatRequest, ChatResponse, Message
 
 router = APIRouter()
 
@@ -19,10 +20,24 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
     """첫 엔드포인트. 기동 시 조립해 둔 에이전트(app.state.agent)를 호출한다."""
     agent = request.app.state.agent
     run_id = uuid.uuid4()  # 이 요청의 LangSmith 트레이스 id — 토큰·비용·지연은 LangSmith가 이 런에서 계산한다
+    session_id = req.session_id or uuid.uuid4()  # 2.3: 처음 온 사람이면 새 대화를 연다
 
+    # 보내는 건 여전히 이번 메시지 하나 — checkpointer가 thread_id로 지난 메시지를 불러와 앞에 붙이고, 끝나면 새 메시지를 저장한다
     result = await agent.ainvoke(
         {"messages": [HumanMessage(content=req.message)]},
-        {"run_id": run_id},
+        {"run_id": run_id, "configurable": {"thread_id": str(session_id)}},
     )
 
-    return ChatResponse(answer=result["messages"][-1].text, run_id=run_id)
+    return ChatResponse(answer=result["messages"][-1].text, session_id=session_id, run_id=run_id)
+
+
+@router.get("/sessions/{session_id}/messages")
+async def get_messages(session_id: UUID, request: Request) -> list[Message]:
+    """저장된 대화 (2.3) — 새로고침한 화면이 말풍선을 다시 그릴 수 있게. 모르는 id면 빈 목록."""
+    state = await request.app.state.agent.aget_state({"configurable": {"thread_id": str(session_id)}})
+    # 상태에는 도구 호출(ai + tool_calls)과 도구 결과(tool)도 들어 있다 → 사람 말과 도구를 안 부른 ai(최종 답)만 남긴다
+    return [
+        Message(role="user" if m.type == "human" else "assistant", content=m.text)
+        for m in state.values.get("messages", [])
+        if m.type == "human" or (m.type == "ai" and not m.tool_calls)
+    ]
