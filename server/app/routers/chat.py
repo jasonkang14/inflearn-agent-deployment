@@ -10,8 +10,10 @@ from app.schemas import ChatRequest, ChatResponse
 router = APIRouter()
 
 
+# FastAPI 문서(async): await로 부르지 않는 호출(agent.invoke)은 그냥 def로 둔다 → FastAPI가 스레드풀에서 돌려서
+# 서버(이벤트 루프)를 막지 않고, 여러 명이 동시에 불러도 된다. 몇 명까지인지, 왜 더 가는지는 2.2에서.
 @router.post("/chat")
-async def chat(req: ChatRequest, request: Request) -> ChatResponse:
+def chat(req: ChatRequest, request: Request) -> ChatResponse:
     """첫 엔드포인트. 기동 시 조립해 둔 에이전트(app.state.agent)를 호출한다."""
     agent = request.app.state.agent
     run_id = uuid.uuid4()  # 이 요청의 LangSmith 트레이스 id — 토큰·비용·지연은 LangSmith가 이 런에서 계산한다
