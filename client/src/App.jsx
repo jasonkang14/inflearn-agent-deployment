@@ -69,6 +69,7 @@ export default function App() {
     const startedAt = performance.now();  // 사용자가 기다린 시간 — 보내기 직전부터
     const seconds = (t) => `${((t - startedAt) / 1000).toFixed(1)}s`;
     let firstToken = null;
+    let finished = false;
     try {
       const res = await fetch(`${API_URL}/chat/stream`, {
         method: "POST",
@@ -82,8 +83,10 @@ export default function App() {
         else if (event === "token") {
           firstToken ??= performance.now();
           updateLast((last) => ({ text: last.text + data, status: null }));
-        }
+        } else if (event === "done") finished = true;
       }
+      // 서버가 도중에 실패하면 이미 200을 보낸 뒤라 연결만 닫힌다 → done 없이 끝난 스트림은 실패다
+      if (!finished) throw new Error("응답이 중간에 끊겼어요");
       const end = performance.now();
       updateLast(() => ({ meta: firstToken ? `첫 글자 ${seconds(firstToken)} · 끝 ${seconds(end)}` : seconds(end) }));
     } catch (err) {
