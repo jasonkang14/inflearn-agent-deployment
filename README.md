@@ -8,6 +8,7 @@
 | `2.1` | 2.1 FastAPI로 감싸기 — 같은 에이전트를 `server/`의 API 서버로 |
 | `2.2` | 2.2 클라이언트 붙이기 — CORS와 동시 요청 (`client/`의 React 앱 · `CORSMiddleware` · `await agent.ainvoke`) |
 | `2.3` | 2.3 대화 기억 — 재시작해도 이어지는 세션 (`session_id` → `thread_id` · `AsyncPostgresSaver` · `GET /sessions/{id}/messages`) |
+| `2.4` | 2.4 스트리밍과 진행 상황 — 만드는 대로 흘려보내기 (`POST /chat/stream` · FastAPI `EventSourceResponse` · 도구 진행 이벤트 · 끊긴 실행 이어서 끝내기) |
 
 ## 🚀 시작하기
 
@@ -66,7 +67,7 @@ server/app/                  # 2.1 API 서버
   agent.py                   # create_inhouse_agent(settings)
   retrieval.py               # 벡터DB 연결
   config.py                  # 설정 (환경 변수) — 대화 기록 DB 주소 database_url (2.3)
-  schemas.py · routers/chat.py   # POST /chat (session_id로 대화를 이어 간다) · GET /sessions/{id}/messages
+  schemas.py · routers/chat.py   # POST /chat (session_id로 대화를 이어 간다) · POST /chat/stream (SSE) · GET /sessions/{id}/messages
   inhouse_agent.py           # 1.1 에이전트를 그대로 옮긴 것 (고장 장면용)
 client/src/App.jsx           # 2.2 React 클라이언트 (Vite)
 ```

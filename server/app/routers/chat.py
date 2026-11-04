@@ -1,14 +1,17 @@
-"""챗 엔드포인트 (2.1~2.3) — 에이전트를 `POST /chat`으로 감싸고, 저장된 대화를 돌려준다."""
+"""챗 엔드포인트 (2.1~2.4) — 에이전트를 `POST /chat`으로 감싸고, 만드는 대로 흘려보내고(`/chat/stream`), 저장된 대화를 돌려준다."""
 
 import uuid
+from collections.abc import AsyncIterable
 from uuid import UUID
 
 from fastapi import APIRouter, Request
+from fastapi.sse import EventSourceResponse, ServerSentEvent
 from langchain_core.messages import HumanMessage
 
 from app.schemas import ChatRequest, ChatResponse, Message
 
 router = APIRouter()
+
 
 
 # 2.1은 def + invoke였다(FastAPI가 스레드풀에서 돌린다). 그런데 기다리는 요청마다 스레드를 하나씩 붙잡아서
@@ -29,6 +32,38 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
     )
 
     return ChatResponse(answer=result["messages"][-1].text, session_id=session_id, run_id=run_id)
+
+
+# 2.4: 같은 에이전트를 만드는 대로 흘려보낸다 — FastAPI 문서(Server-Sent Events)의 POST 예제 그대로: response_class + yield.
+# 이벤트는 넷: session(맨 먼저 — 끊겨도 화면이 id를 안다) · tool(도구를 시작할 때) · token(답의 조각) · done(끝).
+@router.post("/chat/stream", response_class=EventSourceResponse)
+async def chat_stream(req: ChatRequest, request: Request) -> AsyncIterable[ServerSentEvent]:
+    agent = request.app.state.agent
+    run_id = uuid.uuid4()
+    session_id = req.session_id or uuid.uuid4()
+    yield ServerSentEvent(data={"session_id": str(session_id)}, event="session")
+
+    # stream_mode 둘을 한 번에(LangChain 문서의 version="v2" — 조각마다 {"type", "data"}):
+    # "messages" = LLM이 내는 토큰 · "updates" = 그래프 한 단계가 끝날 때의 결과
+    async for part in agent.astream(
+        {"messages": [HumanMessage(content=req.message)]},
+        {"run_id": run_id, "configurable": {"thread_id": str(session_id)}},
+        stream_mode=["messages", "updates"],
+        version="v2",
+    ):
+        if part["type"] == "messages":
+            token, metadata = part["data"]
+            # 도구 안의 LLM 호출(FAQ 판정 'Yes'/'No', 문서 이름)도 토큰을 낸다 → 에이전트의 model 단계에서 나온 글자만 보낸다
+            if metadata["langgraph_node"] == "model" and token.text:
+                yield ServerSentEvent(data=token.text, event="token")
+        elif part["type"] == "updates":
+            # model 단계가 도구를 부르기로 했다 = 이제 도구가 돈다
+            for node, update in part["data"].items():
+                if node == "model" and update:
+                    for call in update["messages"][-1].tool_calls:
+                        yield ServerSentEvent(data=call["name"], event="tool")
+
+    yield ServerSentEvent(data={"run_id": str(run_id)}, event="done")
 
 
 @router.get("/sessions/{session_id}/messages")
