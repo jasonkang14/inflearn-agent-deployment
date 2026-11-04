@@ -13,6 +13,17 @@ from app.schemas import ChatRequest, ChatResponse, Message
 router = APIRouter()
 
 
+async def finish_interrupted_run(agent, config: dict) -> None:
+    """끊긴 실행을 마저 끝낸다 (2.4).
+
+    스트림 도중 브라우저가 떠나거나 서버가 재시작되면 실행이 도구 단계에서 멈추고, 저장된 대화에는 결과 없는
+    도구 호출이 남는다 → 그 대화의 다음 질문마다 OpenAI 400("No tool output found"). LangGraph는 멈춘 곳을
+    기억한다(`state.next`가 비어 있지 않다) — 같은 thread_id로 입력 없이(None) 부르면 거기서부터 이어서 끝낸다.
+    새 질문을 붙이기 전에 해야 한다(붙인 뒤에는 결과 없는 호출 뒤에 질문이 쌓여 고칠 수 없다).
+    """
+    if (await agent.aget_state(config)).next:
+        await agent.ainvoke(None, config)
+
 
 # 2.1은 def + invoke였다(FastAPI가 스레드풀에서 돌린다). 그런데 기다리는 요청마다 스레드를 하나씩 붙잡아서
 # 프로세스당 동시 처리가 스레드 수(anyio 기본 40)로 묶인다 — 60명 동시: 40명 ~9초, 나머지 20명은 ~22초까지.
@@ -24,6 +35,7 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
     agent = request.app.state.agent
     run_id = uuid.uuid4()  # 이 요청의 LangSmith 트레이스 id — 토큰·비용·지연은 LangSmith가 이 런에서 계산한다
     session_id = req.session_id or uuid.uuid4()  # 2.3: 처음 온 사람이면 새 대화를 연다
+    await finish_interrupted_run(agent, {"configurable": {"thread_id": str(session_id)}})  # 2.4
 
     # 보내는 건 여전히 이번 메시지 하나 — checkpointer가 thread_id로 지난 메시지를 불러와 앞에 붙이고, 끝나면 새 메시지를 저장한다
     result = await agent.ainvoke(
@@ -42,6 +54,7 @@ async def chat_stream(req: ChatRequest, request: Request) -> AsyncIterable[Serve
     run_id = uuid.uuid4()
     session_id = req.session_id or uuid.uuid4()
     yield ServerSentEvent(data={"session_id": str(session_id)}, event="session")
+    await finish_interrupted_run(agent, {"configurable": {"thread_id": str(session_id)}})
 
     # stream_mode 둘을 한 번에(LangChain 문서의 version="v2" — 조각마다 {"type", "data"}):
     # "messages" = LLM이 내는 토큰 · "updates" = 그래프 한 단계가 끝날 때의 결과
