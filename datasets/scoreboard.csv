@@ -1,0 +1,2 @@
+stage,cost_usd,latency_p50_s,ttft_s,rps,accuracy,retrieval_recall,note
+3.4 baseline,0.003246,8.439,7.715,0.456,0.8571,0.9286,"compose, 워커 1, colima 2 CPU"
