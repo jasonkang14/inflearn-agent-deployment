@@ -11,13 +11,13 @@ dependencies = [
     "langsmith>=0.1.0",
     "openai",
     "python-dotenv>=1.2.1",
-    "chromadb==1.5.9",  # 5.2의 Chroma 컨테이너 이미지 태그(chromadb/chroma:1.5.9)와 반드시 일치
+    "chromadb==1.5.9",  # 3.2의 Chroma 컨테이너 이미지 태그(chromadb/chroma:1.5.9)와 반드시 일치
     "pydantic-settings>=2.6",  # 2.1 설정 (FastAPI 문서의 Settings 패턴)
     # --- 서비스 (이 강의에서 추가) ---
     "fastapi>=0.115",  # 2.1
     "uvicorn[standard]>=0.32",
     "httpx>=0.27",  # scripts/ 의 HTTP 클라이언트
-    "langgraph-checkpoint-postgres>=2.0",  # 3.2 세션 영속화
+    "langgraph-checkpoint-postgres>=2.0",  # 2.3 대화 기록
     "psycopg[binary,pool]>=3.2",
     "redis>=5.2",  # 8.1 시맨틱 캐시 (워커 간 공유)
     "numpy",

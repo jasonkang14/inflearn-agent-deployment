@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     chroma_collection: str = "inhouse-collection"
     # 벡터DB는 서비스 폴더 안에 두고 git에는 올리지 않는다(.gitignore) — 실제 서비스도 벡터DB를 저장소에 커밋하지 않는다.
     chroma_persist_dir: str = str(SERVICE_DIR / "inhouse_collection")
+    # 3.2: 지정하면 파일을 직접 열지 않고 Chroma 서버에 HTTP로 붙는다 (compose의 CHROMA_HOST=chroma)
+    chroma_host: str | None = None
 
     # --- CORS (2.2) ---
     # 이 API를 브라우저에서 부를 수 있는 오리진. 클라이언트(client/, Vite)가 :5173에서 뜬다.

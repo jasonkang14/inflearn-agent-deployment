@@ -1,0 +1,71 @@
+# 3.2 — 스택 전체를 명령 한 번에: docker compose up -d --build
+#
+# app      : FastAPI 에이전트 (3.1 이미지)
+# postgres : 대화 기록 (2.3) — 볼륨에 남는다
+# chroma   : 벡터DB — 앱 워커가 몇 개든 HTTP로 같은 DB를 본다
+# redis    : 지금은 띄우기만 한다. 시맨틱 캐시 회차에서 쓴다
+#
+# 처음 한 번: cp -R inhouse_collection server/   (chroma가 여는 벡터DB — git에 올리지 않는다)
+#
+# ⚠️ 코드를 고친 뒤 `up -d`만 하면 옛 이미지가 그대로 뜬다 — `--build`를 붙인다.
+# ⚠️ .env에 없는 호스트 환경 변수는 컨테이너로 안 들어간다 — 아래 environment에 적은 것과 .env만 들어간다.
+
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file: .env  # 키는 여전히 이미지 밖에 있다
+    environment:
+      # 컨테이너끼리는 서비스 이름으로 부른다. localhost는 컨테이너 자신이다
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/chat_history
+      CHROMA_HOST: chroma
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}  # uvicorn이 읽는 워커 수 — WEB_CONCURRENCY=4 docker compose up -d
+    depends_on:
+      postgres:
+        condition: service_healthy
+        restart: true  # 앱은 Postgres 연결 하나를 평생 쓴다 → compose로 Postgres를 재시작하면 앱도 같이 재시작한다
+      chroma:
+        condition: service_healthy
+    restart: unless-stopped
+    # stop은 처리 중인 요청을 끝내고 내려간다. 기본 10초를 넘으면 SIGKILL인데 에이전트 요청은 10초를 넘기도 한다
+    stop_grace_period: 30s
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: chat_history
+    volumes:
+      - chat_history_pgdata:/var/lib/postgresql/data  # down 해도 대화 기록이 남는다 (down -v는 지운다)
+    healthcheck:
+      # -h 127.0.0.1: TCP로 묻는다. 첫 초기화 중의 임시 서버는 소켓만 열어서 통과하지 못한다
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  chroma:
+    image: chromadb/chroma:1.5.9  # 앱의 chromadb 버전과 맞춘다 (pyproject.toml) — 클라이언트가 확인해 주지 않는다
+    volumes:
+      # 긴 형식: 폴더가 없으면 빈 폴더를 만들지 않고 바로 실패한다 (cp -R을 잊었을 때)
+      - type: bind
+        source: ./server/inhouse_collection
+        target: /data
+        bind:
+          create_host_path: false
+    healthcheck:
+      # 이 이미지에는 curl·wget·python이 없다 → bash로 포트가 열렸는지만 본다
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8000"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+volumes:
+  chat_history_pgdata:
