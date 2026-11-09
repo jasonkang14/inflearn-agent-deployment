@@ -19,6 +19,7 @@ dependencies = [
     "httpx>=0.27",  # scripts/ 의 HTTP 클라이언트
     "langgraph-checkpoint-postgres>=2.0",  # 2.3 대화 기록
     "psycopg[binary,pool]>=3.2",
+    "python-json-logger>=3",  # 3.3 구조화 로그
     "redis>=5.2",  # 8.1 시맨틱 캐시 (워커 간 공유)
     "numpy",
     "langchain-community>=0.4.1",  # 9.1 BM25Retriever

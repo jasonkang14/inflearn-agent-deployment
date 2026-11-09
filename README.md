@@ -11,6 +11,7 @@
 | `2.4` | 2.4 스트리밍과 진행 상황 — 만드는 대로 흘려보내기 (`POST /chat/stream` · FastAPI `EventSourceResponse` · 도구 진행 이벤트 · 끊긴 실행 이어서 끝내기) |
 | `3.1` | 3.1 Dockerfile — uv 멀티스테이지, 비밀은 이미지 밖으로 (`Dockerfile` · `.dockerignore` · `GET /healthz`) |
 | `3.2` | 3.2 docker-compose — app·PostgreSQL·Redis·Chroma를 명령 한 번에 (`docker-compose.yml` · `CHROMA_HOST`) |
+| `3.3` | 3.3 트레이싱과 구조화 로깅 — 느린 요청의 범인 찾기 (`app/observability.py` · `run_id` · `scripts/trace_inspect.py`) |
 
 ## 🚀 시작하기
 
@@ -77,6 +78,13 @@ docker compose ps                  # app이 (healthy)면 준비 완료
 docker compose down                # 대화 기록은 볼륨에 남는다 (down -v는 지운다)
 ```
 
+### 3.3 느린 요청 찾기
+
+```bash
+docker compose logs app --no-log-prefix | jq -Rc 'fromjson? | select(.message == "request")'   # 요청마다 JSON 한 줄
+uv run python scripts/trace_inspect.py <run_id>                                                # 그 요청의 시간이 어디로 갔나
+```
+
 ## 📂 구조
 
 ```
@@ -95,4 +103,6 @@ server/app/                  # 2.1 API 서버
 client/src/App.jsx           # 2.2 React 클라이언트 (Vite)
 Dockerfile · .dockerignore   # 3.1 이미지
 docker-compose.yml           # 3.2 app · Postgres · Chroma · Redis
+server/app/observability.py  # 3.3 요청 로그 한 줄
+scripts/trace_inspect.py     # 3.3 run_id 하나의 트레이스 쪼개 보기
 ```

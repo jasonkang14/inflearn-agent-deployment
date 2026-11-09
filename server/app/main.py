@@ -13,9 +13,12 @@ from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 from app.agent import create_inhouse_agent
 from app.config import ROOT, Settings
+from app.observability import RequestLogMiddleware, setup_logging
 from app.routers import chat
 
 load_dotenv(ROOT / ".env")  # .env → os.environ은 여기 한 곳(Docker에선 compose env_file) — Settings·OpenAI·LangSmith가 모두 os.environ을 읽는다
+
+setup_logging()  # 3.3: 요청마다 JSON 한 줄
 
 settings = Settings()  # 환경 변수만 읽는다(자원은 안 만든다) — CORS 오리진이 앱을 만들 때 필요해서 모듈에서 한 번
 
@@ -38,6 +41,7 @@ app = FastAPI(title="사내 문서 Q&A 에이전트", lifespan=lifespan)
 # (미들웨어가 없으면 OPTIONS를 처리할 곳이 없어 405. Content-Type 헤더는 Starlette가 기본으로 허용하고, 메서드는 기본이 GET뿐이라 POST를 적는다)
 # 2.3: 대화 기록 조회(GET /sessions/...)가 생겨서 GET도 적는다
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET", "POST"])
+app.add_middleware(RequestLogMiddleware)  # 3.3: 나중에 더한 미들웨어가 바깥이다 → CORS가 막은 요청도 로그에 남는다
 
 
 # 에러 응답은 FastAPI 기본값 그대로 둔다: 검증 실패 422 {"detail": [...]} · 없는 경로 404 {"detail": "Not Found"} ·
