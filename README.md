@@ -9,6 +9,7 @@
 | `2.2` | 2.2 클라이언트 붙이기 — CORS와 동시 요청 (`client/`의 React 앱 · `CORSMiddleware` · `await agent.ainvoke`) |
 | `2.3` | 2.3 대화 기억 — 재시작해도 이어지는 세션 (`session_id` → `thread_id` · `AsyncPostgresSaver` · `GET /sessions/{id}/messages`) |
 | `2.4` | 2.4 스트리밍과 진행 상황 — 만드는 대로 흘려보내기 (`POST /chat/stream` · FastAPI `EventSourceResponse` · 도구 진행 이벤트 · 끊긴 실행 이어서 끝내기) |
+| `3.1` | 3.1 Dockerfile — uv 멀티스테이지, 비밀은 이미지 밖으로 (`Dockerfile` · `.dockerignore` · `GET /healthz`) |
 
 ## 🚀 시작하기
 
@@ -54,6 +55,18 @@ npm install
 npm run dev                        # http://localhost:5173
 ```
 
+### 3.1 이미지로 서버 띄우기
+
+2.3의 Postgres를 띄워 둔 채로, 저장소 루트에서:
+
+```bash
+docker build -t inhouse-agent .
+docker run -d --name inhouse-agent -p 8000:8000 --env-file .env \
+  -e DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:5432/chat_history \
+  -v "$PWD/server/inhouse_collection:/app/inhouse_collection" inhouse-agent
+docker ps                          # (healthy)가 보이면 준비 완료
+```
+
 ## 📂 구조
 
 ```
@@ -70,4 +83,5 @@ server/app/                  # 2.1 API 서버
   schemas.py · routers/chat.py   # POST /chat (session_id로 대화를 이어 간다) · POST /chat/stream (SSE) · GET /sessions/{id}/messages
   inhouse_agent.py           # 1.1 에이전트를 그대로 옮긴 것 (고장 장면용)
 client/src/App.jsx           # 2.2 React 클라이언트 (Vite)
+Dockerfile · .dockerignore   # 3.1 이미지
 ```

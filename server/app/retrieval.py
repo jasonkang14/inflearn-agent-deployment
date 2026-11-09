@@ -17,4 +17,6 @@ def build_vector_store(settings: Settings) -> Chroma:
         collection_name=settings.chroma_collection,
         embedding_function=OpenAIEmbeddings(model=settings.embedding_model),
         persist_directory=settings.chroma_persist_dir,
+        # 3.1: 기본값은 컬렉션이 없으면 빈 것을 새로 만든다 → 볼륨을 잘못 붙여도 서버는 뜨고 틀린 답만 나온다. 기동에서 바로 실패시킨다.
+        create_collection_if_not_exists=False,
     )

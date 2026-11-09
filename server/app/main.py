@@ -43,3 +43,9 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_me
 # 에러 응답은 FastAPI 기본값 그대로 둔다: 검증 실패 422 {"detail": [...]} · 없는 경로 404 {"detail": "Not Found"} ·
 # 처리 못 한 예외 500 "Internal Server Error"(내부 정보는 응답에 싣지 않고, 트레이스백은 서버 로그에 남는다)
 app.include_router(chat.router)
+
+
+@app.get("/healthz")
+async def healthz() -> dict[str, str]:
+    """3.1: Dockerfile의 HEALTHCHECK가 부른다. uvicorn은 lifespan이 끝나야 요청을 받으므로, 200이면 기동이 끝난 것이다."""
+    return {"status": "ok"}
