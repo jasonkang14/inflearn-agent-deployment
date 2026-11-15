@@ -5,8 +5,6 @@
 # chroma   : 벡터DB — 앱 워커가 몇 개든 HTTP로 같은 DB를 본다
 # redis    : 지금은 띄우기만 한다. 시맨틱 캐시 회차에서 쓴다
 #
-# 처음 한 번: cp -R inhouse_collection server/   (chroma가 여는 벡터DB — git에 올리지 않는다)
-#
 # ⚠️ 코드를 고친 뒤 `up -d`만 하면 옛 이미지가 그대로 뜬다 — `--build`를 붙인다.
 # ⚠️ .env에 없는 호스트 환경 변수는 컨테이너로 안 들어간다 — 아래 environment에 적은 것과 .env만 들어간다.
 
@@ -49,7 +47,7 @@ services:
   chroma:
     image: chromadb/chroma:1.5.9  # 앱의 chromadb 버전과 맞춘다 (pyproject.toml) — 클라이언트가 확인해 주지 않는다
     volumes:
-      # 긴 형식: 폴더가 없으면 빈 폴더를 만들지 않고 바로 실패한다 (cp -R을 잊었을 때)
+      # 긴 형식: 폴더가 없으면 빈 폴더를 만들지 않고 바로 실패한다
       - type: bind
         source: ./server/inhouse_collection
         target: /data
