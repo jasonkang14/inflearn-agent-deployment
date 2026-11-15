@@ -35,7 +35,7 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
     agent = request.app.state.agent
     run_id = uuid.uuid4()  # 이 요청의 LangSmith 트레이스 id — 토큰·비용·지연은 LangSmith가 이 런에서 계산한다 (3.3: 이름은 "chat")
     session_id = req.session_id or uuid.uuid4()  # 2.3: 처음 온 사람이면 새 대화를 연다
-    request.state.run_id, request.state.session_id = str(run_id), str(session_id)  # 3.3: 요청 로그 한 줄에 실린다
+    request.state.run_id = str(run_id)  # 3.3: 요청 로그 한 줄에 실린다
     await finish_interrupted_run(agent, {"configurable": {"thread_id": str(session_id)}})  # 2.4
 
     # 보내는 건 여전히 이번 메시지 하나 — checkpointer가 thread_id로 지난 메시지를 불러와 앞에 붙이고, 끝나면 새 메시지를 저장한다
@@ -54,7 +54,7 @@ async def chat_stream(req: ChatRequest, request: Request) -> AsyncIterable[Serve
     agent = request.app.state.agent
     run_id = uuid.uuid4()
     session_id = req.session_id or uuid.uuid4()
-    request.state.run_id, request.state.session_id = str(run_id), str(session_id)
+    request.state.run_id = str(run_id)
     yield ServerSentEvent(data={"session_id": str(session_id)}, event="session")
     await finish_interrupted_run(agent, {"configurable": {"thread_id": str(session_id)}})
 

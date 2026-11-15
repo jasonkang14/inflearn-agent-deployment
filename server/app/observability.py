@@ -1,7 +1,7 @@
-"""요청이 하나 끝날 때마다 JSON 로그를 한 줄씩 남긴다 (3.3).
+"""요청이 하나 끝날 때마다 서버 성능 로그를 JSON 한 줄씩 남긴다 (3.3).
 
-run_id는 응답 본문과 LangSmith 트레이스에도 똑같이 들어 있다. 로그에서 run_id를 찾아 트레이스를 열면
-질문, 답, 비용까지 다 볼 수 있으니 그런 내용은 로그에 따로 적지 않는다.
+여기에는 서버 쪽 숫자만 적는다. 상태 코드, 걸린 시간, 끝까지 보냈는지, 에러 이름 같은 것들이다.
+에이전트 쪽 내용(질문, 답, 토큰, 비용, 단계별 시간)은 LangSmith에 있으니, 로그에 남긴 run_id로 거기서 꺼내 본다.
 
 FastAPI에는 요청 로그 기능이 없고, uvicorn 접속 로그에는 걸린 시간도 run_id도 없다. 그래서 직접 만들고 접속 로그는 끈다.
 uvicorn 기동 메시지와 트레이스백은 일반 텍스트로 나오니, JSON 줄만 보고 싶으면 `jq -R 'fromjson?'`로 거른다.
@@ -70,6 +70,5 @@ class RequestLogMiddleware:
                     "completed": completed,
                     "error": error,
                     "run_id": state.get("run_id"),
-                    "session_id": state.get("session_id"),
                 },
             )
