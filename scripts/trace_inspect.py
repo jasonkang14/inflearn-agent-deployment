@@ -51,7 +51,7 @@ async def main(run_id: str) -> None:
         indent = "" if r.run_type == "tool" else "  "
         print(f"{r.latency_seconds:6.2f}초  {indent}{r.run_type:<10}{r.name}")
 
-    # tool은 안의 llm·retriever를 포함하므로 합계에서 뺀다
+    # tool 시간에는 안에서 부른 llm·retriever 시간이 이미 들어 있어서, 두 번 세지 않도록 합계에 넣지 않는다
     total = defaultdict(float)
     count = defaultdict(int)
     for r in leaves:
