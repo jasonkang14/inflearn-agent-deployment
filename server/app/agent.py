@@ -12,11 +12,14 @@
   (Chroma는 비동기 검색이 없어 `retriever.ainvoke`도 검색 자체는 잠깐 스레드에서 돈다)
 - **대화 기억 (2.3)** — `checkpointer`를 받아 `create_agent`에 넘긴다(LangChain 문서의 short-term memory).
   같은 `thread_id`로 부르면 지난 메시지를 이어 붙여 다시 읽는다. 어디에 저장할지는 부르는 쪽(lifespan)이 정한다.
+- **프롬프트 캐싱 (4.1)** — 모든 요청이 똑같이 시작하도록 고정 내용(`REFERENCE`)을 맨 앞에 두고,
+  긴 대화는 최근 몇 턴만 보낸다(`keep_recent_turns`). 저장된 대화는 건드리지 않는다.
 """
 
 from typing import List
 
 from langchain.agents import create_agent
+from langchain.agents.middleware import ModelRequest, ModelResponse, wrap_model_call
 from langchain_core.documents import Document
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
@@ -34,6 +37,51 @@ and then use the `retriever_tool` to retrieve
 Use the tools provided to you to answer the user's question
 Please provide a final answer to the user's question based on the information you have retrieved from your tool without adding any extra information.
 Make sure not to mention anything that is not in the retrieved documents or the FAQ context in your final answer."""
+
+# 4.1: OpenAI는 요청의 앞부분(프리픽스)이 이전 요청과 글자 하나까지 같고 1,024토큰쯤을 넘을 때만 그 부분을 캐시에서 읽는다(입력 단가의 10%).
+# 위 프롬프트와 도구 정의는 질문까지 합쳐도 289토큰이라 한 번도 걸리지 않았다 → 모든 질문에 똑같이 쓰는 참고 자료를 뒤에 붙여 문턱을 넘긴다.
+# 여기에는 바뀌지 않는 것만 둔다. 날짜·사용자 이름·세션 id가 한 글자라도 섞이면 요청마다 앞부분이 달라져 캐시가 깨진다.
+REFERENCE = """## 사내 문서 목록 (문서 이름: 다루는 내용)
+- delegation_of_authority: 전결 규정. 제1장 개요(목적, 적용 범위) · 제2장 전결 권한 분류(전결 권한 표) · 제3장 사용 원칙(책임과 의무, 권한 위임) · 제4장 사용 절차(전결 요청 절차, 전결 기록 관리) · 제5장 규정 변경(규정 변경, 문의)
+- employee_benefits_and_welfare_faq: 복리후생 FAQ. 연차 유급 휴가(사용, 계산, 미사용 연차) · 출산 및 육아 휴가 · 경조 휴가와 경조사 지원금 · 교육 지원(외부 교육비, 온라인 교육 플랫폼) · 문화의 날과 동호회 지원금 · 통신비 지원 · 기념일 선물 · 복리후생 문의처
+- employee_benefits_and_welfare_guide: 복리후생 가이드. 제2장 건강 관리 및 보험(건강 보험, 정기 건강 검진) · 제3장 휴가 및 유연 근무(연차 유급 휴가, 출산 및 육아 휴가, 경조 휴가, 유연 근무제) · 제4장 교육 지원 · 제5장 문화 활동 지원(사내 동호회, 문화의 날) · 제6장 경조사 지원(지원금, 화환) · 제7장 기타 복지(통신비, 기념일 선물, 직원 식사) · 제8장 신청 절차와 인사팀 연락처
+- employee_handbook_and_hr_policy: 직원 핸드북과 인사 정책. 제2장 채용 및 근로 계약(채용 절차, 근로 계약, 수습 기간) · 제3장 근로 시간 및 휴가(근로 시간, 지각·결근, 연차, 출산·육아, 경조) · 제4장 급여 및 복리 후생(급여 지급, 성과 평가) · 제5장 직장 내 규율(기밀 유지, 업무 기기 사용, 성희롱·괴롭힘 예방) · 제6장 퇴사 및 퇴직(퇴사 신청, 퇴직금) · 제7장 징계 및 제재(징계 사유, 징계 절차)
+- expense_management_guide: 경비 관리 가이드. 제1장 경비 신청 및 승인(신청 절차, 승인 권한) · 제2장 출장비(지급 기준, 교통비, 숙박비, 식비) · 제3장 소모품 및 도서 구입비 · 제4장 법인카드(신청, 사용 제한, 정산) · 제5장 경조사 지원 기준 · 제6장 예산 관리(예산 수립, 예산 초과 지출) · 제7장 정산 절차(정산 기한, 정산 검토, 오류 처리)
+- it_support_guide: IT 지원 가이드. 제1장 기본 정책(지원 대상, 지원 시간, 담당자) · 제2장 계정 관리(비밀번호 관리, 계정 잠금 및 해제) · 제3장 네트워크 및 VPN 접속 · 제4장 소프트웨어 및 시스템(소프트웨어 설치, 업데이트 및 유지보수) · 제5장 장비 관리(사내 장비 사용, 장비 반납) · 제6장 데이터 보안(데이터 보호, 파일 공유) · 제7장 지원 요청 절차(요청 방법, 요청 내용, 응급 지원)
+- legal_and_compliance_policy: 법무 및 컴플라이언스 정책. 제1장 개인정보 보호(수집, 사용, 보관 및 파기) · 제2장 기밀 유지(기밀 정보 정의, 유지 의무, 보호) · 제3장 법적 의무(근로 기준법 준수, 성희롱 예방, 괴롭힘 금지) · 제4장 제재 및 징계 · 제5장 법률 상담 및 문의 · 제6장 규정 변경 및 공지
+
+## 사내 용어
+- 전결: 위임받은 범위 안에서 결재권자를 대신해 최종 승인하는 것. 전결권자는 그 권한을 가진 직책자다.
+- 품의·상신: 결재를 올리는 것. 반려: 결재를 거부하는 것.
+- 정산: 쓴 경비를 증빙과 함께 회사에 청구하고 마감하는 절차.
+- 경조사: 결혼·출산·사망 같은 일. 경조 휴가와 경조사 지원금이 따로 있다.
+- 복리후생: 급여 외에 회사가 주는 혜택 전체(휴가, 지원금, 보험, 검진 등).
+
+## 답변 규칙
+- 도구가 돌려준 내용에 답이 없으면 추측하지 말고 문서에 없다고 말한다.
+- 금액·일수·기한 같은 숫자는 문서에 적힌 그대로 옮긴다.
+- 질문과 같은 언어로 답하고, 질문을 되풀이하지 않는다."""
+
+
+def keep_recent_turns(turns: int):
+    """4.1: 모델에 보내는 대화를 최근 N턴으로 줄인다 — 저장된 대화(checkpointer)는 그대로다.
+
+    대화가 길어지면 턴마다 지난 메시지를 전부 다시 보낸다. 줄이려고 메시지 개수로 자르면(`messages[-3:]`)
+    도구 호출과 그 결과가 갈라져 OpenAI가 400을 낸다. 그래서 턴 단위로 자른다 — 턴 = 사람 메시지부터 다음 사람 메시지 직전까지.
+
+    LangChain 문서(short-term memory)의 예제는 `@before_model`에서 `RemoveMessage`로 저장된 대화까지 지운다.
+    이 서비스는 화면이 저장된 대화로 말풍선을 다시 그리므로(2.3), 저장은 두고 보내는 것만 줄이는 `@wrap_model_call`을 쓴다.
+    """
+
+    @wrap_model_call  # 모델을 부르기 직전의 요청을 바꿀 수 있는 훅. 서비스는 ainvoke/astream만 쓰므로 async 하나면 된다
+    async def trim_history(request: ModelRequest, handler) -> ModelResponse:
+        starts = [i for i, message in enumerate(request.messages) if message.type == "human"]  # 각 턴이 시작하는 자리
+        if len(starts) > turns:
+            # 시스템 프롬프트는 messages에 없다(request.system_message) → 자른 뒤에도 요청의 맨 앞은 그대로다
+            request = request.override(messages=request.messages[starts[-turns] :])
+        return await handler(request)
+
+    return trim_history
 
 
 def create_inhouse_agent(settings: Settings, checkpointer: BaseCheckpointSaver):
@@ -109,6 +157,7 @@ Examples:
     return create_agent(
         model=llm,
         tools=[retriever_tool, check_faq, get_document_name],
-        system_prompt=SYSTEM_PROMPT,
+        system_prompt=SYSTEM_PROMPT + "\n\n" + REFERENCE,  # 4.1: 도구 정의 + 이 프롬프트 = 모든 요청이 공유하는 앞부분
+        middleware=[keep_recent_turns(settings.history_turns)],  # 4.1
         checkpointer=checkpointer,  # 2.3: thread_id별로 대화(messages)를 저장하고, 다음 호출에 불러온다
     )

@@ -19,6 +19,7 @@ services:
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/chat_history
       CHROMA_HOST: chroma
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}  # uvicorn이 읽는 워커 수 — WEB_CONCURRENCY=4 docker compose up -d
+      HISTORY_TURNS: ${HISTORY_TURNS:-3}  # 4.1: 모델에 보내는 대화 턴 수 — HISTORY_TURNS=100 docker compose up -d 면 사실상 자르지 않는다
     depends_on:
       postgres:
         condition: service_healthy
