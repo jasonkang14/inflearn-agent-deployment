@@ -208,7 +208,7 @@ def main(args: argparse.Namespace) -> int:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", help='예: "3.4 baseline"')
+    parser.add_argument("stage", help='예: "3.3 baseline"')
     parser.add_argument("--note", default="")
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--no-rps", action="store_true")
