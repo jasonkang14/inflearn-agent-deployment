@@ -12,6 +12,7 @@
 | `3.1` | 3.1 Dockerfile — uv 멀티스테이지, 비밀은 이미지 밖으로 (`Dockerfile` · `.dockerignore` · `GET /healthz`) |
 | `3.2` | 3.2 docker-compose — app·PostgreSQL·Redis·Chroma를 명령 한 번에 (`docker-compose.yml` · `CHROMA_HOST`) |
 | `3.3` | 3.3 트레이싱과 구조화 로깅 — 느린 요청의 범인 찾기 (`app/observability.py` · `run_id` · `scripts/trace_inspect.py`) |
+| `3.4` | 3.4 서비스 베이스라인 — API 경계에서 재는 스코어보드 (`scripts/scoreboard.py` · `datasets/scoreboard.csv`) |
 
 ## 🚀 시작하기
 
@@ -85,6 +86,14 @@ docker compose logs app --no-log-prefix | jq -Rc 'fromjson? | select(.message ==
 uv run python scripts/trace_inspect.py <run_id>                                                # 그 요청의 시간이 어디로 갔나
 ```
 
+### 3.4 스코어보드
+
+스택을 띄워 둔 채로, 저장소 루트에서 (골든 14문항 + 부하 8개):
+
+```bash
+uv run python scripts/scoreboard.py "3.4 baseline" --note "compose, 워커 1"
+```
+
 ## 📂 구조
 
 ```
@@ -105,4 +114,5 @@ Dockerfile · .dockerignore   # 3.1 이미지
 docker-compose.yml           # 3.2 app · Postgres · Chroma · Redis
 server/app/observability.py  # 3.3 요청 로그 한 줄
 scripts/trace_inspect.py     # 3.3 run_id 하나의 트레이스 쪼개 보기
+scripts/scoreboard.py        # 3.4 골든 14문항을 API 경계에서 → datasets/scoreboard.csv
 ```
