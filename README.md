@@ -13,7 +13,7 @@
 | `3.2` | 3.2 docker-compose — app·PostgreSQL·Redis·Chroma를 명령 한 번에 (`docker-compose.yml` · `CHROMA_HOST`) |
 | `3.3` | 3.3 트레이싱과 구조화 로깅 — 느린 요청의 범인 찾기 (`app/observability.py` · `run_id` · `scripts/trace_inspect.py`) |
 | `3.4` | 3.4 서비스 베이스라인 — API 경계에서 재는 스코어보드 (`scripts/scoreboard.py` · `datasets/scoreboard.csv`) |
-| `4.1` | 4.1 프롬프트 캐싱 — 캐시가 걸리는 프리픽스와 턴 경계 트리밍 (`REFERENCE` · `keep_recent_turns` · `scripts/cache_check.py`) |
+| `4.1` | 4.1 프롬프트 캐싱 — 모든 요청을 같은 앞부분으로 시작하게 (`REFERENCE` · `scripts/cache_check.py`) |
 
 ## 🚀 시작하기
 
@@ -102,7 +102,6 @@ uv run python scripts/scoreboard.py "3.4 baseline" --note "compose, 워커 1"
 ```bash
 uv run python scripts/cache_check.py             # 같은 질문을 새 대화로 3번 — 캐시에서 읽은 토큰과 비용
 uv run python scripts/cache_check.py --turns 9   # 한 대화에서 9턴
-HISTORY_TURNS=100 docker compose up -d           # 대화를 자르지 않고 보내 본다 (기본 3턴)
 ```
 
 ## 📂 구조
