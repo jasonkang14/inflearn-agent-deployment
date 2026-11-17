@@ -42,3 +42,6 @@ class Settings(BaseSettings):
     # 체크포인터가 대화를 저장하는 Postgres. 로컬은 README의 `docker run` 한 줄로 띄운 컨테이너(:5432, DB chat_history)
     database_url: str = "postgresql://postgres:postgres@localhost:5432/chat_history"
 
+    # --- 프롬프트 캐싱 (4.1) ---
+    # 모델에 보내는 대화를 최근 몇 턴으로 줄일지. 저장된 대화는 그대로 두고 보내는 것만 줄인다
+    history_turns: int = 3

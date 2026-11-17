@@ -12,12 +12,14 @@
   (Chroma는 비동기 검색이 없어 `retriever.ainvoke`도 검색 자체는 잠깐 스레드에서 돈다)
 - **대화 기억 (2.3)** — `checkpointer`를 받아 `create_agent`에 넘긴다(LangChain 문서의 short-term memory).
   같은 `thread_id`로 부르면 지난 메시지를 이어 붙여 다시 읽는다. 어디에 저장할지는 부르는 쪽(lifespan)이 정한다.
-- **프롬프트 캐싱 (4.1)** — 모든 요청이 똑같이 시작하도록 고정 내용(`REFERENCE`)을 맨 앞에 둔다.
+- **프롬프트 캐싱 (4.1)** — 모든 요청이 똑같이 시작하도록 고정 내용(`REFERENCE`)을 맨 앞에 두고,
+  긴 대화는 최근 몇 턴만 보낸다(`keep_recent_turns`). 저장된 대화는 건드리지 않는다.
 """
 
 from typing import List
 
 from langchain.agents import create_agent
+from langchain.agents.middleware import ModelRequest, ModelResponse, wrap_model_call
 from langchain_core.documents import Document
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
@@ -59,6 +61,27 @@ REFERENCE = """## 사내 문서 목록 (문서 이름: 다루는 내용)
 - 도구가 돌려준 내용에 답이 없으면 추측하지 말고 문서에 없다고 말한다.
 - 금액·일수·기한 같은 숫자는 문서에 적힌 그대로 옮긴다.
 - 질문과 같은 언어로 답하고, 질문을 되풀이하지 않는다."""
+
+
+def keep_recent_turns(turns: int):
+    """4.1: 모델에 보내는 대화를 최근 N턴으로 줄인다 — 저장된 대화(checkpointer)는 그대로다.
+
+    대화가 길어지면 턴마다 지난 메시지를 전부 다시 보낸다. 줄이려고 메시지 개수로 자르면(`messages[-3:]`)
+    도구 호출과 그 결과가 갈라져 OpenAI가 400을 낸다. 그래서 턴 단위로 자른다 — 턴 = 사람 메시지부터 다음 사람 메시지 직전까지.
+
+    LangChain 문서(short-term memory)의 예제는 `@before_model`에서 `RemoveMessage`로 저장된 대화까지 지운다.
+    이 서비스는 화면이 저장된 대화로 말풍선을 다시 그리므로(2.3), 저장은 두고 보내는 것만 줄이는 `@wrap_model_call`을 쓴다.
+    """
+
+    @wrap_model_call  # 모델을 부르기 직전의 요청을 바꿀 수 있는 훅. 서비스는 ainvoke/astream만 쓰므로 async 하나면 된다
+    async def trim_history(request: ModelRequest, handler) -> ModelResponse:
+        starts = [i for i, message in enumerate(request.messages) if message.type == "human"]  # 각 턴이 시작하는 자리
+        if len(starts) > turns:
+            # 시스템 프롬프트는 messages에 없다(request.system_message) → 자른 뒤에도 요청의 맨 앞은 그대로다
+            request = request.override(messages=request.messages[starts[-turns] :])
+        return await handler(request)
+
+    return trim_history
 
 
 def create_inhouse_agent(settings: Settings, checkpointer: BaseCheckpointSaver):
@@ -135,5 +158,6 @@ Examples:
         model=llm,
         tools=[retriever_tool, check_faq, get_document_name],
         system_prompt=SYSTEM_PROMPT + "\n\n" + REFERENCE,  # 4.1: 도구 정의 + 이 프롬프트 = 모든 요청이 공유하는 앞부분
+        middleware=[keep_recent_turns(settings.history_turns)],  # 4.1
         checkpointer=checkpointer,  # 2.3: thread_id별로 대화(messages)를 저장하고, 다음 호출에 불러온다
     )
