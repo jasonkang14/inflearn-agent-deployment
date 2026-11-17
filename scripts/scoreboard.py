@@ -48,7 +48,7 @@ grade_chain = ChatPromptTemplate.from_messages(
 ) | ChatOpenAI(model="gpt-5.4", temperature=1).with_structured_output(Grade)
 
 
-async def ask(client: httpx.AsyncClient, question: str) -> dict:
+async def ask(client: httpx.AsyncClient, question: str, session_id: str | None = None) -> dict:
     """한 문항을 브라우저와 같은 스트림으로 부른다. 실패는 예외 대신 값으로 돌려준다 — 한 문항 때문에 앞 문항의 비용을 버리지 않게.
 
     타이머는 LangSmith가 못 보는 것에만 쓴다: 첫 글자가 사용자에게 닿은 시각, 사용자가 기다린 전체 시간.
@@ -57,7 +57,7 @@ async def ask(client: httpx.AsyncClient, question: str) -> dict:
     ttft, run_id, error, event = None, None, None, None
     tokens = []
     try:
-        async with client.stream("POST", URL, json={"message": question}) as res:
+        async with client.stream("POST", URL, json={"message": question, "session_id": session_id}) as res:
             if res.status_code != 200:
                 error = f"HTTP {res.status_code}"
             async for line in res.aiter_lines():
@@ -68,13 +68,15 @@ async def ask(client: httpx.AsyncClient, question: str) -> dict:
                     if event == "token":
                         ttft = ttft or time.perf_counter() - start
                         tokens.append(data)
+                    elif event == "session":
+                        session_id = data["session_id"]  # 4.1: 대화를 이어 갈 때 다음 턴에 그대로 보낸다
                     elif event == "done":
                         run_id = data["run_id"]
     except httpx.HTTPError as exc:
         error = type(exc).__name__
     if run_id is None and error is None:
         error = "done 없이 끝남"  # 서버가 도중에 죽었다
-    return {"answer": "".join(tokens), "run_id": run_id, "ttft_s": ttft, "api_total_s": time.perf_counter() - start, "error": error}
+    return {"answer": "".join(tokens), "run_id": run_id, "ttft_s": ttft, "api_total_s": time.perf_counter() - start, "session_id": session_id, "error": error}
 
 
 async def read_roots(client: Client, project_id: str, run_ids: list[str]) -> dict:

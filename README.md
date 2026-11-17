@@ -13,7 +13,7 @@
 | `3.2` | 3.2 docker-compose — app·PostgreSQL·Redis·Chroma를 명령 한 번에 (`docker-compose.yml` · `CHROMA_HOST`) |
 | `3.3` | 3.3 트레이싱과 구조화 로깅 — 느린 요청의 범인 찾기 (`app/observability.py` · `run_id` · `scripts/trace_inspect.py`) |
 | `3.4` | 3.4 서비스 베이스라인 — API 경계에서 재는 스코어보드 (`scripts/scoreboard.py` · `datasets/scoreboard.csv`) |
-| `4.1` | 4.1 프롬프트 캐싱 — 모든 요청을 같은 앞부분으로 시작하게 (`REFERENCE` · `scripts/cache_check.py`) |
+| `4.1` | 4.1 프롬프트 캐싱 — 모든 요청을 같은 앞부분으로 시작하게 (`REFERENCE` · `scripts/cache_check.py` · `datasets/conversation_golden.csv` · `scripts/conversation_scoreboard.py`) |
 
 ## 🚀 시작하기
 
@@ -104,6 +104,14 @@ uv run python scripts/cache_check.py             # 같은 질문을 새 대화�
 uv run python scripts/cache_check.py --turns 9   # 한 대화에서 9턴
 ```
 
+### 4.1 대화 스코어보드
+
+스택을 띄워 둔 채로, 저장소 루트에서 (꼬리 질문이 이어지는 15턴 대화 하나):
+
+```bash
+uv run python scripts/conversation_scoreboard.py "4.1 prompt caching"
+```
+
 ## 📂 구조
 
 ```
@@ -111,6 +119,7 @@ uv run python scripts/cache_check.py --turns 9   # 한 대화에서 9턴
 agents/inhouse_agent.py      # 이전 강의의 에이전트 (노트북 셀 스타일)
 documents/                   # 사내 문서 7종
 datasets/sampled_golden_dataset.csv   # 골든 데이터셋 14문항
+datasets/conversation_golden.csv      # 4.1 꼬리 질문이 이어지는 대화 15턴 (풀어 쓴 질문 · 정답 · 출처)
 inhouse_collection/          # 사전 구축 Chroma 벡터DB (문서 7종 임베딩)
 server/app/                  # 2.1 API 서버
   main.py                    # FastAPI 조립 — lifespan에서 에이전트를 한 번 만든다
@@ -126,4 +135,5 @@ server/app/observability.py  # 3.3 요청 로그 한 줄
 scripts/trace_inspect.py     # 3.3 run_id 하나의 트레이스 쪼개 보기
 scripts/scoreboard.py        # 3.4 골든 14문항을 API 경계에서 → datasets/scoreboard.csv
 scripts/cache_check.py       # 4.1 요청의 앞부분을 캐시에서 읽었는지 — LangSmith에서 토큰을 읽는다
+scripts/conversation_scoreboard.py  # 4.1 15턴을 한 대화로 보내 채점 → datasets/conversation_scoreboard.csv
 ```
