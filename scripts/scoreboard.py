@@ -3,7 +3,7 @@
 저장소 루트에서, 스택을 띄워 둔 채로:
     uv run python scripts/scoreboard.py "3.4 baseline" --note "compose, 워커 1"
 
-옵션: --limit N (앞 N문항) · --no-rps (부하 측정 생략) · --csv 경로 (시험 삼아 돌릴 때)
+옵션: --limit N (앞 N문항) · --no-rps (부하 측정 생략) · --csv 경로 (시험 삼아 돌릴 때) · --runs N (N번 돌려 평균, 4.1)
 
 - 사용자와 같은 자리, API 경계에서 부른다. 에이전트를 직접 import하지 않는다.
 - 정확도·recall·비용·지연은 1.1 노트북과 정의가 같다 → 그 숫자와 나란히 놓을 수 있다.
@@ -134,28 +134,32 @@ def mean_or_blank(values: list, digits: int, how=statistics.mean):
     return round(how(values), digits) if values else ""
 
 
-async def measure(golden: list[dict], no_rps: bool) -> tuple[list[dict], float | None]:
-    """문항을 하나씩 부르고 채점한 뒤, LangSmith에서 비용·지연·고른 문서를 읽는다. 마지막에 부하를 잰다."""
+async def measure(golden: list[dict], runs: int, no_rps: bool) -> tuple[list[dict], float | None]:
+    """문항을 하나씩 부르고 채점한 뒤, LangSmith에서 비용·지연·고른 문서를 읽는다. 이걸 runs번 하고, 마지막에 부하를 잰다."""
     langsmith = Client()
     project_id = str(langsmith.read_project(project_name=get_tracer_project()).id)
 
     rows = []
     async with httpx.AsyncClient(timeout=300) as client:  # 도구 단계 내내 조용한 스트림이 있다 — httpx 기본 5초면 끊긴다
-        for i, ex in enumerate(golden, 1):
-            row = {"question": ex["question"], **await ask(client, ex["question"]), "correct": 0, "reasoning": "", "hit": 0}
-            if row["error"] is None and row["answer"]:
-                grade = await grade_chain.ainvoke({"question": ex["question"], "answer": row["answer"], "ground_truth": ex["answer"]})
-                row |= {"correct": grade.correctness, "reasoning": grade.reasoning}
-            rows.append(row)
-            mark = "⚠️" if row["error"] else ("✅" if row["correct"] else "❌")  # ⚠️ 요청 실패 — 오답과 구분한다
-            print(f"{i:2d}/{len(golden)} {mark}  {ex['question']}")
+        # 4.1: 답도 채점도 매번 조금씩 다르다 → 같은 문항을 runs번 돌려야 한 문항 차이가 흔들림인지 보인다
+        for run in range(1, runs + 1):
+            if runs > 1:
+                print(f"── {run}/{runs}회")
+            for i, ex in enumerate(golden, 1):
+                row = {"question": ex["question"], **await ask(client, ex["question"]), "correct": 0, "reasoning": "", "hit": 0, "run": run}
+                if row["error"] is None and row["answer"]:
+                    grade = await grade_chain.ainvoke({"question": ex["question"], "answer": row["answer"], "ground_truth": ex["answer"]})
+                    row |= {"correct": grade.correctness, "reasoning": grade.reasoning}
+                rows.append(row)
+                mark = "⚠️" if row["error"] else ("✅" if row["correct"] else "❌")  # ⚠️ 요청 실패 — 오답과 구분한다
+                print(f"{i:2d}/{len(golden)} {mark}  {ex['question']}")
 
         ok_ids = [r["run_id"] for r in rows if r["error"] is None]
         if not ok_ids:
             return rows, None
 
         roots = await read_roots(langsmith, project_id, ok_ids)
-        for row, ex in zip(rows, golden, strict=True):
+        for row, ex in zip(rows, golden * runs, strict=True):
             if row["error"] is None:
                 run = roots.get(row["run_id"])
                 row["cost_usd"] = float(run.total_cost) if run and run.total_cost is not None else None
@@ -171,7 +175,7 @@ def main(args: argparse.Namespace) -> int:
     with GOLDEN.open(encoding="utf-8") as f:
         golden = list(csv.DictReader(f))[: args.limit]
 
-    rows, rps = asyncio.run(measure(golden, args.no_rps))
+    rows, rps = asyncio.run(measure(golden, args.runs, args.no_rps))
 
     ok = [r for r in rows if r["error"] is None]
     if not ok:
@@ -181,6 +185,9 @@ def main(args: argparse.Namespace) -> int:
     note = args.note
     if len(ok) < len(rows):  # 실패한 문항: 정확도·recall에는 0으로 남기고, 비용·지연에서는 뺀다 (실패에 $0을 넣으면 평균이 거짓으로 싸진다)
         note = f"{note} | errors={len(rows) - len(ok)}/{len(rows)}".strip(" |")
+    if args.runs > 1:  # 평균 옆에 회마다의 정답 수를 남긴다 — 폭을 봐야 다른 줄과의 차이를 믿을 수 있다
+        counts = [sum(r["correct"] for r in rows if r["run"] == n) for n in range(1, args.runs + 1)]
+        note = f"{note} | {args.runs}회 정답 {' · '.join(map(str, counts))}".strip(" |")
     line = {
         "stage": args.stage,
         "cost_usd": mean_or_blank([r["cost_usd"] for r in ok], 6),
@@ -215,4 +222,5 @@ if __name__ == "__main__":
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--no-rps", action="store_true")
     parser.add_argument("--csv", type=Path, default=Path("datasets/scoreboard.csv"))
+    parser.add_argument("--runs", type=int, default=1, help="같은 문항을 N번 돌려 평균을 낸다 (4.1)")
     raise SystemExit(main(parser.parse_args()))

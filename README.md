@@ -13,7 +13,7 @@
 | `3.2` | 3.2 docker-compose — app·PostgreSQL·Redis·Chroma를 명령 한 번에 (`docker-compose.yml` · `CHROMA_HOST`) |
 | `3.3` | 3.3 트레이싱과 구조화 로깅 — 느린 요청의 범인 찾기 (`app/observability.py` · `run_id` · `scripts/trace_inspect.py`) |
 | `3.4` | 3.4 서비스 베이스라인 — API 경계에서 재는 스코어보드 (`scripts/scoreboard.py` · `datasets/scoreboard.csv`) |
-| `4.1` | 4.1 프롬프트 캐싱 — 캐시가 걸리는 프리픽스와 턴 경계 트리밍 (`REFERENCE` · `keep_recent_turns` · `scripts/cache_check.py` · `datasets/conversation_golden.csv` · `scripts/conversation_scoreboard.py`) |
+| `4.1` | 4.1 프롬프트 캐싱 — 캐시가 걸리는 프리픽스와 턴 경계 트리밍 (`REFERENCE` · `keep_recent_turns` · `scripts/cache_check.py` · `datasets/conversation_golden.csv` · `scripts/conversation_scoreboard.py` · `--runs` · `scripts/show_scoreboard.py`) |
 
 ## 🚀 시작하기
 
@@ -116,6 +116,16 @@ docker compose up -d --build --wait                     # 기본: 최근 3턴
 uv run python scripts/conversation_scoreboard.py "4.1 대화 · 최근 3턴"
 ```
 
+### 4.1 여러 번 재서 평균 내기 · 표로 보기
+
+```bash
+uv run python scripts/scoreboard.py "4.1 prompt caching" --runs 3   # 14문항을 세 번 — 평균을 한 줄로, 회마다의 정답 수는 note에
+uv run python scripts/show_scoreboard.py                            # datasets/scoreboard.csv를 열 맞춘 표로 (맨 윗줄과의 차이 %)
+uv run python scripts/show_scoreboard.py --base "3.3 baseline"      # 그 줄과 비교
+```
+
+답도 채점도 매번 조금씩 다르다. 한 문항 차이는 `--runs`로 여러 번 재 보고 말한다(시간과 돈은 N배).
+
 ## 📂 구조
 
 ```
@@ -140,4 +150,5 @@ scripts/trace_inspect.py     # 3.3 run_id 하나의 트레이스 쪼개 보기
 scripts/scoreboard.py        # 3.4 골든 14문항을 API 경계에서 → datasets/scoreboard.csv
 scripts/cache_check.py       # 4.1 요청의 앞부분을 캐시에서 읽었는지 — LangSmith에서 토큰을 읽는다
 scripts/conversation_scoreboard.py  # 4.1 15턴을 한 대화로 보내 채점 → datasets/conversation_scoreboard.csv
+scripts/show_scoreboard.py   # 4.1 스코어보드 csv를 열 맞춘 표로 — 기준 줄과의 차이 %
 ```
