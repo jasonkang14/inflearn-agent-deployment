@@ -13,6 +13,7 @@
 | `docker-compose` | docker-compose — app·PostgreSQL·Redis·Chroma를 명령 한 번에 (`docker-compose.yml` · `CHROMA_HOST`) |
 | `tracing-baseline` | 트레이싱과 구조화 로깅 그리고 최적화 baseline — 느린 요청의 범인 찾기, 그리고 API 경계에서 재는 스코어보드 (`app/observability.py` · `run_id` · `scripts/trace_inspect.py` · `scripts/scoreboard.py` · `datasets/scoreboard.csv`) |
 | `prompt-caching` | 프롬프트 캐싱과 대화 이력 관리 — 모든 요청에 같은 문서 목차를 붙여 캐시가 걸리는 앞부분을 만들고, 긴 대화는 최근 몇 턴만 보낸다 (`REFERENCE` · `REFERENCE_BLOCK` · `keep_recent_turns` · `scripts/cache_check.py` · `datasets/conversation_golden.csv` · `scripts/conversation_scoreboard.py` · `--runs` · `scripts/show_scoreboard.py`) |
+| `batch-api` | 저렴한 비용으로 최신 모델 사용 (Batch API) — 급하지 않은 채점을 절반 값으로 (`scripts/batch_grade.py`) |
 
 ## 🚀 시작하기
 
@@ -126,6 +127,16 @@ uv run python scripts/show_scoreboard.py --base tracing-baseline      # 그 줄�
 
 답도 채점도 매번 조금씩 다르다. 한 문항 차이는 `--runs`로 여러 번 재 보고 말한다(시간과 돈은 N배).
 
+### 채점을 배치로 (`batch-api`)
+
+스코어보드를 한 번 돌린 뒤(문항별 답이 `data/evidence/`에 남는다):
+
+```bash
+uv run python scripts/batch_grade.py submit data/evidence/prompt-caching.jsonl      # 채점 요청을 배치로 보낸다
+uv run python scripts/batch_grade.py check                                           # 끝났나 (0 끝남 · 1 아직 · 2 실패)
+uv run python scripts/batch_grade.py collect                                         # 결과를 받아 동기 채점과 비교한다
+```
+
 ## 📂 구조
 
 ```
@@ -152,4 +163,5 @@ scripts/scoreboard.py        # tracing-baseline 골든 40문항을 API 경계에
 scripts/cache_check.py       # prompt-caching 요청의 앞부분을 캐시에서 읽었는지 — LangSmith에서 토큰을 읽는다
 scripts/conversation_scoreboard.py  # prompt-caching 15턴을 한 대화로 보내 채점 → datasets/conversation_scoreboard.csv
 scripts/show_scoreboard.py   # prompt-caching 스코어보드 csv를 열 맞춘 표로 — 기준 줄과의 차이 %
+scripts/batch_grade.py       # batch-api 스코어보드의 채점을 Batch API로 — 절반 값, 몇 분 뒤에
 ```
