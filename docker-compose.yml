@@ -23,6 +23,7 @@ services:
       SEMANTIC_CACHE: ${SEMANTIC_CACHE:-true}  # redis-cache: false면 캐시를 거치지 않는다
       CACHE_DISTANCE: ${CACHE_DISTANCE:-0.10}  # redis-cache: 이 거리 안의 질문이면 같은 질문으로 본다
       CACHE_JUDGE: ${CACHE_JUDGE:-false}  # redis-cache: true면 캐시에서 찾은 답을 작은 모델이 한 번 더 본다 (CACHE_DISTANCE=0.30과 같이 쓴다)
+      HYBRID_SEARCH: ${HYBRID_SEARCH:-false}  # hybrid-search: true면 문서 전체에서 하이브리드 검색
       HISTORY_TURNS: ${HISTORY_TURNS:-3}  # prompt-caching: 모델에 보내는 대화 턴 수 — HISTORY_TURNS=100 docker compose up -d 면 사실상 자르지 않는다
       REFERENCE_BLOCK: ${REFERENCE_BLOCK:-true}  # prompt-caching: 고정 문서 목차를 붙여 캐시 문턱을 넘겨 본다 
     depends_on:
@@ -54,6 +55,8 @@ services:
 
   chroma:
     image: chromadb/chroma:1.5.9  # 앱의 chromadb 버전과 맞춘다 (pyproject.toml) — 클라이언트가 확인해 주지 않는다
+    ports:
+      - "127.0.0.1:8001:8000"  # hybrid-search: 호스트의 측정 스크립트가 같은 서버에 붙는다. 이 컴퓨터 안에서만 열린다 (8000은 앱이 쓴다)
     volumes:
       # 긴 형식: 폴더가 없으면 빈 폴더를 만들지 않고 바로 실패한다
       - type: bind

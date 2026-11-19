@@ -15,6 +15,7 @@
 | `prompt-caching` | 프롬프트 캐싱과 대화 이력 관리 — 모든 요청에 같은 문서 목차를 붙여 캐시가 걸리는 앞부분을 만들고, 긴 대화는 최근 몇 턴만 보낸다 (`REFERENCE` · `REFERENCE_BLOCK` · `keep_recent_turns` · `scripts/cache_check.py` · `datasets/conversation_golden.csv` · `scripts/conversation_scoreboard.py` · `--runs` · `scripts/show_scoreboard.py`) |
 | `batch-api` | 저렴한 비용으로 최신 모델 사용 (Batch API) — 급하지 않은 채점을 절반 값으로 (`scripts/batch_grade.py`) |
 | `redis-cache` | Redis를 활용한 캐싱 — 누가 맞다고 한 답만 캐시에 넣고, 그 질문은 모델을 부르지 않는다. 문턱은 재서 고른다. 찾은 답을 내줘도 되는지 작은 모델이 한 번 더 보는 것도 나란히 잰다 (`app/cache.py` · `routers/feedback.py` · `scripts/seed_cache.py` · `scripts/cache_sweep.py` · `CACHE_DISTANCE` · `app/cache_judge.py` · `CACHE_JUDGE` · `scripts/cache_sweep.py --judge`) |
+| `hybrid-search` | 하이브리드 검색과 Re-ranking — 검색기만 재는 스크립트, 문서 전체 하이브리드 검색은 재 보고 꺼 둔다 (`scripts/retrieval_eval.py` · `build_hybrid_retriever` · `HYBRID_SEARCH`) |
 
 ## 🚀 시작하기
 
@@ -154,7 +155,7 @@ uv run python scripts/cache_sweep.py             # 문턱마다 '같은 뜻을 �
 CACHE_DISTANCE=0.12 docker compose up -d         # 문턱을 바꿔서 띄운다 (기본 0.10)
 SEMANTIC_CACHE=false docker compose up -d        # 캐시 없이 띄운다
 # 캐시 비우기 — FLUSHALL은 검색 색인까지 지운다. 색인은 앱이 뜰 때 만드니까 앱도 다시 띄운다
-docker compose exec redis redis-cli FLUSHALL && docker compose restart app
+docker compose exec redis redis-cli FLUSHALL && docker compose up -d --force-recreate --wait app
 ```
 
 스코어보드는 맞은 답에 👍를 보내고(대화의 첫 답만 캐시에 들어간다), 회마다 빈 캐시에서 시작한다. 골든 정답을 넣은 채로 재면 서비스가 아니라 정답지를 채점하기 때문이다.
@@ -167,6 +168,16 @@ docker compose exec redis redis-cli FLUSHALL && docker compose restart app
 uv run python scripts/cache_sweep.py --judge     # 임베딩만일 때와 작은 모델의 판정을 붙였을 때를 나란히 (--model gpt-5.4-nano로 모델을 바꿔 본다)
 CACHE_JUDGE=true CACHE_DISTANCE=0.30 docker compose up -d   # 문턱을 넓히고, 캐시에서 찾은 답을 작은 모델이 한 번 더 본다 (기본 꺼짐)
 ```
+
+### 검색기만 재기 · 하이브리드 검색 켜 보기 (`hybrid-search`)
+
+```bash
+uv run python scripts/retrieval_eval.py            # 검색기만: 문서 안 dense · 전체 dense · BM25 · 하이브리드
+uv run python scripts/retrieval_eval.py --rerank   # 재순위(FlashRank)까지 — 처음 한 번 모델을 내려받는다
+HYBRID_SEARCH=true SEMANTIC_CACHE=false docker compose up -d --wait   # 문서 전체 하이브리드 검색으로 띄운다 — FAQ 확인 · 문서 고르기 없이 검색 한 번 (기본 꺼짐)
+```
+
+스크립트는 compose가 이 컴퓨터에만 열어 둔 Chroma(`localhost:8001`)에 붙는다. 앱과 같은 DB를 본다.
 
 ## 📂 구조
 
@@ -181,7 +192,7 @@ inhouse_collection/          # 사전 구축 Chroma 벡터DB (문서 7종 임베
 server/app/                  # fastapi-server API 서버
   main.py                    # FastAPI 조립 — lifespan에서 에이전트를 한 번 만든다
   agent.py                   # create_inhouse_agent(settings)
-  retrieval.py               # 벡터DB 연결
+  retrieval.py               # 벡터DB 연결 · hybrid-search 문서 전체 하이브리드 검색기 (HYBRID_SEARCH=true일 때만 쓴다)
   config.py                  # 설정 (환경 변수) — 대화 기록 DB 주소 database_url (conversation-memory)
   schemas.py · routers/chat.py   # POST /chat (session_id로 대화를 이어 간다) · POST /chat/stream (SSE) · GET /sessions/{id}/messages
   inhouse_agent.py           # notebook-demo 에이전트를 그대로 옮긴 것 (고장 장면용)
@@ -200,4 +211,5 @@ server/app/routers/feedback.py  # redis-cache 👍면 그 답을 캐시에 넣�
 scripts/seed_cache.py        # redis-cache 골든 정답을 캐시에 넣는다
 server/app/cache_judge.py    # redis-cache 캐시에서 찾은 답을 내줘도 되는지 작은 모델이 본다 (CACHE_JUDGE=true일 때만 쓴다)
 scripts/cache_sweep.py       # redis-cache 캐시 문턱 고르기 — datasets/paraphrases.csv로 거리만 잰다
+scripts/retrieval_eval.py    # hybrid-search 검색기만 재기 — 상위 k개 안에 근거(datasets/retrieval_evidence.csv)가 있나
 ```

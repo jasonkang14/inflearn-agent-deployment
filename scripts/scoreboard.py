@@ -119,6 +119,8 @@ async def chosen_sources(client: Client, project_id: str, run_id: str) -> set[st
             sources.add("employee_benefits_and_welfare_faq")
         elif run.name == "get_document_name":
             sources.add(content.strip())
+        elif run.name == "search_documents":  # hybrid-search: 문서를 고르는 단계가 없다 → 검색해 온 청크들의 문서
+            sources.update(re.findall(r"'source': '(\w+)'", content))
     return sources
 
 

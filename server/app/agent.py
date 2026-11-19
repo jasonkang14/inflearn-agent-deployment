@@ -29,7 +29,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 
 from app.cache import SemanticCache, cache_lookup
 from app.config import Settings
-from app.retrieval import build_vector_store
+from app.retrieval import TOP_K, build_hybrid_retriever, build_vector_store
 
 SYSTEM_PROMPT = """You are an AI assistant that helps employees answer questions about company policies and procedures.
 First use the `check_faq` tool to see if the question is in the FAQ. If it is, use the provided context to answer the question.
@@ -38,6 +38,17 @@ and then use the `retriever_tool` to retrieve
 Use the tools provided to you to answer the user's question
 Please provide a final answer to the user's question based on the information you have retrieved from your tool without adding any extra information.
 Make sure not to mention anything that is not in the retrieved documents or the FAQ context in your final answer."""
+
+# hybrid-search: 하이브리드 검색을 켰을 때의 지시문. 문서를 고르는 단계도, FAQ를 먼저 보는 단계도 없다 — 검색기가 FAQ까지 문서 전체에서 찾는다.
+# FAQ를 먼저 보면 FAQ에 있는 질문은 FAQ만 읽고 답한다. FAQ는 요약이라 비율·구간이 빠진 곳이 있다(동호회 50%, 근속 4~6년 연차).
+# 검색 결과에는 여러 문서의 청크가 섞여 온다 → 질문과 상관없는 청크는 버리고, 문서끼리 규칙이 다르면 어느 문서의 규칙인지 밝히게 한다.
+HYBRID_SYSTEM_PROMPT = """You are an AI assistant that helps employees answer questions about company policies and procedures.
+Use the `search_documents` tool to search all company documents, the FAQ included.
+The search returns passages from several documents, and each passage carries the name of its document in `source`.
+Answer only from the passages that are about the question. Ignore the other passages, even though they were returned.
+If passages from two documents give different rules for the same thing, say which document each rule comes from.
+Please provide a final answer to the user's question based on the information you have retrieved from your tool without adding any extra information.
+Make sure not to mention anything that is not in the retrieved documents in your final answer."""
 
 # prompt-caching: OpenAI는 요청의 앞부분(프리픽스)이 이전 요청과 글자 하나까지 같을 때만 그 부분을 캐시에서 읽는다(입력 단가의 10%).
 # 위 프롬프트와 도구 정의는 질문까지 합쳐도 289토큰이라 한 번도 걸리지 않았다 → 모든 질문에 똑같이 쓰는 문서 목차·사내 용어를 뒤에 붙여 문턱을 넘긴다.
@@ -92,7 +103,8 @@ def keep_recent_turns(turns: int):
 def create_inhouse_agent(settings: Settings, checkpointer: BaseCheckpointSaver, cache: SemanticCache | None = None):
     """에이전트를 조립해 반환한다. 도구·프롬프트는 원본과 같다. checkpointer = 대화 기록 저장소 (conversation-memory) · cache = 시맨틱 캐시 (redis-cache)."""
     llm = ChatOpenAI(model=settings.llm_model, use_responses_api=True, temperature=1)
-    retriever = build_vector_store(settings).as_retriever()
+    store = build_vector_store(settings)
+    retriever = store.as_retriever()
 
     @tool
     async def check_faq(question: str) -> dict:
@@ -159,15 +171,29 @@ Examples:
         context = await retriever.ainvoke(question, filter={"source": document_name})
         return context
 
+    # hybrid-search: 켜면 'FAQ 확인 → 문서 고르기 → 그 문서 안에서 검색'이 '문서 전체에서 하이브리드 검색' 한 단계가 된다
+    if settings.hybrid_search:
+        hybrid = build_hybrid_retriever(store)
+
+        @tool
+        async def search_documents(question: str) -> list[Document]:
+            """Search all company documents, the FAQ included, for passages relevant to the question."""
+            # EnsembleRetriever는 두 검색기의 결과를 합쳐서 최대 2 × TOP_K개를 돌려준다 → 앞에서부터 TOP_K개만 쓴다
+            return (await hybrid.ainvoke(question))[:TOP_K]
+
+        tools, system_prompt = [search_documents], HYBRID_SYSTEM_PROMPT
+    else:
+        tools, system_prompt = [retriever_tool, check_faq, get_document_name], SYSTEM_PROMPT
+
     middleware = [keep_recent_turns(settings.history_turns)]  # prompt-caching
     if cache is not None:  # redis-cache: 대화의 첫 질문에 확인된 답이 캐시에 있으면 모델을 부르지 않고 그 답을 돌려준다
         middleware.append(cache_lookup(cache, settings))
 
     return create_agent(
         model=llm,
-        tools=[retriever_tool, check_faq, get_document_name],
+        tools=tools,
         # prompt-caching: 도구 정의 + 이 프롬프트 = 모든 요청이 공유하는 앞부분. 참고 자료는 REFERENCE_BLOCK=true일 때만 붙인다
-        system_prompt=SYSTEM_PROMPT + ("\n\n" + REFERENCE if settings.reference_block else ""),
+        system_prompt=system_prompt + ("\n\n" + REFERENCE if settings.reference_block else ""),
         middleware=middleware,
         checkpointer=checkpointer,  # conversation-memory: thread_id별로 대화(messages)를 저장하고, 다음 호출에 불러온다
     )

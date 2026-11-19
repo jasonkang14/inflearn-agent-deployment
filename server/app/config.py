@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     chroma_persist_dir: str = str(SERVICE_DIR / "inhouse_collection")
     # docker-compose: 지정하면 파일을 직접 열지 않고 Chroma 서버에 HTTP로 붙는다 (compose의 CHROMA_HOST=chroma)
     chroma_host: str | None = None
+    chroma_port: int = 8000  # hybrid-search: 호스트에서 붙을 때는 compose가 열어 둔 8001
 
     # --- CORS (react-client) ---
     # 이 API를 브라우저에서 부를 수 있는 오리진. 클라이언트(client/, Vite)가 :5173에서 뜬다.
@@ -60,3 +61,7 @@ class Settings(BaseSettings):
     # 판정이 걸러 주니까 cache_distance를 0.30쯤으로 넓혀서 같이 쓴다. 기본은 꺼 둔다
     cache_judge: bool = False
     cache_judge_model: str = "gpt-5.4-mini"  # 재서 골랐다 (scripts/cache_sweep.py --judge)
+
+    # --- 하이브리드 검색 (hybrid-search) ---
+    # 켜면 문서를 먼저 고르지 않고, 문서 전체에서 키워드 검색(BM25)과 벡터 검색을 합쳐 찾는다
+    hybrid_search: bool = False
