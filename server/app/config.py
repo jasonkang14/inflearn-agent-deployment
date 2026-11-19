@@ -80,3 +80,7 @@ class Settings(BaseSettings):
     # --- 모델 라우팅 (model-routing) ---
     # 켜면 요청마다 난이도를 분류해서, 쉬운 질문은 small_llm_model이 답한다
     routing: bool = False
+
+    # --- 지시문 (online-eval) ---
+    # 지정하면 server/app/prompts/ 안의 그 파일을 지시문으로 쓴다 (SYSTEM_PROMPT_FILE=v2.txt). 비워 두면 app/agent.py에 적힌 지시문이다
+    system_prompt_file: str = ""

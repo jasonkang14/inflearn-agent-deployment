@@ -19,6 +19,7 @@
 """
 
 import logging
+from pathlib import Path
 from typing import List
 
 from langchain.agents import create_agent
@@ -56,6 +57,21 @@ Answer only from the passages that are about the question. Ignore the other pass
 If passages from two documents give different rules for the same thing, say which document each rule comes from.
 Please provide a final answer to the user's question based on the information you have retrieved from your tool without adding any extra information.
 Make sure not to mention anything that is not in the retrieved documents in your final answer."""
+
+# online-eval: 바꿔 볼 지시문은 여기에 파일로 둔다. server/app 안이라 이미지에 같이 들어간다
+PROMPTS = Path(__file__).resolve().parent / "prompts"
+
+
+def system_instructions(settings: Settings) -> str:
+    """서비스가 쓰는 지시문 (online-eval). SYSTEM_PROMPT_FILE이 있으면 그 파일이고, 없으면 위에 적힌 것이다.
+
+    지시문을 바꿔 볼 때 코드를 고치지 않는다. 후보를 파일로 두고 설정으로 골라서 띄운 다음, 같은 질문으로 재서 정한다.
+    파일이 없으면 여기서 예외가 나고 서버가 뜨지 않는다 — 엉뚱한 지시문으로 조용히 뜨는 것보다 낫다.
+    """
+    if settings.system_prompt_file:
+        return (PROMPTS / settings.system_prompt_file).read_text(encoding="utf-8").strip()
+    return HYBRID_SYSTEM_PROMPT if settings.hybrid_search else SYSTEM_PROMPT
+
 
 # prompt-caching: OpenAI는 요청의 앞부분(프리픽스)이 이전 요청과 글자 하나까지 같을 때만 그 부분을 캐시에서 읽는다(입력 단가의 10%).
 # 위 프롬프트와 도구 정의는 질문까지 합쳐도 289토큰이라 한 번도 걸리지 않았다 → 모든 질문에 똑같이 쓰는 문서 목차·사내 용어를 뒤에 붙여 문턱을 넘긴다.
@@ -202,9 +218,9 @@ Examples:
                 logger.info("retrieval", extra={"mode": "hybrid", "step": "search_documents", "question": question, "rerank": settings.rerank, "chunks": await explain_hybrid(hybrid, store, question, rerank=rerank)})
             return (reorder(found, scores) if scores else found)[:TOP_K]
 
-        tools, system_prompt = [search_documents], HYBRID_SYSTEM_PROMPT
+        tools = [search_documents]
     else:
-        tools, system_prompt = [retriever_tool, check_faq, get_document_name], SYSTEM_PROMPT
+        tools = [retriever_tool, check_faq, get_document_name]
 
     middleware = [keep_recent_turns(settings.history_turns)]  # prompt-caching
     if settings.routing:  # model-routing: 켜면 요청마다 난이도를 분류해서 쉬운 질문은 작은 모델이 답한다. 분류도 작은 모델이 한다
@@ -216,7 +232,7 @@ Examples:
         model=llm,
         tools=tools,
         # prompt-caching: 도구 정의 + 이 프롬프트 = 모든 요청이 공유하는 앞부분. 참고 자료는 REFERENCE_BLOCK=true일 때만 붙인다
-        system_prompt=system_prompt + ("\n\n" + REFERENCE if settings.reference_block else ""),
+        system_prompt=system_instructions(settings) + ("\n\n" + REFERENCE if settings.reference_block else ""),
         middleware=middleware,
         checkpointer=checkpointer,  # conversation-memory: thread_id별로 대화(messages)를 저장하고, 다음 호출에 불러온다
     )

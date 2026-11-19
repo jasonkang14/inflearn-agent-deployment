@@ -34,6 +34,7 @@ async def lifespan(app: FastAPI):
         # redis-cache: 캐시도 여기서 한 번 연다. 찾는 쪽(에이전트)과 넣고 지우는 쪽(routers/feedback.py)이 같은 캐시를 쓴다
         app.state.cache = build_cache(settings) if settings.semantic_cache else None
         app.state.agent = create_inhouse_agent(settings, checkpointer=checkpointer, cache=app.state.cache)
+        app.state.prompt = settings.system_prompt_file or "default"  # online-eval: 어느 지시문으로 답했는지 트레이스에 적는다 (routers/chat.py)
         yield
 
 
