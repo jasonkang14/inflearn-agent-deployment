@@ -16,6 +16,7 @@
 | `batch-api` | 저렴한 비용으로 최신 모델 사용 (Batch API) — 급하지 않은 채점을 절반 값으로 (`scripts/batch_grade.py`) |
 | `redis-cache` | Redis를 활용한 캐싱 — 누가 맞다고 한 답만 캐시에 넣고, 그 질문은 모델을 부르지 않는다. 문턱은 재서 고른다. 찾은 답을 내줘도 되는지 작은 모델이 한 번 더 보는 것도 나란히 잰다 (`app/cache.py` · `routers/feedback.py` · `scripts/seed_cache.py` · `scripts/cache_sweep.py` · `CACHE_DISTANCE` · `app/cache_judge.py` · `CACHE_JUDGE` · `scripts/cache_sweep.py --judge`) |
 | `hybrid-search` | 하이브리드 검색과 Re-ranking — 검색기만 재는 스크립트, 문서 전체 하이브리드 검색은 재 보고 꺼 둔다 (`scripts/retrieval_eval.py` · `build_hybrid_retriever` · `HYBRID_SEARCH`) |
+| `contextual-retrieval` | Contextual Retrieval을 통한 검색 효율 개선 — 청크 앞에 제목이나 LLM이 쓴 맥락을 붙여 새 컬렉션에 색인하고, 대조군과 같이 잰다. 한 문항은 여러 번 물어서 가린다 (`scripts/contextual_reindex.py` · `scripts/ask_repeat.py` · `CHROMA_COLLECTION`) |
 
 ## 🚀 시작하기
 
@@ -179,6 +180,19 @@ HYBRID_SEARCH=true SEMANTIC_CACHE=false docker compose up -d --wait   # 문서 �
 
 스크립트는 compose가 이 컴퓨터에만 열어 둔 Chroma(`localhost:8001`)에 붙는다. 앱과 같은 DB를 본다.
 
+### 맥락을 붙여 다시 색인하기 (`contextual-retrieval`)
+
+```bash
+uv run python scripts/contextual_reindex.py inhouse-control --no-context    # 대조군: 같은 청크를 아무것도 붙이지 않고
+uv run python scripts/contextual_reindex.py inhouse-headings --headings     # 메타데이터의 제목(문서 · 장 · 조)만 붙여서 — LLM을 부르지 않는다
+uv run python scripts/contextual_reindex.py inhouse-contextual              # 청크마다 LLM이 쓴 맥락 한두 문장을 붙여서
+CHROMA_COLLECTION=inhouse-headings uv run python scripts/retrieval_eval.py   # 새 컬렉션의 검색기를 잰다
+CHROMA_COLLECTION=inhouse-headings HYBRID_SEARCH=true docker compose up -d --wait   # 서비스를 새 컬렉션으로 옮긴다 (빼고 다시 띄우면 원래대로)
+uv run python scripts/ask_repeat.py "법인카드 사용 후 정산 기한은 언제까지인가요?"   # 한 문항을 20번 물어 몇 번 맞는지 센다 (SEMANTIC_CACHE=false로 띄운 채)
+```
+
+새 컬렉션은 `server/inhouse_collection/` 안에 같이 저장된다(git에 올리지 않는 폴더). 원래 컬렉션은 그대로 남는다.
+
 ## 📂 구조
 
 ```
@@ -211,5 +225,7 @@ server/app/routers/feedback.py  # redis-cache 👍면 그 답을 캐시에 넣�
 scripts/seed_cache.py        # redis-cache 골든 정답을 캐시에 넣는다
 server/app/cache_judge.py    # redis-cache 캐시에서 찾은 답을 내줘도 되는지 작은 모델이 본다 (CACHE_JUDGE=true일 때만 쓴다)
 scripts/cache_sweep.py       # redis-cache 캐시 문턱 고르기 — datasets/paraphrases.csv로 거리만 잰다
+scripts/contextual_reindex.py  # contextual-retrieval 청크 앞에 글을 붙여 새 컬렉션에 색인 (--no-context 대조군 · --headings 제목만 · 기본은 LLM이 쓴 맥락)
+scripts/ask_repeat.py        # contextual-retrieval 한 문항을 여러 번 물어 몇 번 맞는지 센다 — 스코어보드와 같은 자리에서 묻고 같은 채점기로 채점
 scripts/retrieval_eval.py    # hybrid-search 검색기만 재기 — 상위 k개 안에 근거(datasets/retrieval_evidence.csv)가 있나
 ```

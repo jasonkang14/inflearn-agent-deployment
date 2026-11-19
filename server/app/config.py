@@ -65,3 +65,7 @@ class Settings(BaseSettings):
     # --- 하이브리드 검색 (hybrid-search) ---
     # 켜면 문서를 먼저 고르지 않고, 문서 전체에서 키워드 검색(BM25)과 벡터 검색을 합쳐 찾는다
     hybrid_search: bool = False
+
+    # --- Contextual Retrieval (contextual-retrieval) ---
+    # scripts/contextual_reindex.py가 청크마다 맥락 한 줄을 쓸 때 부르는 작은 모델
+    small_llm_model: str = "gpt-5.4-mini"

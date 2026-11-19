@@ -47,11 +47,16 @@ def read(path: Path) -> list[dict]:
         return list(csv.DictReader(f))
 
 
+def body(chunk: Document) -> str:
+    """청크의 원래 글. contextual-retrieval의 색인은 청크 앞에 맥락 문장을 붙인다 — 근거는 붙인 문장이 아니라 원래 글에서 찾아야 한다."""
+    return chunk.page_content[chunk.metadata.get("context_chars", 0) :]
+
+
 def score(search, questions: list[str], evidence: list[str]) -> tuple[int, float]:
     """문항마다 검색해서, 근거가 든 청크의 순위(1부터)를 본다."""
     ranks = []
     for question, proof in zip(questions, evidence, strict=True):
-        found = [i for i, chunk in enumerate(search(question), 1) if proof in chunk.page_content]
+        found = [i for i, chunk in enumerate(search(question), 1) if proof in body(chunk)]
         ranks.append(found[0] if found else None)
     return sum(rank is not None for rank in ranks), sum(1 / rank for rank in ranks if rank) / len(ranks)
 
@@ -92,7 +97,7 @@ def main(args: argparse.Namespace) -> None:
         for name in ("문서 안에서 dense (지금 서비스)", "전체에서 dense", "전체에서 하이브리드"):
             print(f"\n{name}")
             for rank, chunk in enumerate(searches[name](args.show), 1):
-                mark = "✔" if evidence[args.show] in chunk.page_content else " "
+                mark = "✔" if evidence[args.show] in body(chunk) else " "
                 print(f"  {rank} {mark} {chunk.metadata['source']:<36}{len(chunk.page_content):>5,}자  {chunk.page_content.strip().splitlines()[0][:40]}")
         return
 
