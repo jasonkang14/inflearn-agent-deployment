@@ -12,8 +12,8 @@
   (Chroma는 비동기 검색이 없어 `retriever.ainvoke`도 검색 자체는 잠깐 스레드에서 돈다)
 - **대화 기억 (2.3)** — `checkpointer`를 받아 `create_agent`에 넘긴다(LangChain 문서의 short-term memory).
   같은 `thread_id`로 부르면 지난 메시지를 이어 붙여 다시 읽는다. 어디에 저장할지는 부르는 쪽(lifespan)이 정한다.
-- **프롬프트 캐싱 (4.1)** — 모든 요청이 똑같이 시작하도록 고정 내용(`REFERENCE`)을 맨 앞에 두고,
-  긴 대화는 최근 몇 턴만 보낸다(`keep_recent_turns`). 저장된 대화는 건드리지 않는다.
+- **프롬프트 캐싱 (4.1)** — 긴 대화는 최근 몇 턴만 보낸다(`keep_recent_turns`). 저장된 대화는 건드리지 않는다.
+  캐시 문턱을 넘기려고 붙이는 고정 내용(`REFERENCE`)은 재 보고 껐다 — gpt-5.4에서는 캐시에서 읽히지 않고 비용만 늘었다.
 """
 
 from typing import List
@@ -41,6 +41,8 @@ Make sure not to mention anything that is not in the retrieved documents or the 
 # 4.1: OpenAI는 요청의 앞부분(프리픽스)이 이전 요청과 글자 하나까지 같고 1,024토큰쯤을 넘을 때만 그 부분을 캐시에서 읽는다(입력 단가의 10%).
 # 위 프롬프트와 도구 정의는 질문까지 합쳐도 289토큰이라 한 번도 걸리지 않았다 → 모든 질문에 똑같이 쓰는 참고 자료를 뒤에 붙여 문턱을 넘긴다.
 # 여기에는 바뀌지 않는 것만 둔다. 날짜·사용자 이름·세션 id가 한 글자라도 섞이면 요청마다 앞부분이 달라져 캐시가 깨진다.
+# gpt-5.4에서 재 보니 첫 호출(1,422토큰)은 한 번도 캐시에서 읽히지 않았다. 호출마다 1,100토큰을 더 낼 뿐이라 비용 +63%, 정확도는 그대로였다
+# → 기본은 끈다(REFERENCE_BLOCK=false). 켜 보려면 REFERENCE_BLOCK=true docker compose up -d
 REFERENCE = """## 사내 문서 목록 (문서 이름: 다루는 내용)
 - delegation_of_authority: 전결 규정. 제1장 개요(목적, 적용 범위) · 제2장 전결 권한 분류(전결 권한 표) · 제3장 사용 원칙(책임과 의무, 권한 위임) · 제4장 사용 절차(전결 요청 절차, 전결 기록 관리) · 제5장 규정 변경(규정 변경, 문의)
 - employee_benefits_and_welfare_faq: 복리후생 FAQ. 연차 유급 휴가(사용, 계산, 미사용 연차) · 출산 및 육아 휴가 · 경조 휴가와 경조사 지원금 · 교육 지원(외부 교육비, 온라인 교육 플랫폼) · 문화의 날과 동호회 지원금 · 통신비 지원 · 기념일 선물 · 복리후생 문의처
@@ -157,7 +159,8 @@ Examples:
     return create_agent(
         model=llm,
         tools=[retriever_tool, check_faq, get_document_name],
-        system_prompt=SYSTEM_PROMPT + "\n\n" + REFERENCE,  # 4.1: 도구 정의 + 이 프롬프트 = 모든 요청이 공유하는 앞부분
+        # 4.1: 도구 정의 + 이 프롬프트 = 모든 요청이 공유하는 앞부분. 참고 자료는 REFERENCE_BLOCK=true일 때만 붙인다
+        system_prompt=SYSTEM_PROMPT + ("\n\n" + REFERENCE if settings.reference_block else ""),
         middleware=[keep_recent_turns(settings.history_turns)],  # 4.1
         checkpointer=checkpointer,  # 2.3: thread_id별로 대화(messages)를 저장하고, 다음 호출에 불러온다
     )
