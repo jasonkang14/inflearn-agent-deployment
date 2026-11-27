@@ -41,7 +41,12 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
     # 보내는 건 여전히 이번 메시지 하나 — checkpointer가 thread_id로 지난 메시지를 불러와 앞에 붙이고, 끝나면 새 메시지를 저장한다
     result = await agent.ainvoke(
         {"messages": [HumanMessage(content=req.message)]},
-        {"run_id": run_id, "run_name": "chat", "configurable": {"thread_id": str(session_id)}},
+        {
+            "run_id": run_id,
+            "run_name": "chat",  # 무슨 실행인지 — 모든 요청이 같은 이름이라 LangSmith에서 한데 묶인다
+            "metadata": {"user_id": "user_id", "team": "team"},  # 누구의 요청인지 — LangSmith에서 이 키로 거른다
+            "configurable": {"thread_id": str(session_id)},
+        },
     )
 
     return ChatResponse(answer=result["messages"][-1].text, session_id=session_id, run_id=run_id)
@@ -62,7 +67,12 @@ async def chat_stream(req: ChatRequest, request: Request) -> AsyncIterable[Serve
     # "messages" = LLM이 내는 토큰 · "updates" = 그래프 한 단계가 끝날 때의 결과
     async for part in agent.astream(
         {"messages": [HumanMessage(content=req.message)]},
-        {"run_id": run_id, "run_name": "chat", "configurable": {"thread_id": str(session_id)}},
+        {
+            "run_id": run_id,
+            "run_name": "chat",
+            "metadata": {"user_id": "user_id", "team": "team"},
+            "configurable": {"thread_id": str(session_id)},
+        },
         stream_mode=["messages", "updates"],
         version="v2",
     ):

@@ -1,2 +1,2 @@
 stage,cost_usd,input_tokens,cached_share,latency_p50_s,ttft_s,rps,accuracy,retrieval_recall,note
-3.3 baseline,0.01574,13258,0.676,10.267,9.133,0.368,0.705,0.9,"compose, 워커 1 | 5회 정답 27 · 28 · 30 · 28 · 28"
+3.3 baseline,0.015285,13403,0.691,9.901,8.996,0.38,0.725,0.9,
