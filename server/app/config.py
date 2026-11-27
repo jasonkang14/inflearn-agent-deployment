@@ -45,5 +45,5 @@ class Settings(BaseSettings):
     # --- 프롬프트 캐싱 (4.1) ---
     # 모델에 보내는 대화를 최근 몇 턴으로 줄일지. 저장된 대화는 그대로 두고 보내는 것만 줄인다
     history_turns: int = 3
-    # 지시문 뒤에 고정 참고 자료(app/agent.py의 REFERENCE)를 붙일지. 캐시 문턱을 넘기려는 것인데 gpt-5.4에서는 읽히지 않아 끈다
+    # 지시문 뒤에 고정 문서 목차(app/agent.py의 REFERENCE)를 붙일지. 캐시는 읽히지만 gpt-5.4에서는 비용이 거의 그대로라 끈다
     reference_block: bool = False
