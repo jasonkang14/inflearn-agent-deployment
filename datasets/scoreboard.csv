@@ -1,3 +1,2 @@
-stage,cost_usd,latency_p50_s,ttft_s,rps,accuracy,retrieval_recall,note
-3.3 baseline,0.003175,9.485,8.685,0.414,0.8571,0.9286,"compose, 워커 1"
-4.1 prompt caching,0.003593,8.968,8.162,0.421,0.9286,1,"대화 내용 전체 · compose, 워커 1"
+stage,cost_usd,input_tokens,cached_share,latency_p50_s,ttft_s,rps,accuracy,retrieval_recall,note
+3.3 baseline,0.01574,13258,0.676,10.267,9.133,0.368,0.705,0.9,"compose, 워커 1 | 5회 정답 27 · 28 · 30 · 28 · 28"

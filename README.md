@@ -89,7 +89,7 @@ uv run python scripts/trace_inspect.py <run_id>                                 
 
 ### 3.4 스코어보드
 
-스택을 띄워 둔 채로, 저장소 루트에서 (골든 14문항 + 부하 8개):
+스택을 띄워 둔 채로, 저장소 루트에서 (골든 40문항 + 부하 8개):
 
 ```bash
 uv run python scripts/scoreboard.py "3.4 baseline" --note "compose, 워커 1"
@@ -119,7 +119,7 @@ uv run python scripts/conversation_scoreboard.py "4.1 대화 · 최근 3턴"
 ### 4.1 여러 번 재서 평균 내기 · 표로 보기
 
 ```bash
-uv run python scripts/scoreboard.py "4.1 prompt caching" --runs 3   # 14문항을 세 번 — 평균을 한 줄로, 회마다의 정답 수는 note에
+uv run python scripts/scoreboard.py "4.1 prompt caching" --runs 3   # 40문항을 세 번 — 평균을 한 줄로, 회마다의 정답 수는 note에
 uv run python scripts/show_scoreboard.py                            # datasets/scoreboard.csv를 열 맞춘 표로 (맨 윗줄과의 차이 %)
 uv run python scripts/show_scoreboard.py --base "3.3 baseline"      # 그 줄과 비교
 ```
@@ -132,7 +132,8 @@ uv run python scripts/show_scoreboard.py --base "3.3 baseline"      # 그 줄과
 1.1 데모와 서비스의 간극: 상태·동시성·장애·패키징.ipynb   # 1.1 노트북
 agents/inhouse_agent.py      # 이전 강의의 에이전트 (노트북 셀 스타일)
 documents/                   # 사내 문서 7종
-datasets/sampled_golden_dataset.csv   # 골든 데이터셋 14문항
+datasets/sampled_golden_dataset.csv   # 1.1 노트북의 골든 14문항
+datasets/service_golden.csv          # 스코어보드의 골든 40문항 — 34문항(위의 14 포함 · 문서 여러 개 · 조건 · 계산)을 대화 6개로 이어서 묻고, 끝에 6문항을 다른 사람이 다시 묻는다 (session 칸)
 datasets/conversation_golden.csv      # 4.1 꼬리 질문이 이어지는 대화 15턴 (풀어 쓴 질문 · 정답 · 출처)
 inhouse_collection/          # 사전 구축 Chroma 벡터DB (문서 7종 임베딩)
 server/app/                  # 2.1 API 서버
@@ -147,7 +148,7 @@ Dockerfile · .dockerignore   # 3.1 이미지
 docker-compose.yml           # 3.2 app · Postgres · Chroma · Redis
 server/app/observability.py  # 3.3 요청 로그 한 줄
 scripts/trace_inspect.py     # 3.3 run_id 하나의 트레이스 쪼개 보기
-scripts/scoreboard.py        # 3.4 골든 14문항을 API 경계에서 → datasets/scoreboard.csv
+scripts/scoreboard.py        # 3.4 골든 40문항을 API 경계에서 → datasets/scoreboard.csv
 scripts/cache_check.py       # 4.1 요청의 앞부분을 캐시에서 읽었는지 — LangSmith에서 토큰을 읽는다
 scripts/conversation_scoreboard.py  # 4.1 15턴을 한 대화로 보내 채점 → datasets/conversation_scoreboard.csv
 scripts/show_scoreboard.py   # 4.1 스코어보드 csv를 열 맞춘 표로 — 기준 줄과의 차이 %

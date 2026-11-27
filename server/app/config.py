@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     # 환경 변수 이름은 대소문자를 가리지 않는다: LLM_MODEL=gpt-5.4 → llm_model
 
     # --- 모델 ---
-    llm_model: str = "gpt-5.4-mini"
+    llm_model: str = "gpt-5.4"  # 3.3 기준선부터 서비스는 gpt-5.4로 답한다 (1.1 노트북은 gpt-5.4-mini)
     embedding_model: str = "text-embedding-3-large"
 
     # --- 벡터 스토어 ---

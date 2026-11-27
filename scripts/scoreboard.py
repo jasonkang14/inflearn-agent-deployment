@@ -1,12 +1,14 @@
-"""골든 14문항을 배포된 서비스에 통과시켜 스코어보드에 한 줄을 남긴다 (3.4).
+"""골든 40문항을 배포된 서비스에 통과시켜 스코어보드에 한 줄을 남긴다 (3.4).
 
 저장소 루트에서, 스택을 띄워 둔 채로:
-    uv run python scripts/scoreboard.py "3.4 baseline" --note "compose, 워커 1"
+    uv run python scripts/scoreboard.py "3.3 baseline" --note "compose, 워커 1"
 
 옵션: --limit N (앞 N문항) · --no-rps (부하 측정 생략) · --csv 경로 (시험 삼아 돌릴 때) · --runs N (N번 돌려 평균, 4.1)
 
 - 사용자와 같은 자리, API 경계에서 부른다. 에이전트를 직접 import하지 않는다.
+- 사용자처럼 묻는다. session 칸이 같은 문항은 한 대화로 이어서 묻는다 — 화면도 탭 하나가 대화 하나다(2.3).
 - 정확도·recall·비용·지연은 1.1 노트북과 정의가 같다 → 그 숫자와 나란히 놓을 수 있다.
+- 입력 토큰과 그중 캐시에서 읽은 비율도 적는다. 대화가 길어지면 토큰은 늘지만, 캐시에서 읽은 만큼은 싸다.
 """
 
 import argparse
@@ -32,8 +34,8 @@ load_dotenv()
 os.environ["LANGSMITH_TRACING"] = "false"
 
 URL = "http://localhost:8000/chat/stream"
-GOLDEN = Path("datasets/sampled_golden_dataset.csv")
-FIELDS = ["stage", "cost_usd", "latency_p50_s", "ttft_s", "rps", "accuracy", "retrieval_recall", "note"]
+GOLDEN = Path("datasets/service_golden.csv")  # 34문항을 대화 6개로 나눠 묻고, 끝에 6문항을 다른 사람이 다시 묻는다
+FIELDS = ["stage", "cost_usd", "input_tokens", "cached_share", "latency_p50_s", "ttft_s", "rps", "accuracy", "retrieval_recall", "note"]
 
 
 class Grade(BaseModel):
@@ -69,7 +71,7 @@ async def ask(client: httpx.AsyncClient, question: str, session_id: str | None =
                         ttft = ttft or time.perf_counter() - start
                         tokens.append(data)
                     elif event == "session":
-                        session_id = data["session_id"]  # 4.1: 대화를 이어 갈 때 다음 턴에 그대로 보낸다
+                        session_id = data["session_id"]  # 서버가 연 대화 — 같은 대화의 다음 문항에 그대로 보낸다
                     elif event == "done":
                         run_id = data["run_id"]
     except httpx.HTTPError as exc:
@@ -86,13 +88,13 @@ async def read_roots(client: Client, project_id: str, run_ids: list[str]) -> dic
     """
     previous, runs = None, {}
     for _ in range(20):
-        page = await client.runs.query(
+        pages = [await client.runs.query(  # 한 번에 100개까지만 돌려준다 — 100개씩 나눠 묻는다
             project_ids=[project_id],
-            ids=run_ids,
+            ids=run_ids[i : i + 100],
             selects=["ID", "STATUS", "LATENCY_SECONDS", "TOTAL_COST"],
             include_subtree_usage=True,  # 루트 런의 total_cost에 하위 LLM 호출 비용까지 합친다 — 없으면 None
-        )
-        runs = {run.id: run for run in page.items}
+        ) for i in range(0, len(run_ids), 100)]
+        runs = {run.id: run for page in pages for run in page.items}
         current = {run.id: (run.status, run.total_cost) for run in runs.values()}
         if len(runs) == len(run_ids) and all(status == "success" for status, _ in current.values()) and current == previous:
             break
@@ -113,6 +115,14 @@ async def chosen_sources(client: Client, project_id: str, run_id: str) -> set[st
         elif run.name == "get_document_name":
             sources.add(content.strip())
     return sources
+
+
+async def read_tokens(client: Client, project_id: str, run_id: str) -> tuple[int, int]:
+    """이 요청의 LLM 호출들이 보낸 입력 토큰과, 그중 캐시에서 읽은 토큰. OpenAI가 usage에 실어 준 값을 LangSmith가 보관한다."""
+    page = await client.runs.query(project_ids=[project_id], trace_id=run_id, run_type="llm", selects=["PROMPT_TOKENS", "PROMPT_TOKEN_DETAILS"])
+    calls = list(page.items)
+    cached = sum((r.prompt_token_details.raw or {}).get("cache_read", 0) for r in calls if r.prompt_token_details)
+    return sum(r.prompt_tokens or 0 for r in calls), cached
 
 
 async def measure_rps(client: httpx.AsyncClient, questions: list[str], total: int = 8, concurrency: int = 4) -> float | None:
@@ -145,8 +155,11 @@ async def measure(golden: list[dict], runs: int, no_rps: bool) -> tuple[list[dic
         for run in range(1, runs + 1):
             if runs > 1:
                 print(f"── {run}/{runs}회")
+            sessions = {}  # session 칸 → 서버가 준 session_id. 회마다 새 대화로 시작한다
             for i, ex in enumerate(golden, 1):
-                row = {"question": ex["question"], **await ask(client, ex["question"]), "correct": 0, "reasoning": "", "hit": 0, "run": run}
+                answer = await ask(client, ex["question"], sessions.get(ex["session"]))  # 처음 보는 session 칸이면 None → 서버가 새 대화를 연다
+                sessions[ex["session"]] = answer["session_id"]
+                row = {"question": ex["question"], "session": ex["session"], **answer, "correct": 0, "reasoning": "", "hit": 0, "run": run}
                 if row["error"] is None and row["answer"]:
                     grade = await grade_chain.ainvoke({"question": ex["question"], "answer": row["answer"], "ground_truth": ex["answer"]})
                     row |= {"correct": grade.correctness, "reasoning": grade.reasoning}
@@ -164,6 +177,7 @@ async def measure(golden: list[dict], runs: int, no_rps: bool) -> tuple[list[dic
                 run = roots.get(row["run_id"])
                 row["cost_usd"] = float(run.total_cost) if run and run.total_cost is not None else None
                 row["latency_s"] = run.latency_seconds if run else None
+                row["input_tokens"], row["cached_tokens"] = await read_tokens(langsmith, project_id, row["run_id"])
                 row["sources"] = sorted(await chosen_sources(langsmith, project_id, row["run_id"]))
                 row["hit"] = int(bool(set(ex["source"].split("/")) & set(row["sources"])))
 
@@ -188,9 +202,12 @@ def main(args: argparse.Namespace) -> int:
     if args.runs > 1:  # 평균 옆에 회마다의 정답 수를 남긴다 — 폭을 봐야 다른 줄과의 차이를 믿을 수 있다
         counts = [sum(r["correct"] for r in rows if r["run"] == n) for n in range(1, args.runs + 1)]
         note = f"{note} | {args.runs}회 정답 {' · '.join(map(str, counts))}".strip(" |")
+    counted = [r for r in ok if r["cost_usd"] is not None]  # 트레이스를 못 읽은 문항은 토큰에서도 뺀다
     line = {
         "stage": args.stage,
         "cost_usd": mean_or_blank([r["cost_usd"] for r in ok], 6),
+        "input_tokens": round(statistics.mean(r["input_tokens"] for r in counted)) if counted else "",  # 문항 하나가 보낸 입력 토큰(평균)
+        "cached_share": round(sum(r["cached_tokens"] for r in counted) / max(1, sum(r["input_tokens"] for r in counted)), 3) if counted else "",  # 그중 캐시에서 읽은 비율
         "latency_p50_s": mean_or_blank([r["latency_s"] for r in ok], 3, statistics.median),
         "ttft_s": mean_or_blank([r["ttft_s"] for r in ok], 3, statistics.median),
         "rps": rps if rps is not None else "",

@@ -2,7 +2,7 @@
 
 저장소 루트에서:
     uv run python scripts/show_scoreboard.py                               # datasets/scoreboard.csv
-    uv run python scripts/show_scoreboard.py --base "3.3 baseline"         # 비용 · p50을 그 줄과 비교한다
+    uv run python scripts/show_scoreboard.py --base "3.3 baseline"         # 비용 · 입력 토큰 · p50을 그 줄과 비교한다
     uv run python scripts/show_scoreboard.py data/models.csv               # 시험 삼아 적은 파일도 같은 모양으로
 
 - 파일은 읽기만 한다. `cat`은 숫자 자릿수와 이름 길이가 달라서 열이 어긋난다.
@@ -19,13 +19,15 @@ from pathlib import Path
 # (csv 열, 제목, 소수 자릿수) — 자릿수를 맞춰야 위아래로 비교가 된다
 NUMBERS = [
     ("cost_usd", "비용($)", 6),
+    ("input_tokens", "입력 토큰", 0),  # 3.3: 문항 하나가 보낸 입력 토큰 — 이 열이 없는 옛 csv는 빈칸
+    ("cached_share", "캐시", 3),  # 그중 캐시에서 읽은 비율
     ("latency_p50_s", "p50(초)", 3),
     ("ttft_s", "첫 글자(초)", 3),
     ("rps", "RPS", 3),
     ("accuracy", "정확도", 4),
     ("retrieval_recall", "recall", 4),
 ]
-COMPARED = {"cost_usd", "latency_p50_s"}  # 기준 줄과의 차이를 % 로 옆에 붙이는 열
+COMPARED = {"cost_usd", "input_tokens", "latency_p50_s"}  # 기준 줄과의 차이를 % 로 옆에 붙이는 열
 
 
 def width(text: str) -> int:
@@ -40,7 +42,7 @@ def pad(text: str, size: int, right: bool) -> str:
 
 def number(value: str, digits: int) -> str:
     try:
-        return f"{float(value):.{digits}f}"
+        return f"{float(value):,.{digits}f}"  # 토큰은 천 단위로 끊는다
     except ValueError:
         return value  # 빈칸(--no-rps의 RPS 등)은 그대로
 
@@ -100,9 +102,9 @@ def main(args: argparse.Namespace) -> int:
     for i, row in enumerate(rows):
         cells = [row["stage"]]
         for key, _, digits in NUMBERS:
-            cells.append(number(row[key], digits))
+            cells.append(number(row.get(key) or "", digits))
             if key in COMPARED:
-                cells.append("기준" if i == base_index else change(row[key], base[key]))
+                cells.append("기준" if i == base_index else change(row.get(key) or "", base.get(key) or ""))
         cells.append(row["note"])
         table.append(cells)
 
