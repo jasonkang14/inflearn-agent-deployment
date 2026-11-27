@@ -20,6 +20,9 @@ services:
       CHROMA_HOST: chroma
       CHROMA_COLLECTION: ${CHROMA_COLLECTION:-inhouse-collection}  # contextual-retrieval: 다시 색인한 컬렉션으로 옮겨 탄다 — CHROMA_COLLECTION=inhouse-contextual docker compose up -d
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}  # uvicorn이 읽는 워커 수 — WEB_CONCURRENCY=4 docker compose up -d
+      LLM_MODEL: ${LLM_MODEL:-gpt-5.4}  # model-routing: 모델을 바꿔서 띄워 본다 — LLM_MODEL=gpt-5.4-mini docker compose up -d
+      SMALL_LLM_MODEL: ${SMALL_LLM_MODEL:-gpt-5.4-mini}  # model-routing: 라우터가 쉬운 질문을 보내는 모델
+      ROUTING: ${ROUTING:-false}  # model-routing: true면 쉬운 질문은 작은 모델이 답한다
       REDIS_URL: redis://redis:6379
       SEMANTIC_CACHE: ${SEMANTIC_CACHE:-true}  # redis-cache: false면 캐시를 거치지 않는다
       CACHE_DISTANCE: ${CACHE_DISTANCE:-0.30}  # redis-cache: 이 거리 안의 질문이면 같은 질문으로 본다

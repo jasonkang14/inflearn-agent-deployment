@@ -70,10 +70,13 @@ class Settings(BaseSettings):
     retrieval_log: bool = False
     
     # --- Contextual Retrieval (contextual-retrieval) ---
-    # scripts/contextual_reindex.py가 청크마다 맥락 한 줄을 쓸 때 부르는 작은 모델
+    # scripts/contextual_reindex.py가 청크마다 맥락 한 줄을 쓸 때 부르는 작은 모델. model-routing의 라우터도 이 모델로 보낸다
     small_llm_model: str = "gpt-5.4-mini"
     # 리랭커: 하이브리드 후보(최대 8개)를 질문과 같이 다시 읽고 줄 세운 뒤 위의 4개만 쓴다 (app/rerank.py). HYBRID_SEARCH=true일 때만 쓴다
     # off · llm(작은 모델이 후보를 한 번에 읽고 점수) · cross-encoder(리랭커 전용 모델, CPU). 기본은 꺼 둔다
     rerank: Literal["off", "llm", "cross-encoder"] = "off"
     rerank_cache_dir: str | None = None  # cross-encoder 모델(약 570MB)을 받아 둘 폴더. compose는 볼륨에 둔다 — 비우면 임시 폴더
-    
+
+    # --- 모델 라우팅 (model-routing) ---
+    # 켜면 요청마다 난이도를 분류해서, 쉬운 질문은 small_llm_model이 답한다
+    routing: bool = False

@@ -14,6 +14,8 @@
   같은 `thread_id`로 부르면 지난 메시지를 이어 붙여 다시 읽는다. 어디에 저장할지는 부르는 쪽(lifespan)이 정한다.
 - **프롬프트 캐싱 (prompt-caching)** — 긴 대화는 최근 몇 턴만 보낸다(`keep_recent_turns`). 저장된 대화는 건드리지 않는다.
   캐시 문턱을 넘기려고 붙이는 고정 내용(`REFERENCE`)은 재 보고 기본은 껐다 — gpt-5.4에서는 읽혀도 붙인 만큼 겨우 돌려받는다.
+- **모델 라우팅 (model-routing)** — `ROUTING=true`면 요청마다 난이도를 분류해서 쉬운 질문은 작은 모델(`small_llm_model`)이 답한다
+  (`app/routing.py`). 비용은 줄지만 어려운 문항 정확도도 내려가서 기본은 꺼져 있다.
 """
 
 import logging
@@ -32,6 +34,7 @@ from app.cache import SemanticCache, cache_lookup
 from app.config import Settings
 from app.rerank import build_scorer, reorder, rerank_scores
 from app.retrieval import TOP_K, build_hybrid_retriever, build_vector_store, explain_hybrid, scored
+from app.routing import route_by_difficulty
 
 logger = logging.getLogger("app.retrieval")  # RETRIEVAL_LOG=true일 때만 쓴다 (hybrid-search)
 
@@ -204,6 +207,8 @@ Examples:
         tools, system_prompt = [retriever_tool, check_faq, get_document_name], SYSTEM_PROMPT
 
     middleware = [keep_recent_turns(settings.history_turns)]  # prompt-caching
+    if settings.routing:  # model-routing: 켜면 요청마다 난이도를 분류해서 쉬운 질문은 작은 모델이 답한다. 분류도 작은 모델이 한다
+        middleware += route_by_difficulty(ChatOpenAI(model=settings.small_llm_model, use_responses_api=True, temperature=1))
     if cache is not None:  # redis-cache: 대화의 첫 질문에 확인된 답이 캐시에 있으면 모델을 부르지 않고 그 답을 돌려준다
         middleware.append(cache_lookup(cache, settings))
 
