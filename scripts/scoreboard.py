@@ -88,13 +88,13 @@ async def read_roots(client: Client, project_id: str, run_ids: list[str]) -> dic
     """
     previous, runs = None, {}
     for _ in range(20):
-        page = await client.runs.query(
+        pages = [await client.runs.query(  # 한 번에 100개까지만 돌려준다 — 100개씩 나눠 묻는다
             project_ids=[project_id],
-            ids=run_ids,
+            ids=run_ids[i : i + 100],
             selects=["ID", "STATUS", "LATENCY_SECONDS", "TOTAL_COST"],
             include_subtree_usage=True,  # 루트 런의 total_cost에 하위 LLM 호출 비용까지 합친다 — 없으면 None
-        )
-        runs = {run.id: run for run in page.items}
+        ) for i in range(0, len(run_ids), 100)]
+        runs = {run.id: run for page in pages for run in page.items}
         current = {run.id: (run.status, run.total_cost) for run in runs.values()}
         if len(runs) == len(run_ids) and all(status == "success" for status, _ in current.values()) and current == previous:
             break
@@ -155,7 +155,7 @@ async def measure(golden: list[dict], no_rps: bool) -> tuple[list[dict], float |
         for i, ex in enumerate(golden, 1):
             answer = await ask(client, ex["question"], sessions.get(ex["session"]))  # 처음 보는 session 칸이면 None → 서버가 새 대화를 연다
             sessions[ex["session"]] = answer["session_id"]
-            row = {"question": ex["question"], "session": ex["session"], "difficulty": ex["difficulty"], **answer, "correct": 0, "reasoning": "", "hit": 0}
+            row = {"question": ex["question"], "session": ex["session"], **answer, "correct": 0, "reasoning": "", "hit": 0}
             if row["error"] is None and row["answer"]:
                 grade = await grade_chain.ainvoke({"question": ex["question"], "answer": row["answer"], "ground_truth": ex["answer"]})
                 row |= {"correct": grade.correctness, "reasoning": grade.reasoning}
