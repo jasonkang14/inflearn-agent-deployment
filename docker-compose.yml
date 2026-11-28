@@ -1,7 +1,7 @@
-# 3.2 — 스택 전체를 명령 한 번에: docker compose up -d --build
+# docker-compose — 스택 전체를 명령 한 번에: docker compose up -d --build
 #
-# app      : FastAPI 에이전트 (3.1 이미지)
-# postgres : 대화 기록 (2.3) — 볼륨에 남는다
+# app      : FastAPI 에이전트 (docker-image 이미지)
+# postgres : 대화 기록 (conversation-memory) — 볼륨에 남는다
 # chroma   : 벡터DB — 앱 워커가 몇 개든 HTTP로 같은 DB를 본다
 # redis    : 지금은 띄우기만 한다. 시맨틱 캐시 회차에서 쓴다
 #

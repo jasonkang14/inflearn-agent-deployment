@@ -1,4 +1,4 @@
-"""챗 엔드포인트 (2.1~2.4) — 에이전트를 `POST /chat`으로 감싸고, 만드는 대로 흘려보내고(`/chat/stream`), 저장된 대화를 돌려준다."""
+"""챗 엔드포인트 (fastapi-server ~ streaming) — 에이전트를 `POST /chat`으로 감싸고, 만드는 대로 흘려보내고(`/chat/stream`), 저장된 대화를 돌려준다."""
 
 import uuid
 from collections.abc import AsyncIterable
@@ -14,7 +14,7 @@ router = APIRouter()
 
 
 async def finish_interrupted_run(agent, config: dict) -> None:
-    """끊긴 실행을 마저 끝낸다 (2.4).
+    """끊긴 실행을 마저 끝낸다 (streaming).
 
     스트림 도중 브라우저가 떠나거나 서버가 재시작되면 실행이 도구 단계에서 멈추고, 저장된 대화에는 결과 없는
     도구 호출이 남는다 → 그 대화의 다음 질문마다 OpenAI 400("No tool output found"). LangGraph는 멈춘 곳을
@@ -25,7 +25,7 @@ async def finish_interrupted_run(agent, config: dict) -> None:
         await agent.ainvoke(None, config)
 
 
-# 2.1은 def + invoke였다(FastAPI가 스레드풀에서 돌린다). 그런데 기다리는 요청마다 스레드를 하나씩 붙잡아서
+# fastapi-server는 def + invoke였다(FastAPI가 스레드풀에서 돌린다). 그런데 기다리는 요청마다 스레드를 하나씩 붙잡아서
 # 프로세스당 동시 처리가 스레드 수(anyio 기본 40)로 묶인다 — 60명 동시: 40명 ~9초, 나머지 20명은 ~22초까지.
 # FastAPI 문서(async): await를 지원하는 라이브러리면 async def 안에서 await로 부른다 — LangChain은 ainvoke를 준다.
 # 기다리는 모든 단계가 await해야 한다 → 도구도 async(app/agent.py). async def 안에서 동기 invoke를 부르면 서버 전체가 멈춘다.
@@ -34,8 +34,8 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
     """첫 엔드포인트. 기동 시 조립해 둔 에이전트(app.state.agent)를 호출한다."""
     agent = request.app.state.agent
     run_id = uuid.uuid4()  # 이 요청의 LangSmith 트레이스 id — 토큰·비용·지연은 LangSmith가 이 런에서 계산한다
-    session_id = req.session_id or uuid.uuid4()  # 2.3: 처음 온 사람이면 새 대화를 연다
-    await finish_interrupted_run(agent, {"configurable": {"thread_id": str(session_id)}})  # 2.4
+    session_id = req.session_id or uuid.uuid4()  # conversation-memory: 처음 온 사람이면 새 대화를 연다
+    await finish_interrupted_run(agent, {"configurable": {"thread_id": str(session_id)}})  # streaming
 
     # 보내는 건 여전히 이번 메시지 하나 — checkpointer가 thread_id로 지난 메시지를 불러와 앞에 붙이고, 끝나면 새 메시지를 저장한다
     result = await agent.ainvoke(
@@ -46,7 +46,7 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
     return ChatResponse(answer=result["messages"][-1].text, session_id=session_id, run_id=run_id)
 
 
-# 2.4: 같은 에이전트를 만드는 대로 흘려보낸다 — FastAPI 문서(Server-Sent Events)의 POST 예제 그대로: response_class + yield.
+# streaming: 같은 에이전트를 만드는 대로 흘려보낸다 — FastAPI 문서(Server-Sent Events)의 POST 예제 그대로: response_class + yield.
 # 이벤트는 넷: session(맨 먼저 — 끊겨도 화면이 id를 안다) · tool(도구를 시작할 때) · token(답의 조각) · done(끝).
 @router.post("/chat/stream", response_class=EventSourceResponse)
 async def chat_stream(req: ChatRequest, request: Request) -> AsyncIterable[ServerSentEvent]:
@@ -81,7 +81,7 @@ async def chat_stream(req: ChatRequest, request: Request) -> AsyncIterable[Serve
 
 @router.get("/sessions/{session_id}/messages")
 async def get_messages(session_id: UUID, request: Request) -> list[Message]:
-    """저장된 대화 (2.3) — 새로고침한 화면이 말풍선을 다시 그릴 수 있게. 모르는 id면 빈 목록."""
+    """저장된 대화 (conversation-memory) — 새로고침한 화면이 말풍선을 다시 그릴 수 있게. 모르는 id면 빈 목록."""
     state = await request.app.state.agent.aget_state({"configurable": {"thread_id": str(session_id)}})
     # 상태에는 도구 호출(ai + tool_calls)과 도구 결과(tool)도 들어 있다 → 사람 말과 도구를 안 부른 ai(최종 답)만 남긴다
     return [

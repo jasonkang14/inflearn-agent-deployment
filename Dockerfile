@@ -1,4 +1,4 @@
-# 3.1 — 멀티스테이지 빌드: docker build -t inhouse-agent .
+# docker-image — 멀티스테이지 빌드: docker build -t inhouse-agent .
 
 # 1단계: 의존성 설치
 FROM python:3.13-slim AS builder
