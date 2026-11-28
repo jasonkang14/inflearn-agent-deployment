@@ -20,7 +20,7 @@ services:
       CHROMA_HOST: chroma
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}  # uvicorn이 읽는 워커 수 — WEB_CONCURRENCY=4 docker compose up -d
       HISTORY_TURNS: ${HISTORY_TURNS:-3}  # 4.1: 모델에 보내는 대화 턴 수 — HISTORY_TURNS=100 docker compose up -d 면 사실상 자르지 않는다
-      REFERENCE_BLOCK: ${REFERENCE_BLOCK:-false}  # 4.1: 고정 문서 목차를 붙여 캐시 문턱을 넘겨 본다 — gpt-5.4에서는 읽혀도 비용이 거의 그대로라 끈다
+      REFERENCE_BLOCK: ${REFERENCE_BLOCK:-true}  # 4.1: 고정 문서 목차를 붙여 캐시 문턱을 넘겨 본다 
     depends_on:
       postgres:
         condition: service_healthy
