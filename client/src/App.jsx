@@ -8,7 +8,7 @@ export default function App() {
   const [messages, setMessages] = useState([]);  // { role: "me" | "bot", text, meta? }
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  // 2.3: 이 대화의 id — 서버가 첫 응답에 만들어 주고, 다음 요청마다 그대로 돌려보낸다.
+  // conversation-memory: 이 대화의 id — 서버가 첫 응답에 만들어 주고, 다음 요청마다 그대로 돌려보낸다.
   // sessionStorage = 탭마다 따로, 새로고침해도 남는다. (localStorage는 모든 탭이 같이 써서 창 두 개가 한 사람이 된다)
   const [sessionId, setSessionId] = useState(() => sessionStorage.getItem("session_id"));
 
