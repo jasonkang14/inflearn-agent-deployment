@@ -1,2 +1,2 @@
 stage,cost_usd,input_tokens,cached_share,latency_p50_s,ttft_s,rps,accuracy,retrieval_recall,note
-3.3 baseline,0.015285,13403,0.691,9.901,8.996,0.38,0.725,0.9,
+tracing-baseline,0.015285,13403,0.691,9.901,8.996,0.38,0.725,0.9,

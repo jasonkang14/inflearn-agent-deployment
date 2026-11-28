@@ -1,4 +1,4 @@
-"""run_id 하나의 트레이스를 쪼개서 시간이 어디로 갔는지 본다 (3.3).
+"""run_id 하나의 트레이스를 쪼개서 시간이 어디로 갔는지 본다 (tracing-baseline).
 
 저장소 루트에서:
     uv run python scripts/trace_inspect.py <run_id>
@@ -18,7 +18,7 @@ LEAVES = ("tool", "llm", "retriever")
 
 
 async def read_trace(client: Client, project_id: str, run_id: str) -> list:
-    """트레이스는 응답보다 늦게 올라간다 — 루트가 끝났고, 3초 뒤 다시 읽어도 같으면 확정 (1.1 노트북과 같은 규칙)."""
+    """트레이스는 응답보다 늦게 올라간다 — 루트가 끝났고, 3초 뒤 다시 읽어도 같으면 확정 (notebook-demo 노트북과 같은 규칙)."""
     previous = None
     for _ in range(20):
         page = await client.runs.query(
