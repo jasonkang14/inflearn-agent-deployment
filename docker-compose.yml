@@ -21,7 +21,7 @@ services:
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}  # uvicorn이 읽는 워커 수 — WEB_CONCURRENCY=4 docker compose up -d
       REDIS_URL: redis://redis:6379
       SEMANTIC_CACHE: ${SEMANTIC_CACHE:-true}  # redis-cache: false면 캐시를 거치지 않는다
-      CACHE_DISTANCE: ${CACHE_DISTANCE:-0.10}  # redis-cache: 이 거리 안의 질문이면 같은 질문으로 본다
+      CACHE_DISTANCE: ${CACHE_DISTANCE:-0.30}  # redis-cache: 이 거리 안의 질문이면 같은 질문으로 본다
       CACHE_JUDGE: ${CACHE_JUDGE:-false}  # redis-cache: true면 캐시에서 찾은 답을 작은 모델이 한 번 더 본다 (CACHE_DISTANCE=0.30과 같이 쓴다)
       HISTORY_TURNS: ${HISTORY_TURNS:-3}  # prompt-caching: 모델에 보내는 대화 턴 수 — HISTORY_TURNS=100 docker compose up -d 면 사실상 자르지 않는다
       REFERENCE_BLOCK: ${REFERENCE_BLOCK:-true}  # prompt-caching: 고정 문서 목차를 붙여 캐시 문턱을 넘겨 본다 
