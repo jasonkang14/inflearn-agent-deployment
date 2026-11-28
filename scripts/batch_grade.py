@@ -7,7 +7,8 @@
 
 채점은 답이 나온 뒤에 하는 일이라 급하지 않다. Batch API는 24시간 안에 끝내 주는 대신 절반 값을 받는다.
 채점기의 지시문과 답의 모양은 scoreboard.py 것을 그대로 가져온다 — 같은 채점기여야 판정을 나란히 놓을 수 있다.
-collect가 더하는 줄은 '<보낸 줄 이름> batch'다. 채점만 배치 판정이고 나머지 칸은 같은 답에서 같은 계산으로 낸다. 다른 csv에 두려면 --csv 경로.
+collect가 더하는 줄은 '<보낸 줄 이름> batch'다. 정확도는 배치 판정, 비용은 배치 채점의 문항당 값이다.
+나머지 칸은 같은 답에서 같은 계산으로 낸다. 다른 csv에 두려면 --csv 경로.
 """
 
 import csv
@@ -116,12 +117,13 @@ def collect(board: Path) -> int:
     if batch.error_file_id:  # 일부 요청만 실패하면 배치는 completed로 끝나고, 실패한 줄은 여기 따로 담긴다
         print(f"실패한 요청이 있습니다: {client.files.content(batch.error_file_id).text[:300]}")
 
-    # 바뀐 건 채점뿐이다 — 비용 · 토큰 · 지연 · recall은 같은 답에서 scoreboard.py와 같은 계산으로 다시 낸다
+    # 토큰 · 지연 · recall은 같은 답에서 scoreboard.py와 같은 계산으로 다시 낸다. 비용 칸만 배치 API 값이다
     graded = [row | {"correct": grades[i]["correctness"], "reasoning": grades[i]["reasoning"]} if i in grades else row for i, row in enumerate(rows)]
     base = source_line(board, source)
     rps = float(base["rps"]) if base and base["rps"] else None  # 처리량은 근거 파일에 없다 → 보낸 줄의 값을 옮긴다
-    note = f"배치 채점 · 판정 같음 {same}/{len(grades)} · 채점 ${sync_cost * BATCH_DISCOUNT:.4f} (동기 ${sync_cost:.4f})"
+    note = f"배치 채점 · 판정 같음 {same}/{len(grades)} · 비용 = 배치 채점 {len(grades)}문항 ${sync_cost * BATCH_DISCOUNT:.4f} (동기 ${sync_cost:.4f})"
     line = scoreboard_line(f"{base['stage'] if base else source.stem} batch", graded, rps, note)
+    line["cost_usd"] = round(sync_cost * BATCH_DISCOUNT / len(grades), 6)  # 문항 하나를 배치로 채점한 값 — 답을 만든 값은 보낸 줄에 있다
     evidence = record(board, line, graded)
     print(f"\n{json.dumps(line, ensure_ascii=False)}\n→ {board} · 문항별 근거 {evidence}")
     return 0
