@@ -1,11 +1,11 @@
-"""요청의 앞부분을 캐시에서 읽었는지 잰다 (4.1).
+"""요청의 앞부분을 캐시에서 읽었는지 잰다 (prompt-caching).
 
 저장소 루트에서, 스택을 띄워 둔 채로:
     uv run python scripts/cache_check.py                    # 같은 질문을 새 대화로 3번
     uv run python scripts/cache_check.py --turns 9          # 한 대화에서 9턴
     uv run python scripts/cache_check.py --run-id <run_id>  # 보내지 않고, 이미 끝난 요청을 읽기만 한다
 
-응답에는 토큰 수가 없다. run_id로 LangSmith에서 그 요청의 LLM 호출을 읽는다 (3.3의 trace_inspect.py와 같은 방식).
+응답에는 토큰 수가 없다. run_id로 LangSmith에서 그 요청의 LLM 호출을 읽는다 (tracing-baseline의 trace_inspect.py와 같은 방식).
 """
 
 import argparse
@@ -32,7 +32,7 @@ QUESTIONS = [
 
 
 async def read_llm_calls(client: Client, project_id: str, run_id: str) -> list:
-    """이 요청이 부른 LLM 호출들을 시작 순서대로. 트레이스는 응답보다 늦게 올라간다 — 루트가 끝났고 3초 뒤에도 같으면 확정 (3.4와 같은 규칙)."""
+    """이 요청이 부른 LLM 호출들을 시작 순서대로. 트레이스는 응답보다 늦게 올라간다 — 루트가 끝났고 3초 뒤에도 같으면 확정 (tracing-baseline과 같은 규칙)."""
     previous, runs = None, []
     for _ in range(20):
         page = await client.runs.query(

@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 // 브라우저는 서버가 CORS로 이 오리진을 허락했을 때만 응답을 넘겨준다.
 const API_URL = "http://localhost:8000";
 
-// 2.4: 도구 이름 → 기다리는 동안 보여 줄 말
+// streaming: 도구 이름 → 기다리는 동안 보여 줄 말
 const TOOL_LABELS = { check_faq: "FAQ 확인 중…", get_document_name: "문서 고르는 중…", retriever_tool: "문서 찾는 중…" };
 
-// 2.4: POST로 받는 SSE를 이벤트 하나씩 꺼낸다. 브라우저의 EventSource는 GET만 보내서 fetch로 받고 직접 나눈다.
+// streaming: POST로 받는 SSE를 이벤트 하나씩 꺼낸다. 브라우저의 EventSource는 GET만 보내서 fetch로 받고 직접 나눈다.
 // 이벤트 사이는 빈 줄(\n\n), data는 JSON이다. ": ping"(서버가 15초마다 보내는 주석)처럼 data가 없는 덩어리는 건너뛴다.
 async function* readEvents(res) {
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -34,7 +34,7 @@ export default function App() {
   const [messages, setMessages] = useState([]);  // { role: "me" | "bot", text, status?, meta? }
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  // 2.3: 이 대화의 id — 서버가 첫 응답에 만들어 주고, 다음 요청마다 그대로 돌려보낸다.
+  // conversation-memory: 이 대화의 id — 서버가 첫 응답에 만들어 주고, 다음 요청마다 그대로 돌려보낸다.
   // sessionStorage = 탭마다 따로, 새로고침해도 남는다. (localStorage는 모든 탭이 같이 써서 창 두 개가 한 사람이 된다)
   const [sessionId, setSessionId] = useState(() => sessionStorage.getItem("session_id"));
 
@@ -63,7 +63,7 @@ export default function App() {
     if (!message) return;
     setInput("");
     setBusy(true);
-    // 2.4: 봇 말풍선을 먼저 만들어 두고, 이벤트가 올 때마다 그 말풍선(마지막)을 고친다
+    // streaming: 봇 말풍선을 먼저 만들어 두고, 이벤트가 올 때마다 그 말풍선(마지막)을 고친다
     setMessages((m) => [...m, { role: "me", text: message }, { role: "bot", text: "", status: "생각 중…" }]);
     const updateLast = (patch) => setMessages((m) => [...m.slice(0, -1), { ...m.at(-1), ...patch(m.at(-1)) }]);
     const startedAt = performance.now();  // 사용자가 기다린 시간 — 보내기 직전부터

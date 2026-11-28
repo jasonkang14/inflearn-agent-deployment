@@ -1,4 +1,4 @@
-"""사내 문서 Q&A 에이전트 — 서비스 버전 (2.1~2.3).
+"""사내 문서 Q&A 에이전트 — 서비스 버전 (fastapi-server ~ conversation-memory).
 
 원본 `agents/inhouse_agent.py`(노트북 셀 스타일)와 로직은 동일하다. 차이는 구조:
 
@@ -7,12 +7,12 @@
 - **설정 분리** — 모델명·경로가 코드 상수가 아니라 `Settings`에서 온다.
 - **팩토리** — `create_inhouse_agent()`가 필요한 시점(서버 기동)에 조립한다.
   도구는 전역이 아니라 클로저로 `llm`/`retriever`를 받는다 — 검색 호출(`filter={"source": ...}`)은 원본과 같다.
-- **끝까지 await (2.2)** — 엔드포인트가 `await agent.ainvoke`로 부르므로 도구도 `async def` + `await ...ainvoke`.
+- **끝까지 await (react-client)** — 엔드포인트가 `await agent.ainvoke`로 부르므로 도구도 `async def` + `await ...ainvoke`.
   도구가 동기(`def`)면 LangChain이 기본 스레드풀(이 맥에선 14개)에서 돌려서, 안의 LLM 호출이 스레드를 몇 초씩 붙잡는다.
   (Chroma는 비동기 검색이 없어 `retriever.ainvoke`도 검색 자체는 잠깐 스레드에서 돈다)
-- **대화 기억 (2.3)** — `checkpointer`를 받아 `create_agent`에 넘긴다(LangChain 문서의 short-term memory).
+- **대화 기억 (conversation-memory)** — `checkpointer`를 받아 `create_agent`에 넘긴다(LangChain 문서의 short-term memory).
   같은 `thread_id`로 부르면 지난 메시지를 이어 붙여 다시 읽는다. 어디에 저장할지는 부르는 쪽(lifespan)이 정한다.
-- **프롬프트 캐싱 (4.1)** — 긴 대화는 최근 몇 턴만 보낸다(`keep_recent_turns`). 저장된 대화는 건드리지 않는다.
+- **프롬프트 캐싱 (prompt-caching)** — 긴 대화는 최근 몇 턴만 보낸다(`keep_recent_turns`). 저장된 대화는 건드리지 않는다.
   캐시 문턱을 넘기려고 붙이는 고정 내용(`REFERENCE`)은 재 보고 기본은 껐다 — gpt-5.4에서는 읽혀도 붙인 만큼 겨우 돌려받는다.
 """
 
@@ -38,7 +38,7 @@ Use the tools provided to you to answer the user's question
 Please provide a final answer to the user's question based on the information you have retrieved from your tool without adding any extra information.
 Make sure not to mention anything that is not in the retrieved documents or the FAQ context in your final answer."""
 
-# 4.1: OpenAI는 요청의 앞부분(프리픽스)이 이전 요청과 글자 하나까지 같을 때만 그 부분을 캐시에서 읽는다(입력 단가의 10%).
+# prompt-caching: OpenAI는 요청의 앞부분(프리픽스)이 이전 요청과 글자 하나까지 같을 때만 그 부분을 캐시에서 읽는다(입력 단가의 10%).
 # 위 프롬프트와 도구 정의는 질문까지 합쳐도 289토큰이라 한 번도 걸리지 않았다 → 모든 질문에 똑같이 쓰는 문서 목차·사내 용어를 뒤에 붙여 문턱을 넘긴다.
 # 여기에는 바뀌지 않는 것만 둔다. 날짜·사용자 이름·세션 id가 한 글자라도 섞이면 요청마다 앞부분이 달라져 캐시가 깨진다.
 REFERENCE = """## 사내 문서 목차 (문서 이름: 다루는 내용) — 질문에 맞는 문서를 고를 때 본다
@@ -68,13 +68,13 @@ REFERENCE = """## 사내 문서 목차 (문서 이름: 다루는 내용) — 질
 
 
 def keep_recent_turns(turns: int):
-    """4.1: 모델에 보내는 대화를 최근 N턴으로 줄인다 — 저장된 대화(checkpointer)는 그대로다.
+    """prompt-caching: 모델에 보내는 대화를 최근 N턴으로 줄인다 — 저장된 대화(checkpointer)는 그대로다.
 
     대화가 길어지면 턴마다 지난 메시지를 전부 다시 보낸다. 줄이려고 메시지 개수로 자르면(`messages[-3:]`)
     도구 호출과 그 결과가 갈라져 OpenAI가 400을 낸다. 그래서 턴 단위로 자른다 — 턴 = 사람 메시지부터 다음 사람 메시지 직전까지.
 
     LangChain 문서(short-term memory)의 예제는 `@before_model`에서 `RemoveMessage`로 저장된 대화까지 지운다.
-    이 서비스는 화면이 저장된 대화로 말풍선을 다시 그리므로(2.3), 저장은 두고 보내는 것만 줄이는 `@wrap_model_call`을 쓴다.
+    이 서비스는 화면이 저장된 대화로 말풍선을 다시 그리므로(conversation-memory), 저장은 두고 보내는 것만 줄이는 `@wrap_model_call`을 쓴다.
     """
 
     @wrap_model_call  # 모델을 부르기 직전의 요청을 바꿀 수 있는 훅. 서비스는 ainvoke/astream만 쓰므로 async 하나면 된다
@@ -89,7 +89,7 @@ def keep_recent_turns(turns: int):
 
 
 def create_inhouse_agent(settings: Settings, checkpointer: BaseCheckpointSaver):
-    """에이전트를 조립해 반환한다. 도구·프롬프트는 원본과 같다. checkpointer = 대화 기록 저장소 (2.3)."""
+    """에이전트를 조립해 반환한다. 도구·프롬프트는 원본과 같다. checkpointer = 대화 기록 저장소 (conversation-memory)."""
     llm = ChatOpenAI(model=settings.llm_model, use_responses_api=True, temperature=1)
     retriever = build_vector_store(settings).as_retriever()
 
@@ -161,8 +161,8 @@ Examples:
     return create_agent(
         model=llm,
         tools=[retriever_tool, check_faq, get_document_name],
-        # 4.1: 도구 정의 + 이 프롬프트 = 모든 요청이 공유하는 앞부분. 참고 자료는 REFERENCE_BLOCK=true일 때만 붙인다
+        # prompt-caching: 도구 정의 + 이 프롬프트 = 모든 요청이 공유하는 앞부분. 참고 자료는 REFERENCE_BLOCK=true일 때만 붙인다
         system_prompt=SYSTEM_PROMPT + ("\n\n" + REFERENCE if settings.reference_block else ""),
-        middleware=[keep_recent_turns(settings.history_turns)],  # 4.1
-        checkpointer=checkpointer,  # 2.3: thread_id별로 대화(messages)를 저장하고, 다음 호출에 불러온다
+        middleware=[keep_recent_turns(settings.history_turns)],  # prompt-caching
+        checkpointer=checkpointer,  # conversation-memory: thread_id별로 대화(messages)를 저장하고, 다음 호출에 불러온다
     )

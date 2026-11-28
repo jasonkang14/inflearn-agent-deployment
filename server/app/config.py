@@ -1,4 +1,4 @@
-"""서비스 설정 — 코드 상수를 환경 변수로 빼낸다 (2.1).
+"""서비스 설정 — 코드 상수를 환경 변수로 빼낸다 (fastapi-server).
 
 노트북에서는 모델명·경로가 코드에 박혀 있어도 됐지만, 서비스는 배포 환경
 (로컬 / 컨테이너 / 스테이징)마다 값이 달라진다. 12-factor 원칙대로 설정을
@@ -23,26 +23,26 @@ class Settings(BaseSettings):
     # 환경 변수 이름은 대소문자를 가리지 않는다: LLM_MODEL=gpt-5.4 → llm_model
 
     # --- 모델 ---
-    llm_model: str = "gpt-5.4"  # 3.3 기준선부터 서비스는 gpt-5.4로 답한다 (1.1 노트북은 gpt-5.4-mini)
+    llm_model: str = "gpt-5.4"  # tracing-baseline 기준선부터 서비스는 gpt-5.4로 답한다 (notebook-demo 노트북은 gpt-5.4-mini)
     embedding_model: str = "text-embedding-3-large"
 
     # --- 벡터 스토어 ---
     chroma_collection: str = "inhouse-collection"
     # 벡터DB는 서비스 폴더 안에 두고 git에는 올리지 않는다(.gitignore) — 실제 서비스도 벡터DB를 저장소에 커밋하지 않는다.
     chroma_persist_dir: str = str(SERVICE_DIR / "inhouse_collection")
-    # 3.2: 지정하면 파일을 직접 열지 않고 Chroma 서버에 HTTP로 붙는다 (compose의 CHROMA_HOST=chroma)
+    # docker-compose: 지정하면 파일을 직접 열지 않고 Chroma 서버에 HTTP로 붙는다 (compose의 CHROMA_HOST=chroma)
     chroma_host: str | None = None
 
-    # --- CORS (2.2) ---
+    # --- CORS (react-client) ---
     # 이 API를 브라우저에서 부를 수 있는 오리진. 클라이언트(client/, Vite)가 :5173에서 뜬다.
     # 배포하면 프론트 도메인으로 바꾼다: CORS_ORIGINS='["https://qa.example.com"]'
     cors_origins: list[str] = ["http://localhost:5173"]
 
-    # --- 대화 기록 (2.3) ---
+    # --- 대화 기록 (conversation-memory) ---
     # 체크포인터가 대화를 저장하는 Postgres. 로컬은 README의 `docker run` 한 줄로 띄운 컨테이너(:5432, DB chat_history)
     database_url: str = "postgresql://postgres:postgres@localhost:5432/chat_history"
 
-    # --- 프롬프트 캐싱 (4.1) ---
+    # --- 프롬프트 캐싱 (prompt-caching) ---
     # 모델에 보내는 대화를 최근 몇 턴으로 줄일지. 저장된 대화는 그대로 두고 보내는 것만 줄인다
     history_turns: int = 3
     # 지시문 뒤에 고정 문서 목차(app/agent.py의 REFERENCE)를 붙일지. 

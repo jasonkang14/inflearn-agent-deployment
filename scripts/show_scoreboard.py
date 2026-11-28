@@ -1,8 +1,8 @@
-"""스코어보드 csv를 열을 맞춘 표로 본다 (4.1).
+"""스코어보드 csv를 열을 맞춘 표로 본다 (prompt-caching).
 
 저장소 루트에서:
     uv run python scripts/show_scoreboard.py                               # datasets/scoreboard.csv
-    uv run python scripts/show_scoreboard.py --base "3.3 baseline"         # 비용 · 입력 토큰 · p50을 그 줄과 비교한다
+    uv run python scripts/show_scoreboard.py --base tracing-baseline         # 비용 · 입력 토큰 · p50을 그 줄과 비교한다
     uv run python scripts/show_scoreboard.py data/models.csv               # 시험 삼아 적은 파일도 같은 모양으로
 
 - 파일은 읽기만 한다. `cat`은 숫자 자릿수와 이름 길이가 달라서 열이 어긋난다.
@@ -19,7 +19,7 @@ from pathlib import Path
 # (csv 열, 제목, 소수 자릿수) — 자릿수를 맞춰야 위아래로 비교가 된다
 NUMBERS = [
     ("cost_usd", "비용($)", 6),
-    ("input_tokens", "입력 토큰", 0),  # 3.3: 문항 하나가 보낸 입력 토큰 — 이 열이 없는 옛 csv는 빈칸
+    ("input_tokens", "입력 토큰", 0),  # tracing-baseline: 문항 하나가 보낸 입력 토큰 — 이 열이 없는 옛 csv는 빈칸
     ("cached_share", "캐시", 3),  # 그중 캐시에서 읽은 비율
     ("latency_p50_s", "p50(초)", 3),
     ("ttft_s", "첫 글자(초)", 3),
@@ -122,5 +122,5 @@ def main(args: argparse.Namespace) -> int:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("csv", nargs="?", type=Path, default=Path("datasets/scoreboard.csv"))
-    parser.add_argument("--base", help='비교할 줄의 이름. 예: "3.3 baseline" (안 주면 맨 윗줄)')
+    parser.add_argument("--base", help='비교할 줄의 이름. 예: tracing-baseline (안 주면 맨 윗줄)')
     raise SystemExit(main(parser.parse_args()))

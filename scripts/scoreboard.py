@@ -1,13 +1,13 @@
-"""골든 데이터셋을 배포된 서비스에 통과시켜 스코어보드에 한 줄을 남긴다 (3.3).
+"""골든 데이터셋을 배포된 서비스에 통과시켜 스코어보드에 한 줄을 남긴다 (tracing-baseline).
 
 저장소 루트에서, 스택을 띄워 둔 채로:
-    uv run python scripts/scoreboard.py "3.3 baseline" --note "compose, 워커 1"
+    uv run python scripts/scoreboard.py tracing-baseline --note "compose, 워커 1"
 
-옵션: --limit N (앞 N문항) · --no-rps (부하 측정 생략) · --csv 경로 (시험 삼아 돌릴 때) · --runs N (N번 돌려 평균, 4.1)
+옵션: --limit N (앞 N문항) · --no-rps (부하 측정 생략) · --csv 경로 (시험 삼아 돌릴 때) · --runs N (N번 돌려 평균, prompt-caching)
 
 - 사용자와 같은 자리, API 경계에서 부른다. 에이전트를 직접 import하지 않는다.
-- 사용자처럼 묻는다. session 칸이 같은 문항은 한 대화로 이어서 묻는다 — 화면도 탭 하나가 대화 하나다(2.3).
-- 정확도·recall·비용·지연은 1.1 노트북과 정의가 같다 → 그 숫자와 나란히 놓을 수 있다.
+- 사용자처럼 묻는다. session 칸이 같은 문항은 한 대화로 이어서 묻는다 — 화면도 탭 하나가 대화 하나다(conversation-memory).
+- 정확도·recall·비용·지연은 notebook-demo 노트북과 정의가 같다 → 그 숫자와 나란히 놓을 수 있다.
 - 입력 토큰과 그중 캐시에서 읽은 비율도 적는다. 대화가 길어지면 토큰은 늘지만, 캐시에서 읽은 만큼은 싸다.
 """
 
@@ -82,7 +82,7 @@ async def ask(client: httpx.AsyncClient, question: str, session_id: str | None =
 
 
 async def read_roots(client: Client, project_id: str, run_ids: list[str]) -> dict:
-    """비용·지연은 LangSmith에서 읽는다. 하위 런까지 합치는 데 몇 초 걸린다 — 전부 success이고 3초 뒤에도 같으면 확정 (1.1과 같은 규칙).
+    """비용·지연은 LangSmith에서 읽는다. 하위 런까지 합치는 데 몇 초 걸린다 — 전부 success이고 3초 뒤에도 같으면 확정 (notebook-demo와 같은 규칙).
 
     1분이 지나도 확정이 안 되면 있는 값으로 간다 — 측정을 멈추지 않는다.
     """
@@ -104,7 +104,7 @@ async def read_roots(client: Client, project_id: str, run_ids: list[str]) -> dic
 
 
 async def chosen_sources(client: Client, project_id: str, run_id: str) -> set[str]:
-    """에이전트가 고른 문서 — FAQ로 답했으면 FAQ, 아니면 get_document_name의 결과 (1.1과 같은 정의, 읽는 곳만 트레이스)."""
+    """에이전트가 고른 문서 — FAQ로 답했으면 FAQ, 아니면 get_document_name의 결과 (notebook-demo와 같은 정의, 읽는 곳만 트레이스)."""
     page = await client.runs.query(project_ids=[project_id], trace_id=run_id, run_type="tool", selects=["NAME", "OUTPUTS"])
     sources = set()
     for run in page.items:
@@ -151,7 +151,7 @@ async def measure(golden: list[dict], runs: int, no_rps: bool) -> tuple[list[dic
 
     rows = []
     async with httpx.AsyncClient(timeout=300) as client:  # 도구 단계 내내 조용한 스트림이 있다 — httpx 기본 5초면 끊긴다
-        # 4.1: 답도 채점도 매번 조금씩 다르다 → 같은 문항을 runs번 돌려야 한 문항 차이가 흔들림인지 보인다
+        # prompt-caching: 답도 채점도 매번 조금씩 다르다 → 같은 문항을 runs번 돌려야 한 문항 차이가 흔들림인지 보인다
         for run in range(1, runs + 1):
             if runs > 1:
                 print(f"── {run}/{runs}회")
@@ -234,10 +234,10 @@ def main(args: argparse.Namespace) -> int:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", help='예: "3.3 baseline"')
+    parser.add_argument("stage", help='예: tracing-baseline')
     parser.add_argument("--note", default="")
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--no-rps", action="store_true")
     parser.add_argument("--csv", type=Path, default=Path("datasets/scoreboard.csv"))
-    parser.add_argument("--runs", type=int, default=1, help="같은 문항을 N번 돌려 평균을 낸다 (4.1)")
+    parser.add_argument("--runs", type=int, default=1, help="같은 문항을 N번 돌려 평균을 낸다 (prompt-caching)")
     raise SystemExit(main(parser.parse_args()))

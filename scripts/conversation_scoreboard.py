@@ -1,7 +1,7 @@
-"""꼬리 질문이 이어지는 대화 하나를 배포된 서비스에 통과시켜 대화 스코어보드에 한 줄을 남긴다 (4.1).
+"""꼬리 질문이 이어지는 대화 하나를 배포된 서비스에 통과시켜 대화 스코어보드에 한 줄을 남긴다 (prompt-caching).
 
 저장소 루트에서, 스택을 띄워 둔 채로:
-    uv run python scripts/conversation_scoreboard.py "4.1 prompt caching"
+    uv run python scripts/conversation_scoreboard.py prompt-caching
 
 옵션: --limit N (앞 N턴) · --note · --csv 경로 (시험 삼아 돌릴 때)
 
@@ -125,7 +125,7 @@ def main(args: argparse.Namespace) -> int:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", help='예: "4.1 prompt caching"')
+    parser.add_argument("stage", help='예: prompt-caching')
     parser.add_argument("--note", default="")
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--csv", type=Path, default=Path("datasets/conversation_scoreboard.csv"))
