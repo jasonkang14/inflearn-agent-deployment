@@ -1,4 +1,4 @@
-"""1.1의 에이전트 — `agents/inhouse_agent.py`를 서버로 옮긴 그대로 (2.1 고장 장면).
+"""notebook-demo의 에이전트 — `agents/inhouse_agent.py`를 서버로 옮긴 그대로 (fastapi-server 고장 장면).
 
 노트북 셀처럼 모듈 스코프에서 llm · 벡터DB · agent를 만든다 → import하는 순간 전부 실행된다.
 옮기면서 `.env` 읽기(`load_dotenv()`)만 뺐다 — 서버에서는 진입점 `app/main.py` 한 곳이 읽는다.
