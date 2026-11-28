@@ -27,6 +27,7 @@ from langchain_core.tools import tool
 from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.base import BaseCheckpointSaver
 
+from app.cache import SemanticCache, cache_lookup
 from app.config import Settings
 from app.retrieval import build_vector_store
 
@@ -88,8 +89,8 @@ def keep_recent_turns(turns: int):
     return trim_history
 
 
-def create_inhouse_agent(settings: Settings, checkpointer: BaseCheckpointSaver):
-    """에이전트를 조립해 반환한다. 도구·프롬프트는 원본과 같다. checkpointer = 대화 기록 저장소 (conversation-memory)."""
+def create_inhouse_agent(settings: Settings, checkpointer: BaseCheckpointSaver, cache: SemanticCache | None = None):
+    """에이전트를 조립해 반환한다. 도구·프롬프트는 원본과 같다. checkpointer = 대화 기록 저장소 (conversation-memory) · cache = 시맨틱 캐시 (redis-cache)."""
     llm = ChatOpenAI(model=settings.llm_model, use_responses_api=True, temperature=1)
     retriever = build_vector_store(settings).as_retriever()
 
@@ -158,11 +159,15 @@ Examples:
         context = await retriever.ainvoke(question, filter={"source": document_name})
         return context
 
+    middleware = [keep_recent_turns(settings.history_turns)]  # prompt-caching
+    if cache is not None:  # redis-cache: 대화의 첫 질문에 확인된 답이 캐시에 있으면 모델을 부르지 않고 그 답을 돌려준다
+        middleware.append(cache_lookup(cache, settings))
+
     return create_agent(
         model=llm,
         tools=[retriever_tool, check_faq, get_document_name],
         # prompt-caching: 도구 정의 + 이 프롬프트 = 모든 요청이 공유하는 앞부분. 참고 자료는 REFERENCE_BLOCK=true일 때만 붙인다
         system_prompt=SYSTEM_PROMPT + ("\n\n" + REFERENCE if settings.reference_block else ""),
-        middleware=[keep_recent_turns(settings.history_turns)],  # prompt-caching
+        middleware=middleware,
         checkpointer=checkpointer,  # conversation-memory: thread_id별로 대화(messages)를 저장하고, 다음 호출에 불러온다
     )

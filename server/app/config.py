@@ -47,3 +47,16 @@ class Settings(BaseSettings):
     history_turns: int = 3
     # 지시문 뒤에 고정 문서 목차(app/agent.py의 REFERENCE)를 붙일지. 
     reference_block: bool = True
+
+    # --- 시맨틱 캐시 (redis-cache) ---
+    semantic_cache: bool = False  # compose에서는 켠다. Redis 없이 uvicorn만 띄워도 서버가 뜨게 기본은 꺼 둔다
+    redis_url: str = "redis://localhost:6379"
+    # 질문 두 개의 임베딩 거리(코사인, 0~2)가 이 값 이하면 같은 질문으로 본다. 작을수록 엄격하다
+    cache_distance: float = 0.10
+    # 초(하루). 마지막으로 쓰인 뒤 이만큼 지나면 Redis가 지운다. redisvl은 캐시에 맞을 때마다 이 시간을 다시 채워서
+    # 자주 묻는 질문의 답은 계속 남는다. 확인된 답만 들어 있으니 길게 둔다. 문서를 바꿨으면 기다리지 말고 캐시를 비운다
+    cache_ttl: int = 86400
+    # redis-cache: 켜면 캐시에서 찾은 답을 내주기 전에 작은 모델이 이 질문의 답으로 맞는지 한 번 더 본다 (app/cache_judge.py)
+    # 판정이 걸러 주니까 cache_distance를 0.30쯤으로 넓혀서 같이 쓴다. 기본은 꺼 둔다
+    cache_judge: bool = False
+    cache_judge_model: str = "gpt-5.4-mini"  # 재서 골랐다 (scripts/cache_sweep.py --judge)

@@ -12,9 +12,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 from app.agent import create_inhouse_agent
+from app.cache import build_cache
 from app.config import ROOT, Settings
 from app.observability import RequestLogMiddleware, setup_logging
-from app.routers import chat
+from app.routers import chat, feedback
 
 load_dotenv(ROOT / ".env")  # .env → os.environ은 여기 한 곳(Docker에선 compose env_file) — Settings·OpenAI·LangSmith가 모두 os.environ을 읽는다
 
@@ -30,7 +31,9 @@ async def lifespan(app: FastAPI):
     # (InMemorySaver는 이 프로세스의 dict였다 — 재시작하면 사라졌다.) 연결은 앱 수명과 함께 열고 닫는다.
     async with AsyncPostgresSaver.from_conn_string(settings.database_url) as checkpointer:
         await checkpointer.setup()  # 테이블이 없으면 만든다(있으면 그대로) — 문서: 처음 쓸 때 반드시 부른다
-        app.state.agent = create_inhouse_agent(settings, checkpointer=checkpointer)
+        # redis-cache: 캐시도 여기서 한 번 연다. 찾는 쪽(에이전트)과 넣고 지우는 쪽(routers/feedback.py)이 같은 캐시를 쓴다
+        app.state.cache = build_cache(settings) if settings.semantic_cache else None
+        app.state.agent = create_inhouse_agent(settings, checkpointer=checkpointer, cache=app.state.cache)
         yield
 
 
@@ -47,6 +50,7 @@ app.add_middleware(RequestLogMiddleware)  # tracing-baseline: 나중에 더한 �
 # 에러 응답은 FastAPI 기본값 그대로 둔다: 검증 실패 422 {"detail": [...]} · 없는 경로 404 {"detail": "Not Found"} ·
 # 처리 못 한 예외 500 "Internal Server Error"(내부 정보는 응답에 싣지 않고, 트레이스백은 서버 로그에 남는다)
 app.include_router(chat.router)
+app.include_router(feedback.router)  # redis-cache
 
 
 @app.get("/healthz")

@@ -12,6 +12,8 @@ main { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: 
 .bot { align-self: flex-start; background: var(--card); border: 1px solid #e3e5e8; border-bottom-left-radius: 4px; }
 .bot.wait { color: var(--muted); font-style: italic; }
 .meta { color: var(--muted); font-size: 12px; margin-top: 6px; }
+.rate { display: flex; gap: 6px; margin-top: 6px; }
+.rate button { padding: 2px 8px; border: 1px solid #d5d8dc; background: var(--card); font-size: 13px; }
 form { display: flex; gap: 8px; padding: 14px 20px; background: var(--card); border-top: 1px solid #e3e5e8; }
 input { flex: 1; padding: 11px 14px; border: 1px solid #d5d8dc; border-radius: 10px; font-size: 14px; outline: none; }
 input:focus { border-color: var(--accent); }

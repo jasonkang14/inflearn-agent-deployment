@@ -49,7 +49,7 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
         },
     )
 
-    return ChatResponse(answer=result["messages"][-1].text, session_id=session_id, run_id=run_id)
+    return ChatResponse(answer=result["messages"][-1].text, session_id=session_id, run_id=run_id, cached=result.get("cached", False))
 
 
 # streaming: 같은 에이전트를 만드는 대로 흘려보낸다 — FastAPI 문서(Server-Sent Events)의 POST 예제 그대로: response_class + yield.
@@ -63,6 +63,7 @@ async def chat_stream(req: ChatRequest, request: Request) -> AsyncIterable[Serve
     yield ServerSentEvent(data={"session_id": str(session_id)}, event="session")
     await finish_interrupted_run(agent, {"configurable": {"thread_id": str(session_id)}})
 
+    cached = False
     # stream_mode 둘을 한 번에(LangChain 문서의 version="v2" — 조각마다 {"type", "data"}):
     # "messages" = LLM이 내는 토큰 · "updates" = 그래프 한 단계가 끝날 때의 결과
     async for part in agent.astream(
@@ -87,8 +88,12 @@ async def chat_stream(req: ChatRequest, request: Request) -> AsyncIterable[Serve
                 if node == "model" and update:
                     for call in update["messages"][-1].tool_calls:
                         yield ServerSentEvent(data=call["name"], event="tool")
+                # redis-cache: 캐시에서 나온 답은 LLM이 만든 게 아니라 토큰으로 오지 않는다 → 캐시 단계의 결과를 통째로 보낸다
+                elif node == "lookup.before_agent" and update.get("cached"):
+                    cached = True
+                    yield ServerSentEvent(data=update["messages"][-1].text, event="token")
 
-    yield ServerSentEvent(data={"run_id": str(run_id)}, event="done")
+    yield ServerSentEvent(data={"run_id": str(run_id), "cached": cached}, event="done")
 
 
 @router.get("/sessions/{session_id}/messages")

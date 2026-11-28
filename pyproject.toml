@@ -20,7 +20,7 @@ dependencies = [
     "langgraph-checkpoint-postgres>=2.0",  # conversation-memory 대화 기록
     "psycopg[binary,pool]>=3.2",
     "python-json-logger>=3",  # tracing-baseline 구조화 로그
-    "redis>=5.2",  # redis-cache 시맨틱 캐시 (워커 간 공유)
+    "redisvl>=0.26",  # redis-cache 시맨틱 캐시 — Redis의 벡터 검색 위에 만든 캐시. redis 클라이언트도 같이 들어온다
     "numpy",
     "langchain-community>=0.4.1",  # hybrid-search BM25Retriever
     "langchain-classic",  # hybrid-search EnsembleRetriever

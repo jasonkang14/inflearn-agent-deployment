@@ -9,6 +9,7 @@
 - 사용자처럼 묻는다. session 칸이 같은 문항은 한 대화로 이어서 묻는다 — 화면도 탭 하나가 대화 하나다(conversation-memory).
 - 정확도·recall·비용·지연은 notebook-demo 노트북과 정의가 같다 → 그 숫자와 나란히 놓을 수 있다.
 - 입력 토큰과 그중 캐시에서 읽은 비율도 적는다. 대화가 길어지면 토큰은 늘지만, 캐시에서 읽은 만큼은 싸다.
+- redis-cache부터: 맞은 답에는 사용자처럼 👍를 보낸다(시맨틱 캐시에 들어가는 문). 회마다 빈 캐시에서 시작한다.
 """
 
 import argparse
@@ -22,6 +23,7 @@ import time
 from pathlib import Path
 
 import httpx
+import redis  # redis-cache: redisvl과 같이 들어온 Redis 클라이언트 — 캐시를 비울 때만 쓴다
 from dotenv import load_dotenv
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_openai import ChatOpenAI
@@ -34,6 +36,8 @@ load_dotenv()
 os.environ["LANGSMITH_TRACING"] = "false"
 
 URL = "http://localhost:8000/chat/stream"
+FEEDBACK_URL = "http://localhost:8000/feedback"  # redis-cache
+CACHE_PREFIX = "answers:"  # redis-cache: app/cache.py의 SemanticCache(name="answers")가 쓰는 키 앞머리
 GOLDEN = Path("datasets/service_golden.csv")  # 34문항을 대화 6개로 나눠 묻고, 끝에 6문항을 다른 사람이 다시 묻는다
 FIELDS = ["stage", "cost_usd", "input_tokens", "cached_share", "latency_p50_s", "ttft_s", "rps", "accuracy", "retrieval_recall", "note"]
 
@@ -57,6 +61,7 @@ async def ask(client: httpx.AsyncClient, question: str, session_id: str | None =
     """
     start = time.perf_counter()
     ttft, run_id, error, event = None, None, None, None
+    cached = False
     tokens = []
     try:
         async with client.stream("POST", URL, json={"message": question, "session_id": session_id}) as res:
@@ -73,12 +78,12 @@ async def ask(client: httpx.AsyncClient, question: str, session_id: str | None =
                     elif event == "session":
                         session_id = data["session_id"]  # 서버가 연 대화 — 같은 대화의 다음 문항에 그대로 보낸다
                     elif event == "done":
-                        run_id = data["run_id"]
+                        run_id, cached = data["run_id"], data.get("cached", False)  # redis-cache: 시맨틱 캐시가 답했나
     except httpx.HTTPError as exc:
         error = type(exc).__name__
     if run_id is None and error is None:
         error = "done 없이 끝남"  # 서버가 도중에 죽었다
-    return {"answer": "".join(tokens), "run_id": run_id, "ttft_s": ttft, "api_total_s": time.perf_counter() - start, "session_id": session_id, "error": error}
+    return {"answer": "".join(tokens), "run_id": run_id, "ttft_s": ttft, "api_total_s": time.perf_counter() - start, "session_id": session_id, "cached": cached, "error": error}
 
 
 async def read_roots(client: Client, project_id: str, run_ids: list[str]) -> dict:
@@ -139,6 +144,18 @@ async def measure_rps(client: httpx.AsyncClient, questions: list[str], total: in
     return round(succeeded / (time.perf_counter() - start), 3) if succeeded else None
 
 
+def empty_cache() -> int:
+    """redis-cache: 회마다 빈 캐시에서 시작한다 — 앞 회의 👍가 남아 있으면 다음 회는 서비스가 아니라 캐시를 잰다. 색인은 남긴다."""
+    client = redis.Redis.from_url(os.environ.get("REDIS_URL", "redis://localhost:6379"))  # compose가 이 컴퓨터에 열어 둔 6379
+    try:
+        keys = list(client.scan_iter(match=f"{CACHE_PREFIX}*"))
+        if keys:
+            client.delete(*keys)
+    except redis.exceptions.ConnectionError:  # Redis 없이 띄운 서버 — 비울 캐시가 없다
+        return 0
+    return len(keys)
+
+
 def mean_or_blank(values: list, digits: int, how=statistics.mean):
     values = [v for v in values if v is not None]
     return round(how(values), digits) if values else ""
@@ -156,16 +173,23 @@ async def measure(golden: list[dict], runs: int, no_rps: bool) -> tuple[list[dic
             if runs > 1:
                 print(f"── {run}/{runs}회")
             sessions = {}  # session 칸 → 서버가 준 session_id. 회마다 새 대화로 시작한다
+            emptied = empty_cache()  # redis-cache
+            if emptied:
+                print(f"   캐시 비움: {emptied}개")
             for i, ex in enumerate(golden, 1):
+                first = ex["session"] not in sessions  # 대화의 첫 질문인가 — 캐시는 첫 질문만 받고 첫 질문만 찾는다
                 answer = await ask(client, ex["question"], sessions.get(ex["session"]))  # 처음 보는 session 칸이면 None → 서버가 새 대화를 연다
                 sessions[ex["session"]] = answer["session_id"]
                 row = {"question": ex["question"], "session": ex["session"], **answer, "correct": 0, "reasoning": "", "hit": 0, "run": run}
                 if row["error"] is None and row["answer"]:
                     grade = await grade_chain.ainvoke({"question": ex["question"], "answer": row["answer"], "ground_truth": ex["answer"]})
                     row |= {"correct": grade.correctness, "reasoning": grade.reasoning}
+                if row["correct"] and first and not row["cached"]:  # redis-cache: 사용자는 맞는 답에 👍를 누른다고 본다
+                    res = await client.post(FEEDBACK_URL, json={"session_id": row["session_id"], "helpful": True})
+                    row["feedback"] = res.json().get("cache") if res.status_code == 200 else f"HTTP {res.status_code}"
                 rows.append(row)
                 mark = "⚠️" if row["error"] else ("✅" if row["correct"] else "❌")  # ⚠️ 요청 실패 — 오답과 구분한다
-                print(f"{i:2d}/{len(golden)} {mark}  {ex['question']}")
+                print(f"{i:2d}/{len(golden)} {mark}{' 캐시' if row['cached'] else ''}  {ex['question']}")
 
         ok_ids = [r["run_id"] for r in rows if r["error"] is None]
         if not ok_ids:
@@ -176,6 +200,8 @@ async def measure(golden: list[dict], runs: int, no_rps: bool) -> tuple[list[dic
             if row["error"] is None:
                 run = roots.get(row["run_id"])
                 row["cost_usd"] = float(run.total_cost) if run and run.total_cost is not None else None
+                if run and row["cached"]:  # redis-cache: 캐시가 답하면 LLM 호출이 없어서 비용이 비어 있다 → 0으로 센다
+                    row["cost_usd"] = row["cost_usd"] or 0.0
                 row["latency_s"] = run.latency_seconds if run else None
                 row["input_tokens"], row["cached_tokens"] = await read_tokens(langsmith, project_id, row["run_id"])
                 row["sources"] = sorted(await chosen_sources(langsmith, project_id, row["run_id"]))
@@ -207,6 +233,8 @@ def scoreboard_line(stage: str, rows: list[dict], rps: float | None, note: str =
     ok = [r for r in rows if r["error"] is None]
     if len(ok) < len(rows):  # 실패한 문항: 정확도·recall에는 0으로 남기고, 비용·지연에서는 뺀다 (실패에 $0을 넣으면 평균이 거짓으로 싸진다)
         note = f"{note} | errors={len(rows) - len(ok)}/{len(rows)}".strip(" |")
+    if any(r.get("cached") for r in rows):  # redis-cache: 캐시가 답한 문항 수 — 회마다의 정답 수보다 앞에 둔다(표가 note 끝을 남긴다)
+        note = f"{note} | 캐시 답 {sum(bool(r.get('cached')) for r in rows)}/{len(rows)}".strip(" |")
     runs = max(r.get("run", 1) for r in rows)  # run 칸이 없는 옛 근거는 한 번 잰 것이다
     if runs > 1:  # 평균 옆에 회마다의 정답 수를 남긴다 — 폭을 봐야 다른 줄과의 차이를 믿을 수 있다
         counts = [sum(r["correct"] for r in rows if r.get("run", 1) == n) for n in range(1, runs + 1)]
@@ -221,7 +249,7 @@ def scoreboard_line(stage: str, rows: list[dict], rps: float | None, note: str =
         "ttft_s": mean_or_blank([r["ttft_s"] for r in ok], 3, statistics.median),
         "rps": rps if rps is not None else "",
         "accuracy": round(statistics.mean(r["correct"] for r in rows), 4),
-        "retrieval_recall": round(statistics.mean(r["hit"] for r in rows), 4),
+        "retrieval_recall": mean_or_blank([r["hit"] for r in rows if not r.get("cached")], 4),  # redis-cache: 캐시가 답한 문항은 검색하지 않았다 → 뺀다
         "note": note,
     }
 

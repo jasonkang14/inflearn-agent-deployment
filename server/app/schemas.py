@@ -20,6 +20,18 @@ class ChatResponse(BaseModel):
     answer: str
     session_id: UUID = Field(description="이 대화의 id (conversation-memory) — 클라이언트가 기억했다가 다음 요청에 보낸다")
     run_id: UUID = Field(description="이 요청의 LangSmith 트레이스 id — 토큰·비용·지연은 이 런에서 읽는다")
+    cached: bool = Field(default=False, description="캐시에 있던 답인가 (redis-cache) — 누가 맞다고 확인해서 넣어 둔 답")
+
+
+class FeedbackRequest(BaseModel):
+    """답 평가 (redis-cache). 질문과 답은 받지 않는다 — 서버가 session_id로 저장해 둔 대화에서 꺼낸다."""
+
+    session_id: UUID = Field(description="평가하는 대화의 id")
+    helpful: bool = Field(description="👍면 true, 👎면 false")
+
+
+class FeedbackResponse(BaseModel):
+    cache: Literal["stored", "removed", "unchanged"] = Field(description="캐시에 일어난 일 — 넣었다 · 지웠다 · 그대로다")
 
 
 class Message(BaseModel):

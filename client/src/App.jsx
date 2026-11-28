@@ -31,7 +31,7 @@ async function* readEvents(res) {
 }
 
 export default function App() {
-  const [messages, setMessages] = useState([]);  // { role: "me" | "bot", text, status?, meta? }
+  const [messages, setMessages] = useState([]);  // { role: "me" | "bot", text, status?, meta?, rate? }
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   // conversation-memory: 이 대화의 id — 서버가 첫 응답에 만들어 주고, 다음 요청마다 그대로 돌려보낸다.
@@ -70,6 +70,9 @@ export default function App() {
     const seconds = (t) => `${((t - startedAt) / 1000).toFixed(1)}s`;
     let firstToken = null;
     let finished = false;
+    let cached = false;  // redis-cache: 캐시에 있던 답이면 서버가 done에 실어 준다
+    const first = messages.length === 0;  // redis-cache: 캐시가 다루는 건 대화의 첫 질문뿐이라서 첫 답에만 👍 👎를 단다
+    let sid = sessionId;
     try {
       const res = await fetch(`${API_URL}/chat/stream`, {
         method: "POST",
@@ -78,21 +81,45 @@ export default function App() {
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);  // FastAPI 기본 500은 JSON이 아니다 → 본문보다 상태부터
       for await (const { event, data } of readEvents(res)) {
-        if (event === "session") setSessionId(data.session_id);
+        if (event === "session") setSessionId((sid = data.session_id));
         else if (event === "tool") updateLast(() => ({ status: TOOL_LABELS[data] ?? `${data} 실행 중…` }));
         else if (event === "token") {
           firstToken ??= performance.now();
           updateLast((last) => ({ text: last.text + data, status: null }));
-        } else if (event === "done") finished = true;
+        } else if (event === "done") {
+          finished = true;
+          cached = data.cached;
+        }
       }
       // 서버가 도중에 실패하면 이미 200을 보낸 뒤라 연결만 닫힌다 → done 없이 끝난 스트림은 실패다
       if (!finished) throw new Error("응답이 중간에 끊겼어요");
       const end = performance.now();
-      updateLast(() => ({ meta: firstToken ? `첫 글자 ${seconds(firstToken)} · 끝 ${seconds(end)}` : seconds(end) }));
+      const timing = firstToken ? `첫 글자 ${seconds(firstToken)} · 끝 ${seconds(end)}` : seconds(end);
+      updateLast(() => ({ meta: cached ? `⚡ 캐시 · ${timing}` : timing, rate: first ? sid : null }));
     } catch (err) {
       updateLast(() => ({ text: `⚠️ 오류: ${err.message}`, status: null }));  // CORS 차단도 여기로 온다 — "Failed to fetch"
     }
     setBusy(false);
+  }
+
+  // redis-cache: 👍면 서버가 이 답을 캐시에 넣고, 캐시에서 나온 답에 👎면 캐시에서 지운다. 질문과 답은 안 보낸다 — 서버가 저장된 대화에서 꺼낸다
+  async function rate(i, helpful) {
+    const patch = (p) => setMessages((m) => m.map((x, j) => (j === i ? { ...x, ...p(x) } : x)));
+    const sid = messages[i].rate;
+    patch(() => ({ rate: null }));  // 한 번만 누를 수 있다
+    try {
+      const res = await fetch(`${API_URL}/feedback`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sid, helpful }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const { cache } = await res.json();
+      const note = { stored: "캐시에 저장", removed: "캐시에서 지움", unchanged: helpful ? "👍" : "👎" }[cache];
+      patch((x) => ({ meta: `${x.meta} · ${note}` }));
+    } catch {
+      patch(() => ({ rate: sid }));  // 못 보냈으면 다시 누를 수 있게
+    }
   }
 
   return (
@@ -107,6 +134,12 @@ export default function App() {
           <div key={i} className={`msg ${m.role}${m.text ? "" : " wait"}`}>
             {m.text || m.status}
             {m.meta && <div className="meta">{m.meta}</div>}
+            {m.rate && (
+              <div className="rate">
+                <button type="button" onClick={() => rate(i, true)}>👍</button>
+                <button type="button" onClick={() => rate(i, false)}>👎</button>
+              </div>
+            )}
           </div>
         ))}
       </main>

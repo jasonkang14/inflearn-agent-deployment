@@ -14,6 +14,7 @@
 | `tracing-baseline` | 트레이싱과 구조화 로깅 그리고 최적화 baseline — 느린 요청의 범인 찾기, 그리고 API 경계에서 재는 스코어보드 (`app/observability.py` · `run_id` · `scripts/trace_inspect.py` · `scripts/scoreboard.py` · `datasets/scoreboard.csv`) |
 | `prompt-caching` | 프롬프트 캐싱과 대화 이력 관리 — 모든 요청에 같은 문서 목차를 붙여 캐시가 걸리는 앞부분을 만들고, 긴 대화는 최근 몇 턴만 보낸다 (`REFERENCE` · `REFERENCE_BLOCK` · `keep_recent_turns` · `scripts/cache_check.py` · `datasets/conversation_golden.csv` · `scripts/conversation_scoreboard.py` · `--runs` · `scripts/show_scoreboard.py`) |
 | `batch-api` | 저렴한 비용으로 최신 모델 사용 (Batch API) — 급하지 않은 채점을 절반 값으로 (`scripts/batch_grade.py`) |
+| `redis-cache` | Redis를 활용한 캐싱 — 누가 맞다고 한 답만 캐시에 넣고, 그 질문은 모델을 부르지 않는다. 문턱은 재서 고른다. 찾은 답을 내줘도 되는지 작은 모델이 한 번 더 보는 것도 나란히 잰다 (`app/cache.py` · `routers/feedback.py` · `scripts/seed_cache.py` · `scripts/cache_sweep.py` · `CACHE_DISTANCE` · `app/cache_judge.py` · `CACHE_JUDGE` · `scripts/cache_sweep.py --judge`) |
 
 ## 🚀 시작하기
 
@@ -137,6 +138,36 @@ uv run python scripts/batch_grade.py check                                      
 uv run python scripts/batch_grade.py collect                                         # 결과를 받아 동기 채점과 비교하고, 스코어보드에 '… batch' 줄을 더한다 (비용 = 배치 채점)
 ```
 
+### 시맨틱 캐시 (`redis-cache`)
+
+compose로 띄우면 켜져 있다. 대화의 첫 질문이 캐시에 있으면 응답의 `cached`가 `true`다.
+
+요청은 캐시에 답을 넣지 않는다. 답이 들어가는 길은 둘이다.
+
+- 화면의 첫 답 아래 👍 (`POST /feedback`). 캐시에서 나온 답에 👎를 누르면 그 항목이 지워진다.
+- `scripts/seed_cache.py` — 골든 문항의 정답을 넣는다.
+
+```bash
+uv run python scripts/seed_cache.py              # 골든 정답 37개(같은 질문은 한 번)를 캐시에 넣는다
+curl -s localhost:8000/feedback -H 'Content-Type: application/json' -d '{"session_id": "<응답의 session_id>", "helpful": true}'   # 👍
+uv run python scripts/cache_sweep.py             # 문턱마다 '같은 뜻을 맞힌 수'와 '다른 질문에 옛 답을 내준 수'
+CACHE_DISTANCE=0.12 docker compose up -d         # 문턱을 바꿔서 띄운다 (기본 0.10)
+SEMANTIC_CACHE=false docker compose up -d        # 캐시 없이 띄운다
+# 캐시 비우기 — FLUSHALL은 검색 색인까지 지운다. 색인은 앱이 뜰 때 만드니까 앱도 다시 띄운다
+docker compose exec redis redis-cli FLUSHALL && docker compose restart app
+```
+
+스코어보드는 맞은 답에 👍를 보내고(대화의 첫 답만 캐시에 들어간다), 회마다 빈 캐시에서 시작한다. 골든 정답을 넣은 채로 재면 서비스가 아니라 정답지를 채점하기 때문이다.
+
+### 작은 모델의 판정 (`redis-cache`)
+
+임베딩 거리만으로는 같은 뜻을 다르게 쓴 질문과, 비슷해 보이지만 답이 다른 질문을 가르지 못한다. 켜면 임베딩은 문턱을 넓혀서 후보만 찾고, 그 답을 내줘도 되는지는 작은 모델이 한 번 더 본다. 기본은 꺼져 있다.
+
+```bash
+uv run python scripts/cache_sweep.py --judge     # 임베딩만일 때와 작은 모델의 판정을 붙였을 때를 나란히 (--model gpt-5.4-nano로 모델을 바꿔 본다)
+CACHE_JUDGE=true CACHE_DISTANCE=0.30 docker compose up -d   # 문턱을 넓히고, 캐시에서 찾은 답을 작은 모델이 한 번 더 본다 (기본 꺼짐)
+```
+
 ## 📂 구조
 
 ```
@@ -164,4 +195,9 @@ scripts/cache_check.py       # prompt-caching 요청의 앞부분을 캐시에�
 scripts/conversation_scoreboard.py  # prompt-caching 15턴을 한 대화로 보내 채점 → datasets/conversation_scoreboard.csv
 scripts/show_scoreboard.py   # prompt-caching 스코어보드 csv를 열 맞춘 표로 — 기준 줄과의 차이 %
 scripts/batch_grade.py       # batch-api 스코어보드의 채점을 Batch API로 — 절반 값, 몇 분 뒤에
+server/app/cache.py          # redis-cache 시맨틱 캐시 — 에이전트 앞에서 찾는 미들웨어 (Redis 8 + redisvl). 넣지는 않는다
+server/app/routers/feedback.py  # redis-cache 👍면 그 답을 캐시에 넣고, 👎면 캐시에서 지운다
+scripts/seed_cache.py        # redis-cache 골든 정답을 캐시에 넣는다
+server/app/cache_judge.py    # redis-cache 캐시에서 찾은 답을 내줘도 되는지 작은 모델이 본다 (CACHE_JUDGE=true일 때만 쓴다)
+scripts/cache_sweep.py       # redis-cache 캐시 문턱 고르기 — datasets/paraphrases.csv로 거리만 잰다
 ```
