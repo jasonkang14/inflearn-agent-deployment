@@ -196,15 +196,24 @@ def main(args: argparse.Namespace) -> int:
         print("모든 문항이 실패했습니다 — 서버 로그를 보세요. 기록하지 않습니다.")
         return 1
 
-    note = args.note
+    line = scoreboard_line(args.stage, rows, rps, args.note)
+    evidence = record(args.csv, line, rows)
+    print(f"\n{json.dumps(line, ensure_ascii=False)}\n→ {args.csv} · 문항별 근거 {evidence}")
+    return 0
+
+
+def scoreboard_line(stage: str, rows: list[dict], rps: float | None, note: str = "") -> dict:
+    """문항별 기록을 스코어보드 한 줄로 줄인다. batch_grade.py도 이 계산으로 줄을 만든다."""
+    ok = [r for r in rows if r["error"] is None]
     if len(ok) < len(rows):  # 실패한 문항: 정확도·recall에는 0으로 남기고, 비용·지연에서는 뺀다 (실패에 $0을 넣으면 평균이 거짓으로 싸진다)
         note = f"{note} | errors={len(rows) - len(ok)}/{len(rows)}".strip(" |")
-    if args.runs > 1:  # 평균 옆에 회마다의 정답 수를 남긴다 — 폭을 봐야 다른 줄과의 차이를 믿을 수 있다
-        counts = [sum(r["correct"] for r in rows if r["run"] == n) for n in range(1, args.runs + 1)]
-        note = f"{note} | {args.runs}회 정답 {' · '.join(map(str, counts))}".strip(" |")
+    runs = max(r.get("run", 1) for r in rows)  # run 칸이 없는 옛 근거는 한 번 잰 것이다
+    if runs > 1:  # 평균 옆에 회마다의 정답 수를 남긴다 — 폭을 봐야 다른 줄과의 차이를 믿을 수 있다
+        counts = [sum(r["correct"] for r in rows if r.get("run", 1) == n) for n in range(1, runs + 1)]
+        note = f"{note} | {runs}회 정답 {' · '.join(map(str, counts))}".strip(" |")
     counted = [r for r in ok if r["cost_usd"] is not None]  # 트레이스를 못 읽은 문항은 토큰에서도 뺀다
-    line = {
-        "stage": args.stage,
+    return {
+        "stage": stage,
         "cost_usd": mean_or_blank([r["cost_usd"] for r in ok], 6),
         "input_tokens": round(statistics.mean(r["input_tokens"] for r in counted)) if counted else "",  # 문항 하나가 보낸 입력 토큰(평균)
         "cached_share": round(sum(r["cached_tokens"] for r in counted) / max(1, sum(r["input_tokens"] for r in counted)), 3) if counted else "",  # 그중 캐시에서 읽은 비율
@@ -216,21 +225,24 @@ def main(args: argparse.Namespace) -> int:
         "note": note,
     }
 
-    is_new = not args.csv.exists()
-    with args.csv.open("a", newline="", encoding="utf-8") as f:  # 덮어쓰지 않고 추가한다 — 재측정 이력도 남긴다
+
+def evidence_path(stage: str) -> Path:
+    """줄 이름에서 나오는 문항별 근거 파일 — data/는 git에 올리지 않는다."""
+    return Path("data/evidence") / f"{stage.replace(' ', '_').replace('/', '-')}.jsonl"
+
+
+def record(board: Path, line: dict, rows: list[dict]) -> Path:
+    """줄은 csv 끝에 더하고(덮어쓰지 않는다 — 재측정 이력도 남긴다), 평균 아래의 문항은 근거 파일에 쓴다."""
+    is_new = not board.exists()
+    with board.open("a", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=FIELDS, lineterminator="\n")
         if is_new:
             writer.writeheader()
         writer.writerow(line)
-
-    # 평균 아래의 문항을 읽는 근거 — data/는 git에 올리지 않는다
-    evidence = Path("data/evidence") / f"{args.stage.replace(' ', '_').replace('/', '-')}.jsonl"
+    evidence = evidence_path(line["stage"])
     evidence.parent.mkdir(parents=True, exist_ok=True)
     evidence.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
-
-    print(f"\n{json.dumps(line, ensure_ascii=False)}\n→ {args.csv} · 문항별 근거 {evidence}")
-    return 0
-
+    return evidence
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

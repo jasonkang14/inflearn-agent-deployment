@@ -134,7 +134,7 @@ uv run python scripts/show_scoreboard.py --base tracing-baseline      # 그 줄�
 ```bash
 uv run python scripts/batch_grade.py submit data/evidence/prompt-caching.jsonl      # 채점 요청을 배치로 보낸다
 uv run python scripts/batch_grade.py check                                           # 끝났나 (0 끝남 · 1 아직 · 2 실패)
-uv run python scripts/batch_grade.py collect                                         # 결과를 받아 동기 채점과 비교한다
+uv run python scripts/batch_grade.py collect                                         # 결과를 받아 동기 채점과 비교하고, 스코어보드에 '… batch' 줄을 더한다
 ```
 
 ## 📂 구조
