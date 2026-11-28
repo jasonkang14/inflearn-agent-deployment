@@ -51,6 +51,8 @@ def build_judge(settings: Settings):
         except OpenAIError as exc:  # 판정을 못 받았으면 내주지 않는다. 에이전트가 새로 답한다
             logger.warning("cache judge failed", extra={"error": type(exc).__name__})
             return False
+        # 어떤 두 질문을 비교했는지 남긴다. 틀린 판정을 로그에서 찾으려는 것이다
+        logger.info("cache judge", extra={"same": verdict.same, "question": question, "cached_question": hit["prompt"]})
         return verdict.same
 
     return judge
