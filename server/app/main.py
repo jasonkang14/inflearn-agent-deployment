@@ -1,4 +1,4 @@
-"""FastAPI 앱 조립 (2.1~).
+"""FastAPI 앱 조립 (fastapi-server부터).
 
 실행 (이 폴더 `server/`에서 — uvicorn이 현재 폴더의 app 패키지를 찾는다):
     uv run uvicorn app.main:app

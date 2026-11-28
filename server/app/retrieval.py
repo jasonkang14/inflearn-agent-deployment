@@ -1,8 +1,8 @@
-"""벡터DB 연결 (2.1) — Chroma를 '호출할 때' 연다.
+"""벡터DB 연결 (fastapi-server) — Chroma를 '호출할 때' 연다.
 
 검색은 LangChain이 준다: 에이전트가 `build_vector_store(settings).as_retriever()`를 받아
 도구 안에서 `retriever.invoke(question, filter={"source": ...})`로 부른다(원본 노트북과 같은 호출).
-5.1에서 Chroma 서버(HttpClient) 연결이, 9.1에서 문서별 하이브리드 검색이 이 파일에 추가된다.
+docker-compose에서 Chroma 서버(HttpClient) 연결이, hybrid-search에서 문서별 하이브리드 검색이 이 파일에 추가된다.
 """
 
 from langchain_chroma import Chroma
