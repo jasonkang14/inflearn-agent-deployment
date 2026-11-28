@@ -1,4 +1,4 @@
-"""사내 문서 Q&A 에이전트 — 서비스 버전 (2.1~2.2).
+"""사내 문서 Q&A 에이전트 — 서비스 버전 (fastapi-server ~ react-client).
 
 원본 `agents/inhouse_agent.py`(노트북 셀 스타일)와 로직은 동일하다. 차이는 구조:
 
@@ -7,7 +7,7 @@
 - **설정 분리** — 모델명·경로가 코드 상수가 아니라 `Settings`에서 온다.
 - **팩토리** — `create_inhouse_agent()`가 필요한 시점(서버 기동)에 조립한다.
   도구는 전역이 아니라 클로저로 `llm`/`retriever`를 받는다 — 검색 호출(`filter={"source": ...}`)은 원본과 같다.
-- **끝까지 await (2.2)** — 엔드포인트가 `await agent.ainvoke`로 부르므로 도구도 `async def` + `await ...ainvoke`.
+- **끝까지 await (react-client)** — 엔드포인트가 `await agent.ainvoke`로 부르므로 도구도 `async def` + `await ...ainvoke`.
   도구가 동기(`def`)면 LangChain이 기본 스레드풀(이 맥에선 14개)에서 돌려서, 안의 LLM 호출이 스레드를 몇 초씩 붙잡는다.
   (Chroma는 비동기 검색이 없어 `retriever.ainvoke`도 검색 자체는 잠깐 스레드에서 돈다)
 """

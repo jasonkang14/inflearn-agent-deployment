@@ -38,7 +38,7 @@ export default function App() {
     <>
       <header>
         <h1>사내 문서 Q&A</h1>
-        <small>v1 — React (2.2)</small>
+        <small>v1 — React (react-client)</small>
       </header>
       <main>
         {messages.map((m, i) => (

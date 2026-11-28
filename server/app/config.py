@@ -1,4 +1,4 @@
-"""서비스 설정 — 코드 상수를 환경 변수로 빼낸다 (2.1).
+"""서비스 설정 — 코드 상수를 환경 변수로 빼낸다 (fastapi-server).
 
 노트북에서는 모델명·경로가 코드에 박혀 있어도 됐지만, 서비스는 배포 환경
 (로컬 / 컨테이너 / 스테이징)마다 값이 달라진다. 12-factor 원칙대로 설정을
@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     # 벡터DB는 서비스 폴더 안에 두고 git에는 올리지 않는다(.gitignore) — 실제 서비스도 벡터DB를 저장소에 커밋하지 않는다.
     chroma_persist_dir: str = str(SERVICE_DIR / "inhouse_collection")
 
-    # --- CORS (2.2) ---
+    # --- CORS (react-client) ---
     # 이 API를 브라우저에서 부를 수 있는 오리진. 클라이언트(client/, Vite)가 :5173에서 뜬다.
     # 배포하면 프론트 도메인으로 바꾼다: CORS_ORIGINS='["https://qa.example.com"]'
     cors_origins: list[str] = ["http://localhost:5173"]

@@ -1,4 +1,4 @@
-"""N명이 동시에 POST /chat을 보낸다 — 언제 끝났는지 5초 칸으로 센다 (2.2).
+"""N명이 동시에 POST /chat을 보낸다 — 언제 끝났는지 5초 칸으로 센다 (react-client).
 
 저장소 루트에서, 서버를 띄워 둔 채로:
     uv run python scripts/burst.py 60
