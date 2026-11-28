@@ -4,11 +4,11 @@
 
 | 브랜치 | 회차 |
 |---|---|
-| `1.1` | 1.1 노트북 데모 — 노트북에서만 도는 사내 문서 Q&A 에이전트 |
-| `2.1` | 2.1 FastAPI로 감싸기 — 같은 에이전트를 `server/`의 API 서버로 |
-| `2.2` | 2.2 클라이언트 붙이기 — CORS와 동시 요청 (`client/`의 React 앱 · `CORSMiddleware` · `await agent.ainvoke`) |
-| `2.3` | 2.3 대화 기억 — 재시작해도 이어지는 세션 (`session_id` → `thread_id` · `AsyncPostgresSaver` · `GET /sessions/{id}/messages`) |
-| `2.4` | 2.4 스트리밍과 진행 상황 — 만드는 대로 흘려보내기 (`POST /chat/stream` · FastAPI `EventSourceResponse` · 도구 진행 이벤트 · 끊긴 실행 이어서 끝내기) |
+| `notebook-demo` | 데모와 서비스의 간극 — 노트북에서만 도는 사내 문서 Q&A 에이전트 |
+| `fastapi-server` | FastAPI로 감싸기 — 같은 에이전트를 `server/`의 API 서버로 |
+| `react-client` | 클라이언트 붙이기 — CORS와 동시 요청 (`client/`의 React 앱 · `CORSMiddleware` · `await agent.ainvoke`) |
+| `conversation-memory` | 데이터베이스 연결하기 — 재시작해도 이어지는 세션 (`session_id` → `thread_id` · `AsyncPostgresSaver` · `GET /sessions/{id}/messages`) |
+| `streaming` | 스트리밍과 진행 상황 — 만드는 대로 흘려보내기 (`POST /chat/stream` · FastAPI `EventSourceResponse` · 도구 진행 이벤트 · 끊긴 실행 이어서 끝내기) |
 
 ## 🚀 시작하기
 
@@ -17,11 +17,11 @@ uv sync                      # 의존성 설치
 cp .env.sample .env          # OPENAI_API_KEY, LANGSMITH_API_KEY, LANGSMITH_PROJECT 입력
 ```
 
-### 1.1 노트북
+### 노트북 (`notebook-demo`)
 
 `1.1 데모와 서비스의 간극: 상태·동시성·장애·패키징.ipynb`를 열고 커널로 `.venv`를 고른 뒤 위에서부터 실행합니다.
 
-### 2.1 서버
+### 서버 (`fastapi-server`)
 
 ```bash
 cp -R inhouse_collection server/   # 처음 한 번 — 서버가 여는 벡터DB (git에 올리지 않는다)
@@ -33,7 +33,7 @@ uv run uvicorn app.main:app        # http://localhost:8000/docs
 curl -X POST localhost:8000/chat -H 'Content-Type: application/json' -d '{"message": "출장 식비 한도가 얼마인가요?"}'
 ```
 
-### 2.3 대화 기록 저장소 (Postgres)
+### 대화 기록 저장소 (Postgres · `conversation-memory`)
 
 서버보다 먼저, Docker로 Postgres 하나를 띄웁니다 (대화 기록은 볼륨 `chat_history_pgdata`에 남습니다):
 
@@ -44,7 +44,7 @@ docker run -d --name chat-history-postgres -e POSTGRES_PASSWORD=postgres -e POST
 
 다음부터는 `docker start chat-history-postgres`로 다시 켭니다.
 
-### 2.2 클라이언트
+### 클라이언트 (`react-client`)
 
 서버를 띄워 둔 채로 다른 터미널에서:
 
@@ -57,17 +57,17 @@ npm run dev                        # http://localhost:5173
 ## 📂 구조
 
 ```
-1.1 데모와 서비스의 간극: 상태·동시성·장애·패키징.ipynb   # 1.1 노트북
+1.1 데모와 서비스의 간극: 상태·동시성·장애·패키징.ipynb   # notebook-demo 노트북
 agents/inhouse_agent.py      # 이전 강의의 에이전트 (노트북 셀 스타일)
 documents/                   # 사내 문서 7종
 datasets/sampled_golden_dataset.csv   # 골든 데이터셋 14문항
 inhouse_collection/          # 사전 구축 Chroma 벡터DB (문서 7종 임베딩)
-server/app/                  # 2.1 API 서버
+server/app/                  # fastapi-server API 서버
   main.py                    # FastAPI 조립 — lifespan에서 에이전트를 한 번 만든다
   agent.py                   # create_inhouse_agent(settings)
   retrieval.py               # 벡터DB 연결
-  config.py                  # 설정 (환경 변수) — 대화 기록 DB 주소 database_url (2.3)
+  config.py                  # 설정 (환경 변수) — 대화 기록 DB 주소 database_url (conversation-memory)
   schemas.py · routers/chat.py   # POST /chat (session_id로 대화를 이어 간다) · POST /chat/stream (SSE) · GET /sessions/{id}/messages
-  inhouse_agent.py           # 1.1 에이전트를 그대로 옮긴 것 (고장 장면용)
-client/src/App.jsx           # 2.2 React 클라이언트 (Vite)
+  inhouse_agent.py           # notebook-demo 에이전트를 그대로 옮긴 것 (고장 장면용)
+client/src/App.jsx           # react-client React 클라이언트 (Vite)
 ```
