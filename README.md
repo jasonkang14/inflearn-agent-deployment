@@ -15,7 +15,7 @@
 | `prompt-caching` | 프롬프트 캐싱과 대화 이력 관리 — 모든 요청에 같은 문서 목차를 붙여 캐시가 걸리는 앞부분을 만들고, 긴 대화는 최근 몇 턴만 보낸다 (`REFERENCE` · `REFERENCE_BLOCK` · `keep_recent_turns` · `scripts/cache_check.py` · `datasets/conversation_golden.csv` · `scripts/conversation_scoreboard.py` · `--runs` · `scripts/show_scoreboard.py`) |
 | `batch-api` | 저렴한 비용으로 최신 모델 사용 (Batch API) — 급하지 않은 채점을 절반 값으로 (`scripts/batch_grade.py`) |
 | `redis-cache` | Redis를 활용한 캐싱 — 누가 맞다고 한 답만 캐시에 넣고, 그 질문은 모델을 부르지 않는다. 문턱은 재서 고른다. 찾은 답을 내줘도 되는지 작은 모델이 한 번 더 보는 것도 나란히 잰다 (`app/cache.py` · `routers/feedback.py` · `scripts/seed_cache.py` · `scripts/cache_sweep.py` · `CACHE_DISTANCE` · `app/cache_judge.py` · `CACHE_JUDGE` · `scripts/cache_sweep.py --judge`) |
-| `hybrid-search` | 하이브리드 검색과 Re-ranking — 검색기만 재는 스크립트, 문서 전체 하이브리드 검색은 재 보고 꺼 둔다 (`scripts/retrieval_eval.py` · `build_hybrid_retriever` · `HYBRID_SEARCH`) |
+| `hybrid-search` | 하이브리드 검색 — 검색기만 재는 스크립트, 문서 전체 하이브리드 검색은 재 보고 꺼 둔다 (`scripts/retrieval_eval.py` · `build_hybrid_retriever` · `HYBRID_SEARCH`) |
 | `contextual-retrieval` | Contextual Retrieval을 통한 검색 효율 개선 — 청크 앞에 제목이나 LLM이 쓴 맥락을 붙여 새 컬렉션에 색인하고, 대조군과 같이 잰다. 한 문항은 여러 번 물어서 가린다 (`scripts/contextual_reindex.py` · `scripts/ask_repeat.py` · `CHROMA_COLLECTION`) |
 
 ## 🚀 시작하기
@@ -170,15 +170,16 @@ uv run python scripts/cache_sweep.py --judge     # 임베딩만일 때와 작은
 CACHE_JUDGE=true CACHE_DISTANCE=0.30 docker compose up -d   # 문턱을 넓히고, 캐시에서 찾은 답을 작은 모델이 한 번 더 본다 (기본 꺼짐)
 ```
 
-### 검색기만 재기 · 하이브리드 검색 켜 보기 (`hybrid-search`)
+### 하이브리드 검색 켜 보기 (`hybrid-search`)
 
 ```bash
-uv run python scripts/retrieval_eval.py            # 검색기만: 문서 안 dense · 전체 dense · BM25 · 하이브리드
-uv run python scripts/retrieval_eval.py --rerank   # 재순위(FlashRank)까지 — 처음 한 번 모델을 내려받는다
 HYBRID_SEARCH=true SEMANTIC_CACHE=false docker compose up -d --wait   # 문서 전체 하이브리드 검색으로 띄운다 — FAQ 확인 · 문서 고르기 없이 검색 한 번 (기본 꺼짐)
+RETRIEVAL_LOG=true HYBRID_SEARCH=true SEMANTIC_CACHE=false docker compose up -d --wait   # 청크를 고른 이유(거리 · BM25 순위 · RRF)를 로그에 남긴다 (기본 꺼짐)
+docker compose logs app --no-log-prefix --since 2m | uv run python scripts/show_retrieval.py   # 그 로그를 표로 본다
+uv run python scripts/retrieval_eval.py            # 검색기만: 문서 안 dense · 전체 dense · BM25 · 하이브리드
 ```
 
-스크립트는 compose가 이 컴퓨터에만 열어 둔 Chroma(`localhost:8001`)에 붙는다. 앱과 같은 DB를 본다.
+`retrieval_eval.py`는 compose가 이 컴퓨터에만 열어 둔 Chroma(`localhost:8001`)에 붙는다. 앱과 같은 DB를 본다.
 
 ### 맥락을 붙여 다시 색인하기 (`contextual-retrieval`)
 
@@ -228,4 +229,5 @@ scripts/cache_sweep.py       # redis-cache 캐시 문턱 고르기 — datasets/
 scripts/contextual_reindex.py  # contextual-retrieval 청크 앞에 글을 붙여 새 컬렉션에 색인 (--no-context 대조군 · --headings 제목만 · 기본은 LLM이 쓴 맥락)
 scripts/ask_repeat.py        # contextual-retrieval 한 문항을 여러 번 물어 몇 번 맞는지 센다 — 스코어보드와 같은 자리에서 묻고 같은 채점기로 채점
 scripts/retrieval_eval.py    # hybrid-search 검색기만 재기 — 상위 k개 안에 근거(datasets/retrieval_evidence.csv)가 있나
+scripts/show_retrieval.py    # hybrid-search 검색 로그(RETRIEVAL_LOG=true)를 표로 — 청크를 왜 골랐는지 거리 · BM25 · RRF로
 ```
