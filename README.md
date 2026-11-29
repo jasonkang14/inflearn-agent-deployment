@@ -102,7 +102,7 @@ uv run python scripts/scoreboard.py tracing-baseline --note "compose, 워커 1"
 
 ```bash
 uv run python scripts/cache_check.py             # 같은 질문을 새 대화로 3번 — 캐시에서 읽은 토큰과 비용
-REFERENCE_BLOCK=true docker compose up -d        # 고정 참고 자료를 붙여 본다 (기본 꺼짐 — gpt-5.4에서는 캐시에서 읽히지 않았다)
+REFERENCE_BLOCK=false docker compose up -d       # 고정 참고 자료를 빼고 띄운다 (기본 켜짐)
 uv run python scripts/cache_check.py --turns 9   # 한 대화에서 9턴
 HISTORY_TURNS=100 docker compose up -d           # 대화를 자르지 않고 보내 본다 (기본 3턴)
 ```
@@ -151,7 +151,7 @@ compose로 띄우면 켜져 있다. 대화의 첫 질문이 캐시에 있으면 
 uv run python scripts/seed_cache.py              # 골든 정답 37개(같은 질문은 한 번)를 캐시에 넣는다
 curl -s localhost:8000/feedback -H 'Content-Type: application/json' -d '{"session_id": "<응답의 session_id>", "helpful": true}'   # 👍
 uv run python scripts/cache_sweep.py             # 문턱마다 '같은 뜻을 맞힌 수'와 '다른 질문에 옛 답을 내준 수'
-CACHE_DISTANCE=0.12 docker compose up -d         # 문턱을 바꿔서 띄운다 (기본 0.10)
+CACHE_DISTANCE=0.12 docker compose up -d         # 문턱을 바꿔서 띄운다 (기본 0.30)
 SEMANTIC_CACHE=false docker compose up -d        # 캐시 없이 띄운다
 # 캐시 비우기 — FLUSHALL은 검색 색인까지 지운다. 색인은 앱이 뜰 때 만드니까 앱도 다시 띄운다
 docker compose exec redis redis-cli FLUSHALL && docker compose restart app
