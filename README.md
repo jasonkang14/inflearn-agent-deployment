@@ -101,7 +101,7 @@ uv run python scripts/scoreboard.py tracing-baseline --note "compose, 워커 1"
 
 ```bash
 uv run python scripts/cache_check.py             # 같은 질문을 새 대화로 3번 — 캐시에서 읽은 토큰과 비용
-REFERENCE_BLOCK=true docker compose up -d        # 고정 참고 자료를 붙여 본다 (기본 꺼짐 — gpt-5.4에서는 캐시에서 읽히지 않았다)
+REFERENCE_BLOCK=false docker compose up -d       # 고정 참고 자료를 빼고 띄운다 (기본 켜짐)
 uv run python scripts/cache_check.py --turns 9   # 한 대화에서 9턴
 HISTORY_TURNS=100 docker compose up -d           # 대화를 자르지 않고 보내 본다 (기본 3턴)
 ```
