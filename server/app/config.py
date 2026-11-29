@@ -65,3 +65,5 @@ class Settings(BaseSettings):
     # --- 하이브리드 검색 (hybrid-search) ---
     # 켜면 문서를 먼저 고르지 않고, 문서 전체에서 키워드 검색(BM25)과 벡터 검색을 합쳐 찾는다
     hybrid_search: bool = False
+    # 켜면 검색할 때마다 어떤 청크를 왜 골랐는지(거리 · BM25 · RRF) 로그에 남긴다. 거리를 보려고 한 번 더 찾으니 기본은 꺼 둔다
+    retrieval_log: bool = False

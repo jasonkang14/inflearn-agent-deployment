@@ -16,6 +16,7 @@
   캐시 문턱을 넘기려고 붙이는 고정 내용(`REFERENCE`)은 재 보고 기본은 껐다 — gpt-5.4에서는 읽혀도 붙인 만큼 겨우 돌려받는다.
 """
 
+import logging
 from typing import List
 
 from langchain.agents import create_agent
@@ -29,7 +30,9 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 
 from app.cache import SemanticCache, cache_lookup
 from app.config import Settings
-from app.retrieval import TOP_K, build_hybrid_retriever, build_vector_store
+from app.retrieval import TOP_K, build_hybrid_retriever, build_vector_store, explain_hybrid, scored
+
+logger = logging.getLogger("app.retrieval")  # RETRIEVAL_LOG=true일 때만 쓴다 (hybrid-search)
 
 SYSTEM_PROMPT = """You are an AI assistant that helps employees answer questions about company policies and procedures.
 First use the `check_faq` tool to see if the question is in the FAQ. If it is, use the provided context to answer the question.
@@ -127,6 +130,9 @@ If the question is in the FAQ, return 'Yes'. Otherwise, return 'No'.""",
         )
         check_faq_chain = check_faq_prompt | llm | StrOutputParser()
         is_in_faq = await check_faq_chain.ainvoke({"question": question, "context": context})
+        if settings.retrieval_log:  # hybrid-search: FAQ에서 가져온 청크와 거리, LLM의 판정 — Yes면 FAQ만 읽고 답한다
+            chunks = await scored(store, question, source="employee_benefits_and_welfare_faq")
+            logger.info("retrieval", extra={"mode": "off", "step": "check_faq", "question": question, "verdict": is_in_faq, "chunks": chunks})
         return {
             "is_in_faq": is_in_faq == "Yes",
             "context": context if is_in_faq == "Yes" else [],
@@ -163,12 +169,17 @@ Examples:
         )
         determine_document_chain = determine_document_prompt | llm | StrOutputParser()
         document_name = await determine_document_chain.ainvoke({"question": question})
+        if settings.retrieval_log:  # hybrid-search: LLM이 고른 문서 — 이 문서 안에서만 찾는다
+            logger.info("retrieval", extra={"mode": "off", "step": "get_document_name", "question": question, "document": document_name})
         return document_name
 
     @tool
     async def retriever_tool(question: str, document_name: str) -> List[Document]:
         """Retrieve the document based on the question and document name."""
         context = await retriever.ainvoke(question, filter={"source": document_name})
+        if settings.retrieval_log:  # hybrid-search: 그 문서 안에서 가져온 청크와 거리
+            chunks = await scored(store, question, source=document_name)
+            logger.info("retrieval", extra={"mode": "off", "step": "retriever_tool", "question": question, "document": document_name, "chunks": chunks})
         return context
 
     # hybrid-search: 켜면 'FAQ 확인 → 문서 고르기 → 그 문서 안에서 검색'이 '문서 전체에서 하이브리드 검색' 한 단계가 된다
@@ -178,6 +189,8 @@ Examples:
         @tool
         async def search_documents(question: str) -> list[Document]:
             """Search all company documents, the FAQ included, for passages relevant to the question."""
+            if settings.retrieval_log:  # 후보 청크마다 BM25 · dense 순위와 RRF 점수
+                logger.info("retrieval", extra={"mode": "hybrid", "step": "search_documents", "question": question, "chunks": await explain_hybrid(hybrid, store, question)})
             # EnsembleRetriever는 두 검색기의 결과를 합쳐서 최대 2 × TOP_K개를 돌려준다 → 앞에서부터 TOP_K개만 쓴다
             return (await hybrid.ainvoke(question))[:TOP_K]
 

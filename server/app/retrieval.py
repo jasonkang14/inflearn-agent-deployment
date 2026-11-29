@@ -52,3 +52,38 @@ def build_hybrid_retriever(store: Chroma, k: int = TOP_K) -> BaseRetriever:
     keyword = BM25Retriever.from_documents(chunks, k=k, preprocess_func=two_char_tokens)
     dense = store.as_retriever(search_kwargs={"k": k})
     return EnsembleRetriever(retrievers=[keyword, dense], weights=[0.5, 0.5])
+
+
+def _chunk(doc: Document) -> dict:
+    return {"source": doc.metadata["source"], "text": " ".join(doc.page_content.split())[:40]}  # 로그 한 줄에 들어가게 앞 40자만
+
+
+async def scored(store: Chroma, question: str, k: int = TOP_K, source: str | None = None) -> list[dict]:
+    """로그용 (hybrid-search) — 벡터 검색이 가져온 청크와 거리. 거리는 Chroma의 l2라 작을수록 가깝다."""
+    found = await store.asimilarity_search_with_score(question, k=k, filter={"source": source} if source else None)
+    return [{"rank": i, "distance": round(distance, 3), **_chunk(doc)} for i, (doc, distance) in enumerate(found, 1)]
+
+
+async def explain_hybrid(hybrid: EnsembleRetriever, store: Chroma, question: str, k: int = TOP_K) -> list[dict]:
+    """로그용 (hybrid-search) — 하이브리드가 청크를 고른 이유를 숫자로: 후보마다 BM25 순위·점수, dense 순위·거리, RRF 점수.
+
+    순서는 EnsembleRetriever의 RRF가 매긴 그대로다(weighted_reciprocal_rank). RRF 점수 = 검색기마다 가중치 / (순위 + c)의 합.
+    """
+    keyword = hybrid.retrievers[0]
+    bm25_docs = keyword.invoke(question)  # 하이브리드 안에서와 같은 호출 — 메모리 안에서 글자만 세니 공짜다
+    bm25 = dict(zip((d.page_content for d in keyword.docs), keyword.vectorizer.get_scores(keyword.preprocess_func(question)), strict=True))
+    dense_found = await store.asimilarity_search_with_score(question, k=k)  # 거리를 보려고 한 번 더 찾는다 — 로그를 켰을 때만
+    dense_docs = [doc for doc, _ in dense_found]
+    distance = {doc.page_content: d for doc, d in dense_found}
+    ranks = [{doc.page_content: i for i, doc in enumerate(docs, 1)} for docs in (bm25_docs, dense_docs)]
+    rows = []
+    for final, doc in enumerate(hybrid.weighted_reciprocal_rank([bm25_docs, dense_docs]), 1):
+        bm25_rank, dense_rank = (r.get(doc.page_content) for r in ranks)  # 그 검색기의 4등 안에 없으면 None
+        rrf = sum(w / (r + hybrid.c) for w, r in zip(hybrid.weights, (bm25_rank, dense_rank), strict=True) if r)
+        rows.append({
+            "rank": final, "kept": final <= k, "rrf": round(rrf, 5),
+            "bm25_rank": bm25_rank, "bm25": round(float(bm25[doc.page_content]), 2),
+            "dense_rank": dense_rank, "distance": round(distance[doc.page_content], 3) if dense_rank else None,
+            **_chunk(doc),
+        })
+    return rows
