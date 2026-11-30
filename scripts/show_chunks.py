@@ -8,6 +8,7 @@
 
 - 컬렉션을 고르지 않으면 Chroma 서버의 컬렉션을 전부 본다. 서비스의 컬렉션(CHROMA_COLLECTION)이 기준이고, 나머지는 붙인 글이 짧은 것부터.
 - 청크 번호는 기준 컬렉션에서 읽은 순서다. 컬렉션끼리는 원래 글(붙인 글을 뗀 것)로 짝을 맞춘다 — contextual_reindex.py가 id를 새로 만든다.
+- 붙인 글자 수는 contextual_reindex.py가 적어 둔 context_chars다(빈 줄 포함) — 원래 글자 수 + 붙인 글자 수 = 저장된 글자 수.
 - 거리는 Chroma의 l2(제곱 거리)라 작을수록 가깝다. 대조군이 0에 가까우면, 다른 컬렉션의 거리는 붙인 글 때문이다.
 - --question은 문서 전체에서 벡터 검색만 한다. 하이브리드 검색에서 임베딩이 바꾸는 쪽이다.
 """
@@ -44,7 +45,7 @@ def load(client: chromadb.ClientAPI, name: str) -> dict[str, dict]:
     chunks = {}
     for text, meta, vector in zip(stored["documents"], stored["metadatas"], stored["embeddings"], strict=True):
         cut = meta.get("context_chars", 0)  # contextual_reindex.py가 적어 둔, 붙인 글의 길이
-        chunks[text[cut:]] = {"prefix": text[:cut].strip(), "meta": meta, "vector": np.asarray(vector)}
+        chunks[text[cut:]] = {"added": cut, "prefix": text[:cut].strip(), "meta": meta, "vector": np.asarray(vector)}
     return chunks
 
 
@@ -66,7 +67,7 @@ def overview(names: list[str], loaded: dict, bodies: list[str]) -> None:
     rows = []
     for number, body in enumerate(bodies, 1):
         meta = base[body]["meta"]
-        cells = [f"+{len(loaded[n][body]['prefix'])} · {moved(base[body]['vector'], loaded[n][body]['vector']):.3f}" for n in names[1:]]
+        cells = [f"+{loaded[n][body]['added']} · {moved(base[body]['vector'], loaded[n][body]['vector']):.3f}" for n in names[1:]]
         rows.append([str(number), meta["source"], heading(meta), str(len(body)), *cells, flat(body)[:20]])
     table(["번호", "문서", "조항", "글자", *names[1:], "청크"], rows)
 
@@ -78,7 +79,7 @@ def detail(number: int, names: list[str], loaded: dict, bodies: list[str]) -> No
     for name in names:
         chunk = loaded[name][body]
         shift = "기준" if name == names[0] else f"거리 {moved(base['vector'], chunk['vector']):.3f}"
-        print(f"\n   [{name}] " + (f"붙인 글 {len(chunk['prefix'])}자" if chunk["prefix"] else "붙인 글 없음") + f" · {shift}")
+        print(f"\n   [{name}] {len(body)}자 " + (f"→ {len(body) + chunk['added']}자" if chunk["added"] else "그대로") + f" · {shift}")
         if chunk["prefix"]:
             print(indent(chunk["prefix"], " " * 6))
     print(f"\n   원래 글 (모든 컬렉션에 같다):\n{indent(body.strip(), ' ' * 6)}")
@@ -118,7 +119,7 @@ def main(args: argparse.Namespace) -> int:
     loaded = {name: load(client, name) for name in names}
     if not args.collections:
         # 서비스의 컬렉션이 기준이고, 나머지는 붙인 글이 짧은 것부터 — 아무것도 안 붙인 대조군 → 제목 → LLM이 쓴 맥락
-        others = sorted((n for n in names if n != settings.chroma_collection), key=lambda n: np.mean([len(c["prefix"]) for c in loaded[n].values()]))
+        others = sorted((n for n in names if n != settings.chroma_collection), key=lambda n: np.mean([c["added"] for c in loaded[n].values()]))
         names = [settings.chroma_collection, *others] if settings.chroma_collection in loaded else others
     skipped = [name for name in names[1:] if loaded[name].keys() != loaded[names[0]].keys()]  # 다른 청크로 만든 컬렉션은 짝을 맞출 수 없다
     for name in skipped:
