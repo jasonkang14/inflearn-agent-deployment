@@ -16,7 +16,7 @@
 | `batch-api` | 저렴한 비용으로 최신 모델 사용 (Batch API) — 급하지 않은 채점을 절반 값으로 (`scripts/batch_grade.py`) |
 | `redis-cache` | Redis를 활용한 캐싱 — 누가 맞다고 한 답만 캐시에 넣고, 그 질문은 모델을 부르지 않는다. 문턱은 재서 고른다. 찾은 답을 내줘도 되는지 작은 모델이 한 번 더 보는 것도 나란히 잰다 (`app/cache.py` · `routers/feedback.py` · `scripts/seed_cache.py` · `scripts/cache_sweep.py` · `CACHE_DISTANCE` · `app/cache_judge.py` · `CACHE_JUDGE` · `scripts/cache_sweep.py --judge`) |
 | `hybrid-search` | 하이브리드 검색 — 검색기만 재는 스크립트, 문서 전체 하이브리드 검색은 재 보고 꺼 둔다 (`scripts/retrieval_eval.py` · `build_hybrid_retriever` · `HYBRID_SEARCH`) |
-| `contextual-retrieval` | Contextual Retrieval을 통한 검색 효율 개선 — 청크 앞에 제목이나 LLM이 쓴 맥락을 붙여 새 컬렉션에 색인하고, 대조군과 같이 잰다. 한 문항은 여러 번 물어서 가린다 (`scripts/contextual_reindex.py` · `scripts/show_chunks.py` · `scripts/ask_repeat.py` · `CHROMA_COLLECTION`) |
+| `contextual-retrieval` | Contextual Retrieval을 통한 검색 효율 개선 — 청크 앞에 제목이나 LLM이 쓴 맥락을 붙여 새 컬렉션에 색인하고, 대조군과 같이 잰다. 한 문항은 여러 번 물어서 가린다. RRF 뒤에 리랭커(작은 LLM · 전용 모델)를 붙여 볼 수 있다 — 재 보고 꺼 둔다 (`scripts/contextual_reindex.py` · `scripts/show_chunks.py` · `scripts/ask_repeat.py` · `CHROMA_COLLECTION` · `app/rerank.py` · `RERANK`) |
 
 ## 🚀 시작하기
 
@@ -195,6 +195,18 @@ uv run python scripts/ask_repeat.py "법인카드 사용 후 정산 기한은 �
 
 새 컬렉션은 `server/inhouse_collection/` 안에 같이 저장된다(git에 올리지 않는 폴더). 원래 컬렉션은 그대로 남는다.
 
+### RRF 뒤에 리랭커 (`contextual-retrieval`)
+
+```bash
+RERANK=llm RETRIEVAL_LOG=true HYBRID_SEARCH=true SEMANTIC_CACHE=false docker compose up -d --wait             # 작은 모델(gpt-5.4-mini)이 후보를 한 번에 읽고 0~10점
+RERANK=cross-encoder RETRIEVAL_LOG=true HYBRID_SEARCH=true SEMANTIC_CACHE=false docker compose up -d --wait   # 리랭커 전용 모델(bge-reranker-v2-m3, CPU) — 처음 한 번 약 560MB를 받는다
+docker compose logs app --no-log-prefix --since 2m | uv run python scripts/show_retrieval.py                  # 리랭커 점수 · RRF 순위가 붙은 표
+```
+
+- 하이브리드 후보(최대 8개)를 질문과 같이 다시 읽고 줄 세운 뒤 위의 4개만 모델에 넘긴다. `HYBRID_SEARCH=true`일 때만 쓴다. 기본은 `off`.
+- 둘 다 청크에 적힌 글만 읽는다. 점수가 같으면 RRF 순서, 점수를 못 받으면 RRF 순서 그대로 간다.
+- cross-encoder는 모델을 `rerank_models` 볼륨에 받아 둔다(이미지에는 넣지 않는다). 메모리를 많이 쓴다 — 워커(`WEB_CONCURRENCY`)마다 모델을 하나씩 올린다.
+
 ## 📂 구조
 
 ```
@@ -209,6 +221,7 @@ server/app/                  # fastapi-server API 서버
   main.py                    # FastAPI 조립 — lifespan에서 에이전트를 한 번 만든다
   agent.py                   # create_inhouse_agent(settings)
   retrieval.py               # 벡터DB 연결 · hybrid-search 문서 전체 하이브리드 검색기 (HYBRID_SEARCH=true일 때만 쓴다)
+  rerank.py                  # contextual-retrieval 리랭커 — 하이브리드 후보를 다시 줄 세운다 (RERANK=llm|cross-encoder일 때만 쓴다)
   config.py                  # 설정 (환경 변수) — 대화 기록 DB 주소 database_url (conversation-memory)
   schemas.py · routers/chat.py   # POST /chat (session_id로 대화를 이어 간다) · POST /chat/stream (SSE) · GET /sessions/{id}/messages
   inhouse_agent.py           # notebook-demo 에이전트를 그대로 옮긴 것 (고장 장면용)

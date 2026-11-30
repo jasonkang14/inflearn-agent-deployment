@@ -5,6 +5,7 @@
 
 - 하이브리드 끔: FAQ 확인(LLM 판정) → LLM이 고른 문서 → 그 문서 안에서 가져온 청크. 거리는 작을수록 가깝다.
 - 하이브리드 켬: 후보 청크마다 최종 순위 · RRF 점수 · BM25 순위와 점수 · dense 순위와 거리. 위의 4개만 모델에 간다.
+- 리랭커 켬(RERANK=llm|cross-encoder, contextual-retrieval): 리랭커 점수와 RRF 순위가 앞에 붙는다. 최종 순위는 리랭커 점수 순서다.
 - 서버 로그는 JSON 한 줄씩이다(tracing-baseline). 여기서는 message가 "retrieval"인 줄만 읽는다.
 """
 
@@ -28,7 +29,8 @@ def table(header: list[str], rows: list[list[str]], cut: int | None = None) -> N
 
 def show(record: dict) -> None:
     mode, step = record["mode"], record["step"]
-    print(f"\n── 하이브리드 {'끔' if mode == 'off' else '켬'} · {step} · {record['question'][:50]}")  # 켬은 에이전트가 고쳐 쓴 검색어다
+    reranked = mode == "hybrid" and bool(record["chunks"]) and "rerank" in record["chunks"][0]  # 점수를 못 받은 요청은 RRF 표 그대로
+    print(f"\n── 하이브리드 {'끔' if mode == 'off' else '켬'}{' · 리랭커 ' + record['rerank'] if reranked else ''} · {step} · {record['question'][:50]}")  # 켬은 에이전트가 고쳐 쓴 검색어다
     if step == "check_faq":
         print(f"   LLM 판정: {record['verdict']} → " + ("FAQ만 읽고 답한다" if record["verdict"] == "Yes" else "다른 문서를 고른다"))
     if step == "get_document_name":
@@ -43,8 +45,12 @@ def show(record: dict) -> None:
          str(c["dense_rank"] or "-"), f"{c['distance']:.3f}" if c["distance"] is not None else "-", c["source"], c["text"][:28]]  # 한 줄에 들어가게
         for c in chunks
     ]
+    header = ["최종", "RRF", "BM25 순위", "BM25 점수", "dense 순위", "거리", "문서", "청크"]
+    if reranked:  # 리랭커 점수 · RRF 순위를 최종 순위 바로 뒤에
+        header[1:1] = ["리랭커", "RRF 순위"]
+        rows = [[r[0], f"{c['rerank']:g}", str(c["rrf_rank"]), *r[1:]] for r, c in zip(rows, chunks, strict=True)]
     kept = sum(c["kept"] for c in chunks)
-    table(["최종", "RRF", "BM25 순위", "BM25 점수", "dense 순위", "거리", "문서", "청크"], rows, cut=kept if kept < len(rows) else None)
+    table(header, rows, cut=kept if kept < len(rows) else None)
 
 
 def main() -> None:

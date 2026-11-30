@@ -25,6 +25,7 @@ dependencies = [
     "langchain-community>=0.4.1",  # hybrid-search BM25Retriever
     "langchain-classic",  # hybrid-search EnsembleRetriever
     "rank-bm25",  # hybrid-search BM25Retriever가 쓰는 구현
+    "fastembed>=0.8",  # contextual-retrieval 리랭커(RERANK=cross-encoder) — ONNX로 CPU에서 돈다. torch가 없어도 된다
 ]
 
 [dependency-groups]

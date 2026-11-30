@@ -64,10 +64,11 @@ async def scored(store: Chroma, question: str, k: int = TOP_K, source: str | Non
     return [{"rank": i, "distance": round(distance, 3), **_chunk(doc)} for i, (doc, distance) in enumerate(found, 1)]
 
 
-async def explain_hybrid(hybrid: EnsembleRetriever, store: Chroma, question: str, k: int = TOP_K) -> list[dict]:
+async def explain_hybrid(hybrid: EnsembleRetriever, store: Chroma, question: str, k: int = TOP_K, rerank: dict[str, float] | None = None) -> list[dict]:
     """로그용 (hybrid-search) — 하이브리드가 청크를 고른 이유를 숫자로: 후보마다 BM25 순위·점수, dense 순위·거리, RRF 점수.
 
     순서는 EnsembleRetriever의 RRF가 매긴 그대로다(weighted_reciprocal_rank). RRF 점수 = 검색기마다 가중치 / (순위 + c)의 합.
+    contextual-retrieval: rerank(청크 글 → 리랭커 점수)를 주면 그 점수로 다시 줄 세운다. RRF 순위는 rrf_rank로 남는다.
     """
     keyword = hybrid.retrievers[0]
     bm25_docs = keyword.invoke(question)  # 하이브리드 안에서와 같은 호출 — 메모리 안에서 글자만 세니 공짜다
@@ -76,8 +77,9 @@ async def explain_hybrid(hybrid: EnsembleRetriever, store: Chroma, question: str
     dense_docs = [doc for doc, _ in dense_found]
     distance = {doc.page_content: d for doc, d in dense_found}
     ranks = [{doc.page_content: i for i, doc in enumerate(docs, 1)} for docs in (bm25_docs, dense_docs)]
+    fused = hybrid.weighted_reciprocal_rank([bm25_docs, dense_docs])
     rows = []
-    for final, doc in enumerate(hybrid.weighted_reciprocal_rank([bm25_docs, dense_docs]), 1):
+    for final, doc in enumerate(fused, 1):
         bm25_rank, dense_rank = (r.get(doc.page_content) for r in ranks)  # 그 검색기의 4등 안에 없으면 None
         rrf = sum(w / (r + hybrid.c) for w, r in zip(hybrid.weights, (bm25_rank, dense_rank), strict=True) if r)
         rows.append({
@@ -86,4 +88,8 @@ async def explain_hybrid(hybrid: EnsembleRetriever, store: Chroma, question: str
             "dense_rank": dense_rank, "distance": round(distance[doc.page_content], 3) if dense_rank else None,
             **_chunk(doc),
         })
+    if rerank is not None:  # 리랭커가 매긴 점수 순서로 — 점수가 같으면 RRF 순서 그대로 (app/rerank.py의 reorder와 같다)
+        scores = [rerank[doc.page_content] for doc in fused]
+        rows = [row | {"rrf_rank": row["rank"], "rerank": round(score, 4)} for score, row in sorted(zip(scores, rows, strict=True), key=lambda pair: -pair[0])]
+        rows = [row | {"rank": final, "kept": final <= k} for final, row in enumerate(rows, 1)]
     return rows

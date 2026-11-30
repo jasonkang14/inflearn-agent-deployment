@@ -30,6 +30,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 
 from app.cache import SemanticCache, cache_lookup
 from app.config import Settings
+from app.rerank import build_scorer, reorder, rerank_scores
 from app.retrieval import TOP_K, build_hybrid_retriever, build_vector_store, explain_hybrid, scored
 
 logger = logging.getLogger("app.retrieval")  # RETRIEVAL_LOG=true일 때만 쓴다 (hybrid-search)
@@ -185,14 +186,18 @@ Examples:
     # hybrid-search: 켜면 'FAQ 확인 → 문서 고르기 → 그 문서 안에서 검색'이 '문서 전체에서 하이브리드 검색' 한 단계가 된다
     if settings.hybrid_search:
         hybrid = build_hybrid_retriever(store)
+        scorer = build_scorer(settings)  # contextual-retrieval: RERANK=off면 None
 
         @tool
         async def search_documents(question: str) -> list[Document]:
             """Search all company documents, the FAQ included, for passages relevant to the question."""
-            if settings.retrieval_log:  # 후보 청크마다 BM25 · dense 순위와 RRF 점수
-                logger.info("retrieval", extra={"mode": "hybrid", "step": "search_documents", "question": question, "chunks": await explain_hybrid(hybrid, store, question)})
             # EnsembleRetriever는 두 검색기의 결과를 합쳐서 최대 2 × TOP_K개를 돌려준다 → 앞에서부터 TOP_K개만 쓴다
-            return (await hybrid.ainvoke(question))[:TOP_K]
+            found = await hybrid.ainvoke(question)
+            scores = await rerank_scores(scorer, question, found) if scorer else None  # 리랭커: 후보를 질문과 같이 다시 읽는다
+            if settings.retrieval_log:  # 후보 청크마다 BM25 · dense 순위와 RRF 점수 (리랭커를 켰으면 그 점수도)
+                rerank = dict(zip((doc.page_content for doc in found), scores, strict=True)) if scores else None
+                logger.info("retrieval", extra={"mode": "hybrid", "step": "search_documents", "question": question, "rerank": settings.rerank, "chunks": await explain_hybrid(hybrid, store, question, rerank=rerank)})
+            return (reorder(found, scores) if scores else found)[:TOP_K]
 
         tools, system_prompt = [search_documents], HYBRID_SYSTEM_PROMPT
     else:

@@ -10,6 +10,7 @@
 """
 
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings
 
@@ -71,4 +72,8 @@ class Settings(BaseSettings):
     # --- Contextual Retrieval (contextual-retrieval) ---
     # scripts/contextual_reindex.py가 청크마다 맥락 한 줄을 쓸 때 부르는 작은 모델
     small_llm_model: str = "gpt-5.4-mini"
+    # 리랭커: 하이브리드 후보(최대 8개)를 질문과 같이 다시 읽고 줄 세운 뒤 위의 4개만 쓴다 (app/rerank.py). HYBRID_SEARCH=true일 때만 쓴다
+    # off · llm(작은 모델이 후보를 한 번에 읽고 점수) · cross-encoder(리랭커 전용 모델, CPU). 기본은 꺼 둔다
+    rerank: Literal["off", "llm", "cross-encoder"] = "off"
+    rerank_cache_dir: str | None = None  # cross-encoder 모델(약 570MB)을 받아 둘 폴더. compose는 볼륨에 둔다 — 비우면 임시 폴더
     
