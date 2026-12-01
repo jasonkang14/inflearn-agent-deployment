@@ -4,12 +4,12 @@
     uv run python scripts/show_chunks.py               # 청크마다 한 줄: 컬렉션마다 붙인 글자 수 · 임베딩이 움직인 거리
     uv run python scripts/show_chunks.py --chunk 7     # 청크 하나를 컬렉션마다 통째로 (번호는 위 표의 번호)
     uv run python scripts/show_chunks.py --question "법인카드 사용 후 정산 기한은 언제까지인가요?"   # 질문 하나에 청크마다 순위 · 거리
-    uv run python scripts/show_chunks.py inhouse-collection inhouse-headings   # 컬렉션을 골라서 (첫 번째가 기준)
+    uv run python scripts/show_chunks.py inhouse-collection inhouse-contextual   # 컬렉션을 골라서 (첫 번째가 기준)
 
-- 컬렉션을 고르지 않으면 Chroma 서버의 컬렉션을 전부 본다. 서비스의 컬렉션(CHROMA_COLLECTION)이 기준이고, 나머지는 붙인 글이 짧은 것부터.
+- 컬렉션을 고르지 않으면 Chroma 서버의 컬렉션을 전부 본다. 서비스의 컬렉션(CHROMA_COLLECTION)이 기준이다.
 - 청크 번호는 기준 컬렉션에서 읽은 순서다. 컬렉션끼리는 원래 글(붙인 글을 뗀 것)로 짝을 맞춘다 — contextual_reindex.py가 id를 새로 만든다.
 - 붙인 글자 수는 contextual_reindex.py가 적어 둔 context_chars다(빈 줄 포함) — 원래 글자 수 + 붙인 글자 수 = 저장된 글자 수.
-- 거리는 Chroma의 l2(제곱 거리)라 작을수록 가깝다. 대조군이 0에 가까우면, 다른 컬렉션의 거리는 붙인 글 때문이다.
+- 거리는 Chroma의 l2(제곱 거리)라 작을수록 가깝다. 같은 글을 다시 임베딩만 해도 0.01 안쪽으로 움직인다(11-30 실측) → 그보다 큰 거리는 붙인 글 때문이다.
 - --question은 문서 전체에서 벡터 검색만 한다. 하이브리드 검색에서 임베딩이 바꾸는 쪽이다.
 """
 
@@ -34,9 +34,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "server"))
 from app.config import Settings
 from app.retrieval import TOP_K
 
-# 같은 폴더의 스크립트에서 가져온다 — 제목 칸은 색인할 때 붙인 것과 같게, 표는 한글 폭을 맞춘 것 그대로
-from contextual_reindex import HEADING_KEYS
+# 같은 폴더의 스크립트에서 가져온다 — 한글 폭을 맞춘 표 그대로
 from show_retrieval import table
+
+# 원래 컬렉션의 메타데이터에서 제목이 든 칸, 바깥쪽부터. 칸은 Markdown 제목의 단계(# · ## · ###)라서 문서마다 장이 들기도 하고 조가 들기도 한다
+HEADING_KEYS = ("doc_title", "title", "chapter", "section")
 
 
 def load(client: chromadb.ClientAPI, name: str) -> dict[str, dict]:
@@ -118,8 +120,8 @@ def main(args: argparse.Namespace) -> int:
     names = args.collections or on_server
     loaded = {name: load(client, name) for name in names}
     if not args.collections:
-        # 서비스의 컬렉션이 기준이고, 나머지는 붙인 글이 짧은 것부터 — 아무것도 안 붙인 대조군 → 제목 → LLM이 쓴 맥락
-        others = sorted((n for n in names if n != settings.chroma_collection), key=lambda n: np.mean([c["added"] for c in loaded[n].values()]))
+        # 서비스의 컬렉션이 기준이고, 나머지는 서버가 돌려준 순서대로
+        others = [n for n in names if n != settings.chroma_collection]
         names = [settings.chroma_collection, *others] if settings.chroma_collection in loaded else others
     skipped = [name for name in names[1:] if loaded[name].keys() != loaded[names[0]].keys()]  # 다른 청크로 만든 컬렉션은 짝을 맞출 수 없다
     for name in skipped:
