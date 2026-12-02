@@ -73,7 +73,8 @@ def _cross_encoder_scorer(settings: Settings) -> Scorer:
     model = TextCrossEncoder(CROSS_ENCODER, cache_dir=settings.rerank_cache_dir)  # 없으면 여기서 받는다 — 서버 기동이 그만큼 늦다
 
     def run(question: str, docs: list[Document]) -> list[float]:
-        logits = model.rerank(question, [doc.page_content for doc in docs])
+        # 하나씩 읽는다 — 8개를 한 묶음으로 읽으면 긴 청크(약 1천 토큰) 탓에 메모리를 2GB 넘게 더 써서 4GB VM에서 서버가 죽었다
+        logits = model.rerank(question, [doc.page_content for doc in docs], batch_size=1)
         return [1 / (1 + math.exp(-x)) for x in logits]  # 0~1로 — 모델 카드의 normalize와 같은 시그모이드
 
     async def score(question: str, docs: list[Document]) -> list[float]:
