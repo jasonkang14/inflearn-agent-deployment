@@ -41,7 +41,7 @@ async def ask_judge(rows: list[dict], model: str) -> tuple[np.ndarray, np.ndarra
     """쌍마다 '이 답을 내줘도 되나'를 RUNS번 묻는다. 된다고 한 횟수(같은 뜻 · 다른 질문)와 판정 한 번의 시간을 돌려준다."""
     with GOLDEN.open(encoding="utf-8") as f:
         answers = {row["question"]: row["answer"] for row in csv.DictReader(f)}
-    judge = build_judge(Settings().model_copy(update={"cache_judge_model": model}))
+    judge = build_judge(model)
     slots = asyncio.Semaphore(8)  # 한꺼번에 84개를 보내지 않는다
     seconds = []
 

@@ -33,8 +33,9 @@ class RoutedState(AgentState):
     difficulty: NotRequired[str]  # 이번 턴의 난이도 — classify가 적고 pick_model이 읽는다
 
 
-def route_by_difficulty(small_llm: ChatOpenAI) -> list:
+def route_by_difficulty(small_llm_model: str) -> list:
     """미들웨어 둘을 돌려준다: 난이도를 적는 것, 그 난이도로 모델을 바꾸는 것. 분류도 작은 모델이 한다."""
+    small_llm = ChatOpenAI(model=small_llm_model, use_responses_api=True, temperature=1)
     classifier = small_llm.with_structured_output(Difficulty)
 
     @before_agent(state_schema=RoutedState)  # 요청마다 한 번. 돌려준 값이 대화 상태에 더해진다

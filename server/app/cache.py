@@ -46,9 +46,9 @@ def build_cache(settings: Settings) -> SemanticCache:
     )
 
 
-def cache_lookup(cache: SemanticCache, settings: Settings):
+def cache_lookup(cache: SemanticCache, judge_model: str | None):
     """에이전트가 시작할 때 캐시를 찾는 미들웨어. 끝날 때 넣는 미들웨어는 없다."""
-    judge = build_judge(settings) if settings.cache_judge else None  # redis-cache: 켜면 찾은 답을 내주기 전에 작은 모델이 한 번 더 본다
+    judge = build_judge(judge_model) if judge_model else None  # redis-cache: 모델을 넘기면(CACHE_JUDGE=true) 찾은 답을 내주기 전에 그 모델이 한 번 더 본다
 
     # LangChain 문서(Middleware → Agent jumps): 돌려준 값에 jump_to="end"가 있으면 모델을 부르지 않고 끝으로 간다
     @before_agent(state_schema=CachedState, can_jump_to=["end"])
