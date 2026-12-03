@@ -67,3 +67,6 @@ services:
 
 volumes:
   chat_history_pgdata:
+
+# 폴더 이름과 상관없이 프로젝트 이름을 고정한다 — main의 다른 강의 폴더에서 띄워도 포트가 겹치지 않는다
+name: inflearn-agent-deployment
