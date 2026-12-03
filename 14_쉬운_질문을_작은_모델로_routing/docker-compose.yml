@@ -20,6 +20,9 @@ services:
       CHROMA_HOST: chroma
       CHROMA_COLLECTION: ${CHROMA_COLLECTION:-inhouse-collection}  # contextual-retrieval: 다시 색인한 컬렉션으로 옮겨 탄다 — CHROMA_COLLECTION=inhouse-contextual docker compose up -d
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}  # uvicorn이 읽는 워커 수 — WEB_CONCURRENCY=4 docker compose up -d
+      LLM_MODEL: ${LLM_MODEL:-gpt-5.4}  # model-routing: 모델을 바꿔서 띄워 본다 — LLM_MODEL=gpt-5.4-mini docker compose up -d
+      SMALL_LLM_MODEL: ${SMALL_LLM_MODEL:-gpt-5.4-mini}  # model-routing: 라우터가 쉬운 질문을 보내는 모델
+      ROUTING: ${ROUTING:-false}  # model-routing: true면 쉬운 질문은 작은 모델이 답한다
       REDIS_URL: redis://redis:6379
       SEMANTIC_CACHE: ${SEMANTIC_CACHE:-true}  # redis-cache: false면 캐시를 거치지 않는다
       CACHE_DISTANCE: ${CACHE_DISTANCE:-0.30}  # redis-cache: 이 거리 안의 질문이면 같은 질문으로 본다
@@ -28,7 +31,6 @@ services:
       RETRIEVAL_LOG: ${RETRIEVAL_LOG:-false}  # hybrid-search: true면 청크를 고른 이유를 로그에 남긴다 (scripts/show_retrieval.py로 본다)
       RERANK: ${RERANK:-off}  # contextual-retrieval: llm | cross-encoder면 하이브리드 후보를 리랭커가 다시 줄 세운다 (HYBRID_SEARCH=true와 같이 쓴다)
       RERANK_CACHE_DIR: /models  # contextual-retrieval: cross-encoder 모델을 아래 볼륨에 받아 둔다 — 컨테이너를 다시 만들어도 다시 받지 않는다
-      SYSTEM_PROMPT_FILE: ${SYSTEM_PROMPT_FILE:-}  # online-eval: 후보 지시문으로 띄워 본다 — SYSTEM_PROMPT_FILE=v2.txt docker compose up -d --build
       HISTORY_TURNS: ${HISTORY_TURNS:-3}  # prompt-caching: 모델에 보내는 대화 턴 수 — HISTORY_TURNS=100 docker compose up -d 면 사실상 자르지 않는다
       REFERENCE_BLOCK: ${REFERENCE_BLOCK:-true}  # prompt-caching: 고정 문서 목차를 붙여 캐시 문턱을 넘겨 본다 
     volumes:

@@ -17,6 +17,7 @@
 | `redis-cache` | Redis를 활용한 캐싱 — 누가 맞다고 한 답만 캐시에 넣고, 그 질문은 모델을 부르지 않는다. 문턱은 재서 고른다. 찾은 답을 내줘도 되는지 작은 모델이 한 번 더 보는 것도 나란히 잰다 (`app/cache.py` · `routers/feedback.py` · `scripts/seed_cache.py` · `scripts/cache_sweep.py` · `CACHE_DISTANCE` · `app/cache_judge.py` · `CACHE_JUDGE` · `scripts/cache_sweep.py --judge`) |
 | `hybrid-search` | 하이브리드 검색 — 검색기만 재는 스크립트, 문서 전체 하이브리드 검색은 재 보고 꺼 둔다 (`scripts/retrieval_eval.py` · `build_hybrid_retriever` · `HYBRID_SEARCH`) |
 | `contextual-retrieval` | Contextual Retrieval을 통한 검색 효율 개선 — 청크 앞에 LLM이 쓴 맥락을 붙여 새 컬렉션에 색인하고, 원래 컬렉션과 견준다. 한 문항은 여러 번 물어서 가린다. RRF 뒤에 리랭커(작은 LLM · 전용 모델)를 붙여 볼 수 있다 — 재 보고 꺼 둔다 (`scripts/contextual_reindex.py` · `scripts/show_chunks.py` · `scripts/ask_repeat.py` · `CHROMA_COLLECTION` · `app/rerank.py` · `RERANK`) |
+| `model-routing` | 쉬운 질문을 작은 모델로 routing — 비용은 내려가지만 어려운 문항 정확도도 내려가서 재 보고 끈다 (`app/routing.py` · `ROUTING` · `LLM_MODEL`) |
 | `online-eval` | 온라인 평가를 통한 프롬프트 개선 루프 — 서비스에 들어온 질문을 정답 없이 채점하고, 떨어진 답으로 지시문 후보를 만들어, 같은 질문으로 다시 재서 더 나을 때만 바꾼다 (`scripts/online_eval.py` · `scripts/prompt_improve.py` · `SYSTEM_PROMPT_FILE`) |
 
 ## 🚀 시작하기
@@ -206,6 +207,14 @@ docker compose logs app --no-log-prefix --since 2m | uv run python scripts/show_
 - 둘 다 청크에 적힌 글만 읽는다. 점수가 같으면 RRF 순서, 점수를 못 받으면 RRF 순서 그대로 간다.
 - cross-encoder는 모델을 `rerank_models` 볼륨에 받아 둔다(이미지에는 넣지 않는다). 메모리를 많이 쓴다 — 워커(`WEB_CONCURRENCY`)마다 모델을 하나씩 올린다.
 
+### 모델 라우팅 — 쉬운 질문은 작은 모델로 (`model-routing`)
+
+```bash
+LLM_MODEL=gpt-5.4-mini docker compose up -d      # 에이전트의 모델을 통째로 바꿔서 띄운다 (기본 gpt-5.4)
+ROUTING=true docker compose up -d                # 질문 난이도 라우터를 켠다 (기본 꺼짐)
+docker compose logs app --no-log-prefix | jq -Rr 'fromjson? | select(.message == "routed") | .difficulty' | sort | uniq -c   # 분류 결과 세기
+```
+
 ### 들어온 질문으로 채점하고, 지시문 후보를 재 보기 (`online-eval`)
 
 ```bash
@@ -263,6 +272,7 @@ scripts/show_chunks.py       # contextual-retrieval 같은 청크를 컬렉션�
 scripts/ask_repeat.py        # contextual-retrieval 한 문항을 여러 번 물어 몇 번 맞는지 센다 — 스코어보드와 같은 자리에서 묻고 같은 채점기로 채점
 scripts/retrieval_eval.py    # hybrid-search 검색기만 재기 — 상위 k개 안에 근거(datasets/retrieval_evidence.csv)가 있나
 scripts/show_retrieval.py    # hybrid-search 검색 로그(RETRIEVAL_LOG=true)를 표로 — 청크를 왜 골랐는지 거리 · BM25 · RRF로
+server/app/routing.py        # model-routing 질문 난이도 라우터 (ROUTING=true일 때만 쓴다)
 scripts/online_eval.py       # online-eval 서비스에 들어온 요청(chat 런)을 정답 없이 채점 — openevals의 기준, LangSmith 피드백
 scripts/prompt_improve.py    # online-eval 떨어진 답으로 지시문 후보를 만들고(propose), 채점한 질문을 다시 보낸다(replay)
 server/app/prompts/          # online-eval 바꿔 볼 지시문 파일을 두는 곳 (SYSTEM_PROMPT_FILE로 고른다)

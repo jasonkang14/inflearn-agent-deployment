@@ -25,7 +25,7 @@ async def read_trace(client: Client, project_id: str, run_id: str) -> list:
             project_ids=[project_id],
             trace_id=run_id,
             min_start_time=datetime.now(UTC) - timedelta(days=30),  # 기본값은 최근 하루뿐이다
-            selects=["ID", "NAME", "RUN_TYPE", "STATUS", "START_TIME", "LATENCY_SECONDS"],
+            selects=["ID", "NAME", "RUN_TYPE", "STATUS", "START_TIME", "LATENCY_SECONDS", "METADATA"],
         )
         runs = list(page.items)
         root = next((r for r in runs if r.id == run_id), None)
@@ -49,7 +49,8 @@ async def main(run_id: str) -> None:
     leaves = sorted((r for r in runs if r.run_type in LEAVES), key=lambda r: r.start_time)
     for r in leaves:
         indent = "" if r.run_type == "tool" else "  "
-        print(f"{r.latency_seconds:6.2f}초  {indent}{r.run_type:<10}{r.name}")
+        model = (r.metadata or {}).get("ls_model_name", "") if r.run_type == "llm" else ""  # model-routing: 이 호출이 어느 모델로 갔나
+        print(f"{r.latency_seconds:6.2f}초  {indent}{r.run_type:<10}{r.name}  {model}".rstrip())
 
     # tool 시간에는 안에서 부른 llm·retriever 시간이 이미 들어 있어서, 두 번 세지 않도록 합계에 넣지 않는다
     total = defaultdict(float)

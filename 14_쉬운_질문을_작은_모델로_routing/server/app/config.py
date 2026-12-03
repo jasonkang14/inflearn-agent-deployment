@@ -77,10 +77,6 @@ class Settings(BaseSettings):
     rerank: Literal["off", "llm", "cross-encoder"] = "off"
     rerank_cache_dir: str | None = None  # cross-encoder 모델(약 570MB)을 받아 둘 폴더. compose는 볼륨에 둔다 — 비우면 임시 폴더
 
-    # --- 지시문 (online-eval) ---
-    # 지정하면 server/app/prompts/ 안의 그 파일을 지시문으로 쓴다 (SYSTEM_PROMPT_FILE=v2.txt). 비워 두면 app/agent.py에 적힌 지시문이다
-    system_prompt_file: str = ""
-
     # --- 모델 라우팅 (model-routing) ---
     # 켜면 요청마다 난이도를 분류해서, 쉬운 질문은 small_llm_model이 답한다
     routing: bool = False

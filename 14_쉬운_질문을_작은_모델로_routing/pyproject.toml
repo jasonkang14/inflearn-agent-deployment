@@ -34,7 +34,6 @@ dev = [
     "playwright>=1.48",  # react-client 창 2개 데모 자동화 (scripts/two_windows.py) — uv run playwright install chromium
     "pandas>=2.2",  # tracing-baseline 골든 데이터셋·스코어보드 (호스트 측정 도구 — 이미지에는 안 들어간다)
     "flashrank>=0.2.10",  # hybrid-search 재순위 실험 (scripts/retrieval_eval.py --rerank) — 서비스 이미지에는 안 들어간다
-    "openevals>=0.2",  # online-eval 정답 없이 채점하는 기준(LLM-as-judge) — scripts/online_eval.py. 서비스 이미지에는 안 들어간다
 ]
 
 [tool.uv]
