@@ -16,8 +16,6 @@ from langchain_openai import ChatOpenAI
 from openai import OpenAIError
 from pydantic import BaseModel, Field
 
-from app.config import Settings
-
 logger = logging.getLogger("app.cache")
 
 
@@ -40,9 +38,9 @@ Say false if the CACHED answer is about a different subject, place, person, cond
 )
 
 
-def build_judge(settings: Settings):
+def build_judge(model: str):
     """판정 함수를 돌려준다. 캐시의 lookup이 답을 내주기 직전에 부른다."""
-    chain = JUDGE_PROMPT | ChatOpenAI(model=settings.cache_judge_model, use_responses_api=True, temperature=1).with_structured_output(Verdict)
+    chain = JUDGE_PROMPT | ChatOpenAI(model=model, use_responses_api=True, temperature=1).with_structured_output(Verdict)
 
     async def judge(question: str, hit: dict) -> bool:
         """hit은 캐시에서 찾은 항목이다. prompt가 그때의 질문, response가 그때의 답이다."""

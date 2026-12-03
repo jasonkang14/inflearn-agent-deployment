@@ -224,9 +224,9 @@ Examples:
 
     middleware = [keep_recent_turns(settings.history_turns)]  # prompt-caching
     if settings.routing:  # model-routing: 켜면 요청마다 난이도를 분류해서 쉬운 질문은 작은 모델이 답한다. 분류도 작은 모델이 한다
-        middleware += route_by_difficulty(ChatOpenAI(model=settings.small_llm_model, use_responses_api=True, temperature=1))
+        middleware += route_by_difficulty(settings.small_llm_model)
     if cache is not None:  # redis-cache: 대화의 첫 질문에 확인된 답이 캐시에 있으면 모델을 부르지 않고 그 답을 돌려준다
-        middleware.append(cache_lookup(cache, settings))
+        middleware += [cache_lookup(cache, settings.cache_judge_model if settings.cache_judge else None)]
 
     return create_agent(
         model=llm,
