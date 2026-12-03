@@ -1,0 +1,4 @@
+stage,cost_usd,input_tokens,cached_share,latency_p50_s,ttft_s,rps,accuracy,retrieval_recall,note
+tracing-baseline,0.015285,13403,0.691,9.901,8.996,0.38,0.725,0.9,
+prompt-caching,0.018691,15346,0.656,9.578,8.642,0.363,0.8,0.875,
+prompt-caching batch,0.001144,15346,0.656,9.578,8.642,0.363,0.8,0.875,배치 채점 · 판정 같음 36/40 · 비용 = 배치 채점 40문항 $0.0458 (동기 $0.0915)

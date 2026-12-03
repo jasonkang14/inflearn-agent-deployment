@@ -1,0 +1,21 @@
+question,answer,source,difficulty,reason
+정기 건강 검진은 1년에 몇 번 받을 수 있나요?,"매년 1회 정기 건강 검진을 받을 수 있으며, 검진 비용은 회사가 100% 부담합니다.",employee_benefits_and_welfare_guide,simple,한 문서의 사실 하나
+사전 등록된 동호회 활동비로 이번 달에 15만원을 썼어요. 회사에서 얼마를 돌려받나요?,"동호회 활동 비용의 50%를 월 최대 100,000원까지 지원하므로, 15만원의 50%인 75,000원을 받습니다. 사전에 등록된 동호회 활동만 지원됩니다.",employee_handbook_and_hr_policy/employee_benefits_and_welfare_guide,complex,문서 2개 · 비율과 상한 계산 (50%는 인사 정책에만 있다)
+월급은 매달 며칠에 들어오나요?,"급여는 매월 25일에 지급되며, 지급일이 공휴일이면 전 영업일에 지급됩니다.",employee_handbook_and_hr_policy,simple,한 문서의 사실 하나
+"올해 처음으로 외부 교육을 듣는데 수강료가 60만원이고, 직무 자격증 시험 응시료로 12만원을 냈어요. 합쳐서 얼마를 지원받을 수 있나요?","외부 교육은 비용의 50%를 연간 최대 200,000원까지 지원하므로 60만원의 50%인 300,000원이 아니라 200,000원을 받습니다. 자격증 응시료는 최대 100,000원까지라 100,000원을 받습니다. 합계 300,000원입니다.",employee_benefits_and_welfare_guide,complex,상한 두 개에 걸친 계산
+신입 사원의 수습 기간은 얼마나 되나요?,신규 채용 직원은 3개월의 수습 기간을 거칩니다.,employee_handbook_and_hr_policy,simple,한 문서의 사실 하나
+저는 사원인데 팀 회식비를 법인카드로 결제하고 술도 시키려고 해요. 가능한가요?,"법인카드는 팀장급 이상만 신청할 수 있어 사원은 법인카드를 신청할 수 없습니다. 법인카드로 주류를 사려면 업무 만찬일 때 사전 승인을 받아야 하고, 사용 후 3영업일 안에 영수증을 첨부해 정산해야 합니다.",expense_management_guide,complex,직급 조건 · 예외 규정
+비밀번호는 얼마마다 바꿔야 하나요?,"비밀번호는 3개월마다 변경해야 하며, 같은 비밀번호를 다시 쓸 수 없습니다.",it_support_guide,simple,한 문서의 규칙 하나
+"출장 중에 호텔비는 법인카드로, 택시비는 제 돈으로 냈어요. 각각 언제까지 정산해야 하나요?","법인카드로 낸 호텔비는 사용 후 3영업일 안에 영수증을 첨부해 정산해야 하고, 개인이 낸 택시비 같은 일반 경비는 사용 후 5영업일 안에 정산을 마쳐야 합니다. 택시비는 업무 목적일 때 실비 정산하며 영수증이 필수입니다.",expense_management_guide,complex,규정 두 개 비교 (3영업일 vs 5영업일)
+통신비는 한 달에 얼마 지원되나요?,"매월 50,000원이 급여와 함께 지급됩니다.",employee_benefits_and_welfare_faq/employee_benefits_and_welfare_guide/employee_handbook_and_hr_policy,simple,FAQ에 있는 사실 하나
+"외부 업체와 계약을 맺으려는데, 금액이 500만원일 때와 800만원일 때 최종 승인자가 달라지나요?","달라집니다. 500만원은 '50만원 초과~500만원' 구간이라 팀장 검토, 부서장 승인 후 본부장이 최종 승인합니다. 800만원은 '500만원 초과' 구간이라 팀장·부서장 검토, 본부장 승인 후 대표이사가 최종 승인합니다.",delegation_of_authority,complex,금액 구간 비교 (경계값)
+도서 구입비는 1년에 얼마까지 쓸 수 있나요?,"직무 관련 도서 구입비는 1인당 연간 100,000원까지이며, 사전 승인 후 지출할 수 있습니다.",expense_management_guide,simple,한 문서의 사실 하나
+"이번 달에 지각을 6번 했어요. 어떻게 처리되고, 징계도 받을 수 있나요?","지각 3회는 결근 1회로 처리되므로 지각 6번은 결근 2회로 처리됩니다. 지각·결근 반복은 징계 사유이고, 징계는 경고·감봉·정직·해고로 나뉩니다. 징계 대상자는 소명할 수 있으며 최종 결정은 징계위원회가 내립니다.",employee_handbook_and_hr_policy/legal_and_compliance_policy,complex,조건 계산 · 조항 여러 개
+전결 기록은 몇 년 동안 보관되나요?,모든 전결 기록은 사내 시스템에 3년간 보관됩니다.,delegation_of_authority,simple,한 문서의 사실 하나
+다음 달 말에 퇴사하려고 해요. 언제까지 무엇을 해야 하나요?,"퇴사일 최소 1개월 전, 즉 이번 달 말까지 사직서를 내고 퇴사일 전까지 업무 인수인계를 마쳐야 합니다. 회사 장비는 IT 지원팀에 반납하고 데이터 초기화를 확인하며, 퇴사 후 1개월 안에 모든 회사 자산을 반납해야 합니다. 기밀 유지 의무는 퇴사 후에도 유지됩니다.",employee_handbook_and_hr_policy/it_support_guide/legal_and_compliance_policy,complex,문서 3개
+IT 24시간 응급 지원 전화번호가 뭐예요?,"24시간 응급 지원 전화번호는 02-1234-5679이며, 서버 다운·데이터 손실 같은 긴급 상황에 씁니다.",it_support_guide,simple,한 문서의 사실 하나
+유럽으로 3박 4일 출장을 가요. 숙박비와 식비 상한을 합치면 최대 얼마까지 쓸 수 있나요?,"유럽 숙박비 상한은 1박 150 EUR이라 3박이면 450 EUR이고, 식비 상한은 하루 80 EUR이라 4일이면 320 EUR입니다. 합치면 최대 770 EUR입니다.",expense_management_guide,complex,지역 조건 · 계산
+성희롱 예방 교육은 얼마나 자주 하나요?,회사는 매년 1회 성희롱 예방 교육을 실시합니다.,employee_handbook_and_hr_policy/legal_and_compliance_policy,simple,한 문서의 사실 하나
+"입사한 지 5년 됐어요. 올해 연차는 며칠이고, 다 못 쓰면 내년으로 넘길 수 있나요?",근속 4~6년은 연차 17일이 지급됩니다. 연차는 해당 연도에 사용해야 하며 이월은 안 됩니다.,employee_benefits_and_welfare_guide/employee_handbook_and_hr_policy/employee_benefits_and_welfare_faq,complex,문서 2개 (FAQ 표에는 4~6년 구간이 없다)
+직원 식사비는 한 달에 얼마까지 지원되나요?,"사내 카페테리아를 제공하거나 식사비를 월 최대 150,000원까지 지원합니다.",employee_benefits_and_welfare_guide,simple,한 문서의 사실 하나
+외부 협력사에 고객 정보가 들어 있는 파일을 보내야 해요. 어떻게 보내야 하나요?,"고객 정보는 기밀 정보이므로 외부로 보낼 때는 보안 메일이나 암호화된 파일을 써야 합니다. 파일 공유는 사내 승인된 클라우드 시스템으로 하고, 외부 공유 시 비밀번호 보호나 링크 만료 설정이 필수입니다.",legal_and_compliance_policy/it_support_guide,complex,문서 2개

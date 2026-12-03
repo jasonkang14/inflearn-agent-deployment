@@ -1,0 +1,73 @@
+# AI 에이전트 배포와 최적화 (노트북에서 실서비스까지)
+
+인프런 「AI 에이전트 배포와 최적화」 강의의 실습 저장소입니다. 회차마다 브랜치가 있고, 브랜치에는 그 회차까지의 코드만 있습니다. `main`에는 강의마다 폴더가 하나씩 있고, 폴더 안은 그 강의의 브랜치와 같습니다.
+
+| 브랜치 | 회차 |
+|---|---|
+| `notebook-demo` | 데모와 서비스의 간극 — 노트북에서만 도는 사내 문서 Q&A 에이전트 |
+| `fastapi-server` | FastAPI로 감싸기 — 같은 에이전트를 `server/`의 API 서버로 |
+| `react-client` | 클라이언트 붙이기 — CORS와 동시 요청 (`client/`의 React 앱 · `CORSMiddleware` · `await agent.ainvoke`) |
+| `conversation-memory` | 데이터베이스 연결하기 — 재시작해도 이어지는 세션 (`session_id` → `thread_id` · `AsyncPostgresSaver` · `GET /sessions/{id}/messages`) |
+| `streaming` | 스트리밍과 진행 상황 — 만드는 대로 흘려보내기 (`POST /chat/stream` · FastAPI `EventSourceResponse` · 도구 진행 이벤트 · 끊긴 실행 이어서 끝내기) |
+
+## 🚀 시작하기
+
+```bash
+uv sync                      # 의존성 설치
+cp .env.sample .env          # OPENAI_API_KEY, LANGSMITH_API_KEY, LANGSMITH_PROJECT 입력
+```
+
+### 노트북 (`notebook-demo`)
+
+`1.1 데모와 서비스의 간극 - 상태·동시성·장애·패키징.ipynb`를 열고 커널로 `.venv`를 고른 뒤 위에서부터 실행합니다.
+
+### 서버 (`fastapi-server`)
+
+```bash
+cp -R inhouse_collection server/   # 처음 한 번 — 서버가 여는 벡터DB (git에 올리지 않는다)
+cd server
+uv run uvicorn app.main:app        # http://localhost:8000/docs
+```
+
+```bash
+curl -X POST localhost:8000/chat -H 'Content-Type: application/json' -d '{"message": "출장 식비 한도가 얼마인가요?"}'
+```
+
+### 대화 기록 저장소 (Postgres · `conversation-memory`)
+
+서버보다 먼저, Docker로 Postgres 하나를 띄웁니다 (대화 기록은 볼륨 `chat_history_pgdata`에 남습니다):
+
+```bash
+docker run -d --name chat-history-postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=chat_history \
+  -p 5432:5432 -v chat_history_pgdata:/var/lib/postgresql/data postgres:17-alpine
+```
+
+다음부터는 `docker start chat-history-postgres`로 다시 켭니다.
+
+### 클라이언트 (`react-client`)
+
+서버를 띄워 둔 채로 다른 터미널에서:
+
+```bash
+cd client
+npm install
+npm run dev                        # http://localhost:5173
+```
+
+## 📂 구조
+
+```
+1.1 데모와 서비스의 간극 - 상태·동시성·장애·패키징.ipynb  # notebook-demo 노트북
+agents/inhouse_agent.py      # 이전 강의의 에이전트 (노트북 셀 스타일)
+documents/                   # 사내 문서 7종
+datasets/sampled_golden_dataset.csv   # 골든 데이터셋 14문항
+inhouse_collection/          # 사전 구축 Chroma 벡터DB (문서 7종 임베딩)
+server/app/                  # fastapi-server API 서버
+  main.py                    # FastAPI 조립 — lifespan에서 에이전트를 한 번 만든다
+  agent.py                   # create_inhouse_agent(settings)
+  retrieval.py               # 벡터DB 연결
+  config.py                  # 설정 (환경 변수) — 대화 기록 DB 주소 database_url (conversation-memory)
+  schemas.py · routers/chat.py   # POST /chat (session_id로 대화를 이어 간다) · POST /chat/stream (SSE) · GET /sessions/{id}/messages
+  inhouse_agent.py           # notebook-demo 에이전트를 그대로 옮긴 것 (고장 장면용)
+client/src/App.jsx           # react-client React 클라이언트 (Vite)
+```

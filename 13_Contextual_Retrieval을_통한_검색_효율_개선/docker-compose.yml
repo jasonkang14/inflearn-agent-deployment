@@ -1,0 +1,97 @@
+# docker-compose — 스택 전체를 명령 한 번에: docker compose up -d --build
+#
+# app      : FastAPI 에이전트 (docker-image 이미지)
+# postgres : 대화 기록 (conversation-memory) — 볼륨에 남는다
+# chroma   : 벡터DB — 앱 워커가 몇 개든 HTTP로 같은 DB를 본다
+# redis    : 시맨틱 캐시 (redis-cache) — 앱 워커가 몇 개든, 재시작해도 같은 캐시를 본다
+#
+# ⚠️ 코드를 고친 뒤 `up -d`만 하면 옛 이미지가 그대로 뜬다 — `--build`를 붙인다.
+# ⚠️ .env에 없는 호스트 환경 변수는 컨테이너로 안 들어간다 — 아래 environment에 적은 것과 .env만 들어간다.
+
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file: .env  # 키는 여전히 이미지 밖에 있다
+    environment:
+      # 컨테이너끼리는 서비스 이름으로 부른다. localhost는 컨테이너 자신이다
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/chat_history
+      CHROMA_HOST: chroma
+      CHROMA_COLLECTION: ${CHROMA_COLLECTION:-inhouse-collection}  # contextual-retrieval: 다시 색인한 컬렉션으로 옮겨 탄다 — CHROMA_COLLECTION=inhouse-contextual docker compose up -d
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}  # uvicorn이 읽는 워커 수 — WEB_CONCURRENCY=4 docker compose up -d
+      REDIS_URL: redis://redis:6379
+      SEMANTIC_CACHE: ${SEMANTIC_CACHE:-true}  # redis-cache: false면 캐시를 거치지 않는다
+      CACHE_DISTANCE: ${CACHE_DISTANCE:-0.30}  # redis-cache: 이 거리 안의 질문이면 같은 질문으로 본다
+      CACHE_JUDGE: ${CACHE_JUDGE:-false}  # redis-cache: true면 캐시에서 찾은 답을 작은 모델이 한 번 더 본다 (CACHE_DISTANCE=0.30과 같이 쓴다)
+      HYBRID_SEARCH: ${HYBRID_SEARCH:-false}  # hybrid-search: true면 문서 전체에서 하이브리드 검색
+      RETRIEVAL_LOG: ${RETRIEVAL_LOG:-false}  # hybrid-search: true면 청크를 고른 이유를 로그에 남긴다 (scripts/show_retrieval.py로 본다)
+      RERANK: ${RERANK:-off}  # contextual-retrieval: llm | cross-encoder면 하이브리드 후보를 리랭커가 다시 줄 세운다 (HYBRID_SEARCH=true와 같이 쓴다)
+      RERANK_CACHE_DIR: /models  # contextual-retrieval: cross-encoder 모델을 아래 볼륨에 받아 둔다 — 컨테이너를 다시 만들어도 다시 받지 않는다
+      HISTORY_TURNS: ${HISTORY_TURNS:-3}  # prompt-caching: 모델에 보내는 대화 턴 수 — HISTORY_TURNS=100 docker compose up -d 면 사실상 자르지 않는다
+      REFERENCE_BLOCK: ${REFERENCE_BLOCK:-true}  # prompt-caching: 고정 문서 목차를 붙여 캐시 문턱을 넘겨 본다 
+    volumes:
+      - rerank_models:/models  # contextual-retrieval: 리랭커 모델(약 570MB)은 이미지에 넣지 않는다
+    depends_on:
+      postgres:
+        condition: service_healthy
+        restart: true  # 앱은 Postgres 연결 하나를 평생 쓴다 → compose로 Postgres를 재시작하면 앱도 같이 재시작한다
+      chroma:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    # stop은 처리 중인 요청을 끝내고 내려간다. 기본 10초를 넘으면 SIGKILL인데 에이전트 요청은 10초를 넘기도 한다
+    stop_grace_period: 30s
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: chat_history
+    volumes:
+      - chat_history_pgdata:/var/lib/postgresql/data  # down 해도 대화 기록이 남는다 (down -v는 지운다)
+    healthcheck:
+      # -h 127.0.0.1: TCP로 묻는다. 첫 초기화 중의 임시 서버는 소켓만 열어서 통과하지 못한다
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  chroma:
+    image: chromadb/chroma:1.5.9  # 앱의 chromadb 버전과 맞춘다 (pyproject.toml) — 클라이언트가 확인해 주지 않는다
+    ports:
+      - "127.0.0.1:8001:8000"  # hybrid-search: 호스트의 측정 스크립트가 같은 서버에 붙는다. 이 컴퓨터 안에서만 열린다 (8000은 앱이 쓴다)
+    volumes:
+      # 긴 형식: 폴더가 없으면 빈 폴더를 만들지 않고 바로 실패한다
+      - type: bind
+        source: ./server/inhouse_collection
+        target: /data
+        bind:
+          create_host_path: false
+    healthcheck:
+      # 이 이미지에는 curl·wget·python이 없다 → bash로 포트가 열렸는지만 본다
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8000"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:8-alpine  # redis-cache: 벡터 검색(FT.SEARCH)이 기본으로 들어 있는 건 8부터다. 7에는 없다
+    ports:
+      - "127.0.0.1:6379:6379"  # redis-cache: 호스트의 scripts/seed_cache.py가 붙는다. 이 컴퓨터 안에서만 열린다
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  chat_history_pgdata:
+  rerank_models:
+
+# 폴더 이름과 상관없이 프로젝트 이름을 고정한다 — main의 다른 강의 폴더에서 띄워도 포트가 겹치지 않는다
+name: inflearn-agent-deployment

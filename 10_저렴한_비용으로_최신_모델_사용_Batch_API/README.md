@@ -1,0 +1,167 @@
+# AI 에이전트 배포와 최적화 (노트북에서 실서비스까지)
+
+인프런 「AI 에이전트 배포와 최적화」 강의의 실습 저장소입니다. 회차마다 브랜치가 있고, 브랜치에는 그 회차까지의 코드만 있습니다. `main`에는 강의마다 폴더가 하나씩 있고, 폴더 안은 그 강의의 브랜치와 같습니다.
+
+| 브랜치 | 회차 |
+|---|---|
+| `notebook-demo` | 데모와 서비스의 간극 — 노트북에서만 도는 사내 문서 Q&A 에이전트 |
+| `fastapi-server` | FastAPI로 감싸기 — 같은 에이전트를 `server/`의 API 서버로 |
+| `react-client` | 클라이언트 붙이기 — CORS와 동시 요청 (`client/`의 React 앱 · `CORSMiddleware` · `await agent.ainvoke`) |
+| `conversation-memory` | 데이터베이스 연결하기 — 재시작해도 이어지는 세션 (`session_id` → `thread_id` · `AsyncPostgresSaver` · `GET /sessions/{id}/messages`) |
+| `streaming` | 스트리밍과 진행 상황 — 만드는 대로 흘려보내기 (`POST /chat/stream` · FastAPI `EventSourceResponse` · 도구 진행 이벤트 · 끊긴 실행 이어서 끝내기) |
+| `docker-image` | Dockerfile — uv 멀티스테이지, 비밀은 이미지 밖으로 (`Dockerfile` · `.dockerignore` · `GET /healthz`) |
+| `docker-compose` | docker-compose — app·PostgreSQL·Redis·Chroma를 명령 한 번에 (`docker-compose.yml` · `CHROMA_HOST`) |
+| `tracing-baseline` | 트레이싱과 구조화 로깅 그리고 최적화 baseline — 느린 요청의 범인 찾기, 그리고 API 경계에서 재는 스코어보드 (`app/observability.py` · `run_id` · `scripts/trace_inspect.py` · `scripts/scoreboard.py` · `datasets/scoreboard.csv`) |
+| `prompt-caching` | 프롬프트 캐싱과 대화 이력 관리 — 모든 요청에 같은 문서 목차를 붙여 캐시가 걸리는 앞부분을 만들고, 긴 대화는 최근 몇 턴만 보낸다 (`REFERENCE` · `REFERENCE_BLOCK` · `keep_recent_turns` · `scripts/cache_check.py` · `datasets/conversation_golden.csv` · `scripts/conversation_scoreboard.py` · `--runs` · `scripts/show_scoreboard.py`) |
+| `batch-api` | 저렴한 비용으로 최신 모델 사용 (Batch API) — 급하지 않은 채점을 절반 값으로 (`scripts/batch_grade.py`) |
+
+## 🚀 시작하기
+
+```bash
+uv sync                      # 의존성 설치
+cp .env.sample .env          # OPENAI_API_KEY, LANGSMITH_API_KEY, LANGSMITH_PROJECT 입력
+```
+
+### 노트북 (`notebook-demo`)
+
+`1.1 데모와 서비스의 간극 - 상태·동시성·장애·패키징.ipynb`를 열고 커널로 `.venv`를 고른 뒤 위에서부터 실행합니다.
+
+### 서버 (`fastapi-server`)
+
+```bash
+cp -R inhouse_collection server/   # 처음 한 번 — 서버가 여는 벡터DB (git에 올리지 않는다)
+cd server
+uv run uvicorn app.main:app        # http://localhost:8000/docs
+```
+
+```bash
+curl -X POST localhost:8000/chat -H 'Content-Type: application/json' -d '{"message": "출장 식비 한도가 얼마인가요?"}'
+```
+
+### 대화 기록 저장소 (Postgres · `conversation-memory`)
+
+서버보다 먼저, Docker로 Postgres 하나를 띄웁니다 (대화 기록은 볼륨 `chat_history_pgdata`에 남습니다):
+
+```bash
+docker run -d --name chat-history-postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=chat_history \
+  -p 5432:5432 -v chat_history_pgdata:/var/lib/postgresql/data postgres:17-alpine
+```
+
+다음부터는 `docker start chat-history-postgres`로 다시 켭니다.
+
+### 클라이언트 (`react-client`)
+
+서버를 띄워 둔 채로 다른 터미널에서:
+
+```bash
+cd client
+npm install
+npm run dev                        # http://localhost:5173
+```
+
+### 이미지로 서버 띄우기 (`docker-image`)
+
+conversation-memory의 Postgres를 띄워 둔 채로, 저장소 루트에서:
+
+```bash
+docker build -t inhouse-agent .
+docker run -d --name inhouse-agent -p 8000:8000 --env-file .env \
+  -e DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:5432/chat_history \
+  -v "$PWD/server/inhouse_collection:/app/inhouse_collection" inhouse-agent
+docker ps                          # (healthy)가 보이면 준비 완료
+```
+
+### 스택 전체 (compose · `docker-compose`)
+
+```bash
+cp -R inhouse_collection server/   # 처음 한 번 (fastapi-server에서 했으면 생략)
+docker compose up -d --build       # 코드를 고쳤으면 --build를 잊지 말 것
+docker compose ps                  # app이 (healthy)면 준비 완료
+docker compose down                # 대화 기록은 볼륨에 남는다 (down -v는 지운다)
+```
+
+### 느린 요청 찾기 (`tracing-baseline`)
+
+```bash
+docker compose logs app --no-log-prefix | jq -Rc 'fromjson? | select(.message == "request")'   # 요청마다 JSON 한 줄
+uv run python scripts/trace_inspect.py <run_id>                                                # 그 요청의 시간이 어디로 갔나
+```
+
+### 스코어보드 (`tracing-baseline`)
+
+스택을 띄워 둔 채로, 저장소 루트에서 (골든 40문항 + 부하 8개):
+
+```bash
+uv run python scripts/scoreboard.py tracing-baseline --note "compose, 워커 1"
+```
+
+### 프롬프트 캐시 확인 (`prompt-caching`)
+
+스택을 띄워 둔 채로, 저장소 루트에서:
+
+```bash
+uv run python scripts/cache_check.py             # 같은 질문을 새 대화로 3번 — 캐시에서 읽은 토큰과 비용
+REFERENCE_BLOCK=false docker compose up -d       # 고정 참고 자료를 빼고 띄운다 (기본 켜짐)
+uv run python scripts/cache_check.py --turns 9   # 한 대화에서 9턴
+HISTORY_TURNS=100 docker compose up -d           # 대화를 자르지 않고 보내 본다 (기본 3턴)
+```
+
+### 대화 스코어보드 (`prompt-caching`)
+
+꼬리 질문이 이어지는 15턴 대화 하나를, 저장소 루트에서 자르지 않고 한 번, 최근 3턴으로 한 번:
+
+```bash
+HISTORY_TURNS=100 docker compose up -d --build --wait   # 사실상 자르지 않는다
+uv run python scripts/conversation_scoreboard.py "prompt-caching 대화 · 자르지 않음"
+docker compose up -d --build --wait                     # 기본: 최근 3턴
+uv run python scripts/conversation_scoreboard.py "prompt-caching 대화 · 최근 3턴"
+```
+
+### 여러 번 재서 평균 내기 · 표로 보기 (`prompt-caching`)
+
+```bash
+uv run python scripts/scoreboard.py prompt-caching --runs 3   # 40문항을 세 번 — 평균을 한 줄로, 회마다의 정답 수는 note에
+uv run python scripts/show_scoreboard.py                            # datasets/scoreboard.csv를 열 맞춘 표로 (맨 윗줄과의 차이 %)
+uv run python scripts/show_scoreboard.py --base tracing-baseline      # 그 줄과 비교
+```
+
+답도 채점도 매번 조금씩 다르다. 한 문항 차이는 `--runs`로 여러 번 재 보고 말한다(시간과 돈은 N배).
+
+### 채점을 배치로 (`batch-api`)
+
+스코어보드를 한 번 돌린 뒤(문항별 답이 `data/evidence/`에 남는다):
+
+```bash
+uv run python scripts/batch_grade.py submit data/evidence/prompt-caching.jsonl      # 채점 요청을 배치로 보낸다
+uv run python scripts/batch_grade.py check                                           # 끝났나 (0 끝남 · 1 아직 · 2 실패)
+uv run python scripts/batch_grade.py collect                                         # 결과를 받아 동기 채점과 비교하고, 스코어보드에 '… batch' 줄을 더한다 (비용 = 배치 채점)
+```
+
+## 📂 구조
+
+```
+1.1 데모와 서비스의 간극 - 상태·동시성·장애·패키징.ipynb  # notebook-demo 노트북
+agents/inhouse_agent.py      # 이전 강의의 에이전트 (노트북 셀 스타일)
+documents/                   # 사내 문서 7종
+datasets/sampled_golden_dataset.csv   # notebook-demo 노트북의 골든 14문항
+datasets/service_golden.csv          # 스코어보드의 골든 40문항 — 34문항(위의 14 포함 · 문서 여러 개 · 조건 · 계산)을 대화 6개로 이어서 묻고, 끝에 6문항을 다른 사람이 다시 묻는다 (session 칸)
+datasets/conversation_golden.csv      # prompt-caching 꼬리 질문이 이어지는 대화 15턴 (풀어 쓴 질문 · 정답 · 출처)
+inhouse_collection/          # 사전 구축 Chroma 벡터DB (문서 7종 임베딩)
+server/app/                  # fastapi-server API 서버
+  main.py                    # FastAPI 조립 — lifespan에서 에이전트를 한 번 만든다
+  agent.py                   # create_inhouse_agent(settings)
+  retrieval.py               # 벡터DB 연결
+  config.py                  # 설정 (환경 변수) — 대화 기록 DB 주소 database_url (conversation-memory)
+  schemas.py · routers/chat.py   # POST /chat (session_id로 대화를 이어 간다) · POST /chat/stream (SSE) · GET /sessions/{id}/messages
+  inhouse_agent.py           # notebook-demo 에이전트를 그대로 옮긴 것 (고장 장면용)
+client/src/App.jsx           # react-client React 클라이언트 (Vite)
+Dockerfile · .dockerignore   # docker-image 이미지
+docker-compose.yml           # docker-compose app · Postgres · Chroma · Redis
+server/app/observability.py  # tracing-baseline 요청 로그 한 줄
+scripts/trace_inspect.py     # tracing-baseline run_id 하나의 트레이스 쪼개 보기
+scripts/scoreboard.py        # tracing-baseline 골든 40문항을 API 경계에서 → datasets/scoreboard.csv
+scripts/cache_check.py       # prompt-caching 요청의 앞부분을 캐시에서 읽었는지 — LangSmith에서 토큰을 읽는다
+scripts/conversation_scoreboard.py  # prompt-caching 15턴을 한 대화로 보내 채점 → datasets/conversation_scoreboard.csv
+scripts/show_scoreboard.py   # prompt-caching 스코어보드 csv를 열 맞춘 표로 — 기준 줄과의 차이 %
+scripts/batch_grade.py       # batch-api 스코어보드의 채점을 Batch API로 — 절반 값, 몇 분 뒤에
+```

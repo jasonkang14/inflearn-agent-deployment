@@ -1,0 +1,48 @@
+# AI 에이전트 배포와 최적화 (노트북에서 실서비스까지)
+
+인프런 「AI 에이전트 배포와 최적화」 강의의 실습 저장소입니다. 회차마다 브랜치가 있고, 브랜치에는 그 회차까지의 코드만 있습니다. `main`에는 강의마다 폴더가 하나씩 있고, 폴더 안은 그 강의의 브랜치와 같습니다.
+
+| 브랜치 | 회차 |
+|---|---|
+| `notebook-demo` | 데모와 서비스의 간극 — 노트북에서만 도는 사내 문서 Q&A 에이전트 |
+| `fastapi-server` | FastAPI로 감싸기 — 같은 에이전트를 `server/`의 API 서버로 |
+
+## 🚀 시작하기
+
+```bash
+uv sync                      # 의존성 설치
+cp .env.sample .env          # OPENAI_API_KEY, LANGSMITH_API_KEY, LANGSMITH_PROJECT 입력
+```
+
+### 노트북 (`notebook-demo`)
+
+`1.1 데모와 서비스의 간극 - 상태·동시성·장애·패키징.ipynb`를 열고 커널로 `.venv`를 고른 뒤 위에서부터 실행합니다.
+
+### 서버 (`fastapi-server`)
+
+```bash
+cp -R inhouse_collection server/   # 처음 한 번 — 서버가 여는 벡터DB (git에 올리지 않는다)
+cd server
+uv run uvicorn app.main:app        # http://localhost:8000/docs
+```
+
+```bash
+curl -X POST localhost:8000/chat -H 'Content-Type: application/json' -d '{"message": "출장 식비 한도가 얼마인가요?"}'
+```
+
+## 📂 구조
+
+```
+1.1 데모와 서비스의 간극 - 상태·동시성·장애·패키징.ipynb  # notebook-demo 노트북
+agents/inhouse_agent.py      # 이전 강의의 에이전트 (노트북 셀 스타일)
+documents/                   # 사내 문서 7종
+datasets/sampled_golden_dataset.csv   # 골든 데이터셋 14문항
+inhouse_collection/          # 사전 구축 Chroma 벡터DB (문서 7종 임베딩)
+server/app/                  # fastapi-server API 서버
+  main.py                    # FastAPI 조립 — lifespan에서 에이전트를 한 번 만든다
+  agent.py                   # create_inhouse_agent(settings)
+  retrieval.py               # 벡터DB 연결
+  config.py                  # 설정 (환경 변수)
+  schemas.py · routers/chat.py   # POST /chat
+  inhouse_agent.py           # notebook-demo 에이전트를 그대로 옮긴 것 (고장 장면용)
+```

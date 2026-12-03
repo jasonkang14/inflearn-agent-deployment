@@ -1,0 +1,9 @@
+# 처음 쓰기 쉬운 Dockerfile — 폴더를 통째로 넣고, 설치하고, 띄운다
+# docker build -f Dockerfile.naive -t inhouse-agent:naive .
+
+FROM python:3.13-slim
+WORKDIR /app
+COPY . .
+RUN pip install --no-cache-dir uv && uv sync --frozen --no-dev
+WORKDIR /app/server
+CMD ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -1,0 +1,25 @@
+question,answer,source,difficulty,reason
+정기 건강 검진은 1년에 몇 번 받을 수 있나요?,"매년 1회 정기 건강 검진을 받을 수 있으며, 검진 비용은 회사가 100% 부담합니다.",employee_benefits_and_welfare_guide,simple,한 문서의 사실 하나
+월급은 매달 며칠에 들어오나요?,"급여는 매월 25일에 지급되며, 지급일이 공휴일이면 전 영업일에 지급됩니다.",employee_handbook_and_hr_policy,simple,한 문서의 사실 하나
+신입 사원의 수습 기간은 얼마나 되나요?,신규 채용 직원은 3개월의 수습 기간을 거칩니다.,employee_handbook_and_hr_policy,simple,한 문서의 사실 하나
+비밀번호는 얼마마다 바꿔야 하나요?,"비밀번호는 3개월마다 변경해야 하며, 같은 비밀번호를 다시 쓸 수 없습니다.",it_support_guide,simple,한 문서의 규칙 하나
+통신비는 한 달에 얼마 지원되나요?,"매월 50,000원이 급여와 함께 지급됩니다.",employee_benefits_and_welfare_faq/employee_benefits_and_welfare_guide/employee_handbook_and_hr_policy,simple,FAQ에 있는 사실 하나
+도서 구입비는 1년에 얼마까지 쓸 수 있나요?,"직무 관련 도서 구입비는 1인당 연간 100,000원까지이며, 사전 승인 후 지출할 수 있습니다.",expense_management_guide,simple,한 문서의 사실 하나
+전결 기록은 몇 년 동안 보관되나요?,모든 전결 기록은 사내 시스템에 3년간 보관됩니다.,delegation_of_authority,simple,한 문서의 사실 하나
+IT 24시간 응급 지원 전화번호가 뭐예요?,"24시간 응급 지원 전화번호는 02-1234-5679이며, 서버 다운·데이터 손실 같은 긴급 상황에 씁니다.",it_support_guide,simple,한 문서의 사실 하나
+성희롱 예방 교육은 얼마나 자주 하나요?,회사는 매년 1회 성희롱 예방 교육을 실시합니다.,employee_handbook_and_hr_policy/legal_and_compliance_policy,simple,한 문서의 사실 하나
+직원 식사비는 한 달에 얼마까지 지원되나요?,"사내 카페테리아를 제공하거나 식사비를 월 최대 150,000원까지 지원합니다.",employee_benefits_and_welfare_guide,simple,한 문서의 사실 하나
+전결 규정의 목적은 무엇인가요?,"본 규정은 회사 내 의사 결정의 신속성, 책임성을 확보하기 위하여 전결 권한을 명확히 정하고자 한다.",delegation_of_authority,simple,기본편 골든 14문항
+전결권자가 부재 시 권한 위임은 어떻게 하나요?,"전결권자는 부재 시 서면으로 권한을 위임할 수 있으며, 위임된 권한은 위임된 범위 내에서만 행사할 수 있다. 권한 위임은 재무팀 또는 관리팀을 통해 기록되며, 위임받은 자의 이름, 직책, 기간이 명시된다.",delegation_of_authority,simple,기본편 골든 14문항
+연차 휴가는 어떻게 신청하나요?,"연차 휴가는 본인 승인을 통해 자유롭게 사용할 수 있으며, 사내 HR 시스템에서 신청 가능합니다.",employee_benefits_and_welfare_faq,simple,기본편 골든 14문항
+동호회 지원금은 얼마까지 받을 수 있나요?,"사전에 등록된 동호회 활동에 한해 월 최대 100,000원까지 지원됩니다.",employee_benefits_and_welfare_faq,simple,기본편 골든 14문항
+회사에서 제공하는 건강 보험 혜택은 무엇인가요?,전 직원은 국민건강보험에 가입되며 회사가 일정 비율의 보험료를 부담합니다. 추가로 회사는 단체 실손 보험을 제공하여 입원 및 통원 치료비를 지원합니다.,employee_benefits_and_welfare_guide,simple,기본편 골든 14문항
+"문화의 날은 언제이며, 어떤 혜택이 있나요?","매월 마지막 금요일 오후 3시 이후 자유 시간이 부여되며, 문화 활동 지원비로 월 최대 50,000원(영화, 공연, 스포츠 경기 등)이 지원됩니다.",employee_benefits_and_welfare_guide,simple,기본편 골든 14문항
+기본 근무 시간과 점심 시간은 어떻게 되나요?,"기본 근무 시간은 월요일~금요일, 오전 9시 ~ 오후 6시입니다. 점심 시간은 오후 12시 ~ 오후 1시입니다.",employee_handbook_and_hr_policy,simple,기본편 골든 14문항
+"성과 평가는 언제 실시되며, 평가 요소는 무엇인가요?","성과 평가는 매년 12월에 실시됩니다. 평가 요소는 업무 성과, 협업 능력, 문제 해결 능력입니다.",employee_handbook_and_hr_policy,simple,기본편 골든 14문항
+국내 출장 시 1일 식비 기준은 얼마인가요?,"국내 출장 1일 식비는 아침 10,000원, 점심 15,000원, 저녁 20,000원으로 총 45,000원입니다.",expense_management_guide,simple,기본편 골든 14문항
+법인카드 사용 후 정산 기한은 언제까지인가요?,법인카드 사용 후 3영업일 내에 정산해야 합니다.,expense_management_guide,simple,기본편 골든 14문항
+비밀번호 설정 요구사항은 무엇인가요?,"비밀번호는 최소 8자 이상이어야 하며, 영문 대소문자, 숫자, 특수문자를 포함해야 합니다.",it_support_guide,simple,기본편 골든 14문항
+소프트웨어 설치 정책은 어떻게 되나요?,"모든 소프트웨어 설치는 IT 지원팀의 승인 후 가능하며, 불법 소프트웨어 설치는 금지됩니다. 업무 관련 소프트웨어는 IT 지원팀을 통해 요청할 수 있습니다.",it_support_guide,simple,기본편 골든 14문항
+회사가 수집하는 개인정보에는 어떤 항목들이 포함되나요?,"회사가 수집하는 개인정보에는 이름, 연락처, 이메일, 직책, 근무 기록 등이 포함됩니다.",legal_and_compliance_policy,simple,기본편 골든 14문항
+징계 절차에서 최종 결정은 누가 내리나요?,"징계 대상자는 소명할 수 있으며, 최종 결정은 징계위원회에서 내립니다.",legal_and_compliance_policy/employee_handbook_and_hr_policy,simple,기본편 골든 14문항
