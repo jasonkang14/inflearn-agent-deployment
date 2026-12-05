@@ -7,3 +7,4 @@ hybrid-search-5,0.018514,12502,0.533,4.824,3.125,0.724,0.885,1,runnning hybrid s
 contextual-retrieval,0.019529,11913,0.458,5.376,3.546,0.709,0.8,1,contextual retrieval | 캐시 답 4/40
 rerank-cross-encoder,0.021194,14155,0.513,12.476,10.331,0.137,0.925,1,rerank local | 캐시 답 4/40
 rerank-llm,0.023277,17060,0.421,6.62,4.826,0.635,0.95,1,rerank llm | 캐시 답 4/40
+model-routing,0.014214,15680,0.464,6.915,5.703,0.54,0.9,1,model routing | 캐시 답 4/40
