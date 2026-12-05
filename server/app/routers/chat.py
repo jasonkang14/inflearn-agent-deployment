@@ -39,7 +39,7 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
     await finish_interrupted_run(agent, {"configurable": {"thread_id": str(session_id)}})  # streaming
 
     # 보내는 건 여전히 이번 메시지 하나 — checkpointer가 thread_id로 지난 메시지를 불러와 앞에 붙이고, 끝나면 새 메시지를 저장한다
-    # online-eval: metadata의 prompt = 이 답을 만든 지시문의 이름. 트레이스에 남아서, 지시문을 바꾼 뒤에 앞뒤를 나눠 채점할 수 있다
+    # online-eval: metadata의 prompt = 이 답을 만든 지시문의 이름. replay(scripts/prompt_improve.py)가 트레이스에서 읽어 지시문별로 나눠 센다
     result = await agent.ainvoke(
         {"messages": [HumanMessage(content=req.message)]},
         {
