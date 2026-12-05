@@ -222,6 +222,12 @@ Examples:
     else:
         tools = [retriever_tool, check_faq, get_document_name]
 
+    # online-eval: 지시문이 이 에이전트에 없는 도구를 부르면 서버를 띄우지 않는다. 다른 설정(HYBRID_SEARCH)에서 만든 후보를 띄운 것이라서다
+    instructions = system_instructions(settings)
+    absent = {"search_documents", "retriever_tool", "check_faq", "get_document_name"} - {t.name for t in tools}
+    if called := sorted(name for name in absent if name in instructions):
+        raise ValueError(f"지시문이 이 에이전트에 없는 도구를 부릅니다: {', '.join(called)} (HYBRID_SEARCH={settings.hybrid_search})")
+
     middleware = [keep_recent_turns(settings.history_turns)]  # prompt-caching
     if settings.routing:  # model-routing: 켜면 요청마다 난이도를 분류해서 쉬운 질문은 작은 모델이 답한다. 분류도 작은 모델이 한다
         middleware += route_by_task_type(settings.small_llm_model)
@@ -232,7 +238,7 @@ Examples:
         model=llm,
         tools=tools,
         # prompt-caching: 도구 정의 + 이 프롬프트 = 모든 요청이 공유하는 앞부분. 참고 자료는 REFERENCE_BLOCK=true일 때만 붙인다
-        system_prompt=system_instructions(settings) + ("\n\n" + REFERENCE if settings.reference_block else ""),
+        system_prompt=instructions + ("\n\n" + REFERENCE if settings.reference_block else ""),
         middleware=middleware,
         checkpointer=checkpointer,  # conversation-memory: thread_id별로 대화(messages)를 저장하고, 다음 호출에 불러온다
     )
