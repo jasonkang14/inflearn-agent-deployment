@@ -212,7 +212,7 @@ docker compose logs app --no-log-prefix --since 2m | uv run python scripts/show_
 ```bash
 LLM_MODEL=gpt-5.4-mini docker compose up -d      # 에이전트의 모델을 통째로 바꿔서 띄운다 (기본 gpt-5.4)
 ROUTING=true docker compose up -d                # 질문 난이도 라우터를 켠다 (기본 꺼짐)
-docker compose logs app --no-log-prefix | jq -Rr 'fromjson? | select(.message == "routed") | .difficulty' | sort | uniq -c   # 분류 결과 세기
+docker compose logs app --no-log-prefix | jq -Rr 'fromjson? | select(.message == "routed") | .task_type' | sort | uniq -c   # 분류 결과 세기
 ```
 
 ### 자주 틀리는 질문으로 지시문 후보를 재 보기 (`online-eval`)
