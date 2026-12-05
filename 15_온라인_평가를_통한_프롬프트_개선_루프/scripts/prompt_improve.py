@@ -1,41 +1,68 @@
-"""채점에서 떨어진 답을 모아 지시문 후보를 만들고, 같은 질문을 다시 보낸다 (online-eval).
+"""자주 틀리는 질문을 찾고, 왜 틀리는지 AI에게 나눠 보게 해서 지시문 후보를 만들고, 그 질문들을 다시 물어 잰다 (online-eval).
 
-저장소 루트에서, scripts/online_eval.py로 채점한 다음에:
-    uv run python scripts/prompt_improve.py propose v2.txt   # 떨어진 답 → 후보 지시문 server/app/prompts/v2.txt
-    uv run python scripts/prompt_improve.py replay           # 채점한 질문을 지금 떠 있는 서비스에 다시 보낸다
+저장소 루트에서:
+    uv run python scripts/prompt_improve.py misses           # 스코어보드 근거(data/evidence)에서 자주 틀리는 질문
+    uv run python scripts/prompt_improve.py propose v2.txt   # 왜 틀리는지 나눠 보고 → 후보 지시문 server/app/prompts/v2.txt
+    uv run python scripts/prompt_improve.py replay           # 자주 틀리는 질문을 지금 떠 있는 서비스에 다시 묻고, 골든 채점기로 잰다
 
-이 스크립트는 후보를 만들기만 한다. 후보가 더 나은지는 모른다 — 후보로 서비스를 띄우고(SYSTEM_PROMPT_FILE=v2.txt),
-같은 질문을 다시 보내고(replay), 같은 채점기로 다시 채점해서(online_eval.py) 숫자로 정한다.
+최근 몇 분 동안 틀린 답을 모으면 그 시간에 우연히 틀린 것을 고치게 된다. 스코어보드는 강의마다 같은 골든 문항을 물었다 →
+설정을 바꿔도 계속 틀리는 질문이 보인다. 그 질문들만 고친다.
+후보가 나은지는 이 스크립트가 정하지 않는다 — 지금 지시문과 후보로 각각 띄워 replay하고 나란히 본 뒤, 스코어보드로 다른 문항이 떨어지지 않았는지 본다.
 """
 
 import argparse
 import asyncio
+import csv
+import json
 import os
 import sys
+from collections import defaultdict
 from pathlib import Path
+from typing import Literal
 
 import httpx
 from dotenv import load_dotenv
-from langchain_core.messages import convert_to_messages
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_openai import ChatOpenAI
 from langsmith import Client
 from langsmith.utils import get_tracer_project
+from pydantic import BaseModel, Field
 
 load_dotenv()
-os.environ["LANGSMITH_TRACING"] = "false"  # 후보를 쓰는 호출이 서비스 트레이스 사이에 섞이지 않게
+os.environ["LANGSMITH_TRACING"] = "false"  # 진단 · 후보 · 채점 호출이 서비스 트레이스 사이에 섞이지 않게
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "server"))
 from app.agent import PROMPTS, REFERENCE, system_instructions
 from app.config import Settings
 
-# 같은 폴더의 채점 스크립트에서 가져온다 — 같은 런을, 같은 이름의 점수로 본다
-from online_eval import KEYS, recent_chat_runs
+# 같은 폴더의 스코어보드에서 가져온다 — 틀린 걸 찾아낸 골든 파일과 채점기로, 고쳐졌는지도 잰다
+from scoreboard import GOLDEN, grade_chain
 
+EVIDENCE = Path("data/evidence")  # scoreboard.py가 단계마다 문항별 결과를 남긴 곳
+REPLAYS = Path("data/replays")  # replay 결과. evidence와 따로 둔다 — 다시 물은 답이 자주 틀리는 질문 목록을 바꾸지 않게
 URL = "http://localhost:8000/chat"
-# 고치는 범위를 좁혀 둔다. 떨어진 질문을 지시문에 그대로 적으면 그 질문만 맞히는 지시문이 된다
+
+
+class Diagnosis(BaseModel):
+    cause: Literal["answer", "retrieval", "grader"] = Field(
+        description="answer: the facts the ground truth needs were in the retrieved passages, but the answer left them out or misused them. "
+        "retrieval: those facts were not in the retrieved passages. "
+        "grader: the answer agrees with the ground truth and the reviewer penalized something else."
+    )
+    pattern: str = Field(description="What the failing answers do wrong, as one short Korean sentence that would fit any question.")
+
+
+# 틀린 답만 보면 '왜'는 짐작이다 → 그 답을 쓸 때 검색해 온 구절과, 같은 질문에 맞힌 답을 같이 준다
+DIAGNOSE_RULES = """You review a question that a question-answering agent over a company's internal documents keeps getting wrong.
+You get the ground truth, several failing answers, each with the reviewer's reason and the passages the agent retrieved for it, and one passing answer when there is one.
+Decide why the answers fail. Then write the pattern as one short Korean sentence that would fit any question: no topic, amounts or document names."""
+DIAGNOSE = ChatPromptTemplate.from_messages(
+    [("system", DIAGNOSE_RULES), ("human", "QUESTION: {question}\nGROUND TRUTH: {truth}\n\n{failed}\n\nPASSING ANSWER: {passed}")]
+) | ChatOpenAI(model="gpt-5.4", temperature=1).with_structured_output(Diagnosis)
+
+# 고치는 범위를 좁혀 둔다. 틀린 질문을 지시문에 그대로 적으면 그 질문만 맞히는 지시문이 된다
 REWRITE_RULES = """You maintain the system prompt of a question-answering agent for a company's internal documents.
-You will get the current prompt and answers that failed a review, each with the reviewer's reason.
+You will get the current prompt and failure patterns from questions the agent keeps getting wrong, each with one failing answer and the reviewer's reason.
 Rewrite the prompt so that these kinds of failures stop.
 - Keep every existing instruction and every tool name exactly as it is.
 - Add at most four short sentences. Write general rules; do not mention any specific question, topic or document.
@@ -43,35 +70,88 @@ Rewrite the prompt so that these kinds of failures stop.
 - Output only the full new prompt, with no explanation."""
 # prompt-caching의 참고 블록(REFERENCE, 문서 목차)은 켜 두면 지시문 뒤에 그대로 붙는다 → 후보를 쓰는 모델에게 같이 보여 준다 (끄면 '없음')
 REWRITE = ChatPromptTemplate.from_messages(
-    [("system", REWRITE_RULES), ("human", "CURRENT PROMPT:\n{prompt}\n\nFIXED BLOCK APPENDED AFTER THE PROMPT:\n{reference}\n\nFAILED ANSWERS:\n{failures}")]
+    [("system", REWRITE_RULES), ("human", "CURRENT PROMPT:\n{prompt}\n\nFIXED BLOCK APPENDED AFTER THE PROMPT:\n{reference}\n\nFAILURE PATTERNS:\n{failures}")]
 )
 
 
-async def graded_runs(client: Client, project_id: str, minutes: int, prompt: str) -> list:
-    """이 지시문으로 답했고 채점이 끝난 런."""
-    runs = await recent_chat_runs(client, project_id, minutes)
-    return [
-        run
-        for run in runs
-        if (run.metadata or {}).get("prompt", "default") == prompt and all(key in (run.feedback_stats or {}) for key in KEYS)
-    ]
+def answered(row: dict) -> bool:
+    """캐시가 답했거나 요청이 실패한 줄은 뺀다 — 에이전트가 쓴 답이 아니다."""
+    return not row.get("cached") and not row.get("error")
 
 
-async def propose(args: argparse.Namespace, client: Client, project_id: str, serving: str) -> int:
-    runs = await graded_runs(client, project_id, args.minutes, serving)
-    failed = [run for run in runs if any(run.feedback_stats[key].avg != 1 for key in KEYS)]
-    if not failed:
-        print(f"채점한 런 {len(runs)}개 가운데 떨어진 답이 없습니다. 먼저 scripts/online_eval.py를 돌리세요.")
+def misses() -> list[dict]:
+    """스코어보드 근거를 질문별로 모은다. 틀린 비율이 높은 질문부터."""
+    truth = {row["question"]: row["answer"] for row in csv.DictReader(GOLDEN.open(encoding="utf-8"))}
+    found = defaultdict(lambda: {"failed": [], "passed": [], "stages": set()})
+    # 최근 파일부터 — 진단할 때 트레이스(검색해 온 구절)가 아직 LangSmith에 남아 있는 런을 먼저 쓴다
+    for path in sorted(EVIDENCE.glob("*.jsonl"), key=lambda path: path.stat().st_mtime, reverse=True):
+        for row in map(json.loads, path.open(encoding="utf-8")):
+            if not answered(row) or row["question"] not in truth:  # 지금 골든에 없는 질문은 정답이 없어 다시 잴 수 없다
+                continue
+            q = found[row["question"]]
+            q["passed" if row["correct"] == 1 else "failed"].append(row)
+            if row["correct"] != 1:
+                q["stages"].add(path.stem)
+    questions = [{"question": question, "truth": truth[question], **q, "rate": len(q["failed"]) / (len(q["failed"]) + len(q["passed"]))} for question, q in found.items()]
+    return sorted(questions, key=lambda q: -q["rate"])
+
+
+def chronic(min_rate: float) -> list[dict]:
+    """자주 틀리는 질문 = 답의 min_rate 이상을 틀린 질문. propose와 replay가 같은 목록을 본다."""
+    return [q for q in misses() if q["rate"] >= min_rate]
+
+
+def show_misses(args: argparse.Namespace) -> int:
+    files = len(list(EVIDENCE.glob("*.jsonl")))
+    questions = misses()
+    if not questions:
+        print(f"{EVIDENCE}에 스코어보드 근거가 없습니다. 먼저 scripts/scoreboard.py를 돌리세요.")
         return 2
-    # 채점기가 남긴 이유(피드백의 comment)를 같이 넘긴다 — 무엇이 문제였는지는 점수가 아니라 이유에 적혀 있다
-    # run.id는 문자열이고 피드백의 run_id는 UUID다 → 문자열로 맞춰서 잇는다
-    feedback = client.list_feedback(run_ids=[run.id for run in failed], feedback_key=KEYS)
-    reasons = {(str(f.run_id), f.key): f.comment for f in feedback if f.score != 1}
+    total = sum(len(q["failed"]) + len(q["passed"]) for q in questions)
+    print(f"스코어보드 근거 {files}개 파일 · 질문 {len(questions)}개 · 에이전트가 쓴 답 {total}개 (캐시가 답한 줄 · 실패한 요청은 뺐다)")
+    print(" 틀린 비율   틀림/답   틀린 파일  질문")  # 한글은 두 칸을 차지한다 → 숫자 칸에 맞춰 손으로 띄웠다
+    for q in questions:
+        if q["failed"]:
+            mark = "🔁" if q["rate"] >= args.min_rate else "  "
+            print(f"{mark}{q['rate']:>8.0%}  {len(q['failed']):>4}/{len(q['failed']) + len(q['passed']):<3}  {len(q['stages']):>6}/{files:<3}  {q['question']}")
+    print(f"\n🔁 = 답의 {args.min_rate:.0%} 이상을 틀린 질문 {len(chronic(args.min_rate))}개 — propose와 replay는 이 질문들만 본다 (--min-rate로 바꾼다)")
+    return 0
+
+
+async def passages(client: Client, project_id: str, run_id: str) -> str:
+    """그 답을 쓸 때 검색해 온 구절 — 같은 트레이스의 도구 런에 있다. 보관 기간이 지나 트레이스가 없으면 없다고 적는다."""
+    tools = await client.runs.query(project_ids=[project_id], trace_id=run_id, run_type="tool", selects=["NAME", "OUTPUTS"])
+    return "\n\n".join(str((tool.outputs or {}).get("output", {}).get("content")) for tool in tools.items) or "(트레이스 없음)"
+
+
+async def diagnose(client: Client, project_id: str, q: dict) -> Diagnosis:
+    failed = q["failed"][:3]  # 최근 것 셋이면 패턴이 보인다. 다 넣으면 구절만 길어진다
+    found = await asyncio.gather(*(passages(client, project_id, row["run_id"]) for row in failed))
+    blocks = "\n\n".join(
+        f"FAILING ANSWER {i}: {row['answer']}\nREVIEWER'S REASON: {row['reasoning']}\nPASSAGES RETRIEVED FOR THIS ANSWER:\n{text}"
+        for i, (row, text) in enumerate(zip(failed, found, strict=True), 1)
+    )
+    passed = q["passed"][0]["answer"] if q["passed"] else "(none)"
+    return await DIAGNOSE.ainvoke({"question": q["question"], "truth": q["truth"], "failed": blocks, "passed": passed})
+
+
+async def propose(args: argparse.Namespace, client: Client, project_id: str) -> int:
+    questions = chronic(args.min_rate)
+    if not questions:
+        print(f"답의 {args.min_rate:.0%} 이상을 틀린 질문이 없습니다. misses로 먼저 보세요.")
+        return 2
+    diagnoses = await asyncio.gather(*(diagnose(client, project_id, q) for q in questions))
+    print(f"자주 틀리는 질문 {len(questions)}개 — 왜 틀리는지 (answer = 구절은 있었는데 답이 놓쳤다 · retrieval = 구절이 없었다 · grader = 채점기 탓)")
+    for q, d in zip(questions, diagnoses, strict=True):
+        print(f"  {d.cause:<9} {q['rate']:>4.0%}  {q['question']}\n            {d.pattern}")
+
+    # 지시문이 고칠 수 있는 건 answer뿐이다. 구절이 없으면 검색을, 채점기 탓이면 채점 기준을 볼 일이다
+    fixable = [(q, d) for q, d in zip(questions, diagnoses, strict=True) if d.cause == "answer"]
+    if not fixable:
+        print("\n지시문으로 고칠 수 있는 질문(answer)이 없습니다. 후보를 쓰지 않습니다.")
+        return 2
     failures = "\n\n".join(
-        f"QUESTION: {run.inputs['messages'][-1]['content']}\n"
-        f"ANSWER: {convert_to_messages(run.outputs['messages'])[-1].text}\n"
-        + "\n".join(f"REVIEW ({key}): {reason}" for (run_id, key), reason in reasons.items() if run_id == run.id)
-        for run in failed
+        f"PATTERN: {d.pattern}\nQUESTION: {q['question']}\nFAILING ANSWER: {q['failed'][0]['answer']}\nREVIEW: {q['failed'][0]['reasoning']}" for q, d in fixable
     )
     settings = Settings()
     current = system_instructions(settings)
@@ -80,45 +160,107 @@ async def propose(args: argparse.Namespace, client: Client, project_id: str, ser
     PROMPTS.mkdir(exist_ok=True)
     (PROMPTS / args.name).write_text(candidate + "\n", encoding="utf-8")
     added = [line for line in candidate.splitlines() if line not in current.splitlines()]
-    print(f"지시문 {serving} · 채점한 런 {len(runs)}개 중 떨어진 답 {len(failed)}개 → 후보 server/app/prompts/{args.name}")
+    print(f"\nanswer {len(fixable)}개의 패턴 → 후보 server/app/prompts/{args.name}")
     print(f"지금 지시문 {len(current.splitlines())}줄 → 후보 {len(candidate.splitlines())}줄. 달라진 줄:")
     for line in added:
         print(f"  + {line}")
     return 0
 
 
+async def prompt_names(client: Client, project_id: str, run_ids: list[str]) -> dict[str, str]:
+    """어느 지시문이 답했는지는 서버가 트레이스 metadata에 적어 둔다(routers/chat.py) — 손으로 붙인 이름보다 틀릴 일이 없다.
+
+    트레이스가 LangSmith에 올라오는 데 몇 초 걸린다 → 다 보일 때까지 기다린다(1분까지).
+    """
+    for _ in range(20):
+        pages = [await client.runs.query(project_ids=[project_id], ids=run_ids[i : i + 100], selects=["ID", "METADATA"]) for i in range(0, len(run_ids), 100)]
+        names = {str(run.id): (run.metadata or {}).get("prompt", "default") for page in pages for run in page.items}
+        if len(names) == len(run_ids):
+            return names
+        await asyncio.sleep(3)
+    raise SystemExit(f"1분을 기다려도 트레이스 {len(run_ids) - len(names)}개가 LangSmith에 없습니다. 서비스의 LANGSMITH_TRACING을 확인하세요.")
+
+
+def rounds(rows: list[dict]) -> list[list[dict]]:
+    """질문마다 첫 번째 답끼리 한 판, 두 번째 답끼리 한 판. 같은 지시문도 판마다 맞히는 수가 다르다 — 그 폭을 보려고 나눈다."""
+    seen, result = defaultdict(int), []
+    for row in rows:
+        seen[row["question"]] += 1
+        if seen[row["question"]] > len(result):
+            result.append([])
+        result[seen[row["question"]] - 1].append(row)
+    return result
+
+
+def show_replays(questions: list[dict]) -> None:
+    """지금까지 replay한 지시문을 나란히 — 열 하나가 지시문 하나다."""
+    asked = {q["question"] for q in questions}
+    results = {
+        path.name.removesuffix(".jsonl"): [row for row in map(json.loads, path.open(encoding="utf-8")) if row["question"] in asked and answered(row)]
+        for path in sorted(REPLAYS.glob("*.jsonl"))
+    }
+    width = max([8, *(len(name) + 2 for name in results)])
+    print("\n" + "".join(f"{name:>{width}}" for name in results) + "   질문 (골든 채점기로 맞힌 수)")
+    for q in questions:
+        cells = [f"{sum(r['correct'] == 1 for r in rows if r['question'] == q['question'])}/{sum(r['question'] == q['question'] for r in rows)}" for rows in results.values()]
+        print("".join(f"{cell:>{width}}" for cell in cells) + f"   {q['question']}")
+    totals = [f"{sum(r['correct'] == 1 for r in rows)}/{len(rows)}" for rows in results.values()]
+    print("".join(f"{cell:>{width}}" for cell in totals) + "   합계")
+    for name, rows in results.items():
+        print(f"판마다 {name}: " + " · ".join(f"{sum(r['correct'] == 1 for r in batch)}/{len(batch)}" for batch in rounds(rows)))
+
+
 async def replay(args: argparse.Namespace, client: Client, project_id: str) -> int:
-    runs = await graded_runs(client, project_id, args.minutes, args.source)
-    questions = sorted({run.inputs["messages"][-1]["content"] for run in runs})
+    questions = chronic(args.min_rate)
+    if not questions:
+        print(f"답의 {args.min_rate:.0%} 이상을 틀린 질문이 없습니다. misses로 먼저 보세요.")
+        return 2
     slots = asyncio.Semaphore(4)
 
-    async def ask(http: httpx.AsyncClient, question: str) -> int:
+    async def ask(http: httpx.AsyncClient, q: dict) -> dict:
         async with slots:
-            return (await http.post(URL, json={"message": question})).status_code  # session_id 없이 = 질문마다 새 대화
+            res = await http.post(URL, json={"message": q["question"]})  # session_id 없이 = 질문마다 새 대화
+        if res.status_code != 200:
+            return {"question": q["question"], "error": res.status_code}
+        body = res.json()
+        grade = await grade_chain.ainvoke({"question": q["question"], "answer": body["answer"], "ground_truth": q["truth"]})
+        return {"question": q["question"], "answer": body["answer"], "run_id": body["run_id"], "cached": body["cached"], "error": None, "correct": grade.correctness, "reasoning": grade.reasoning}
 
     async with httpx.AsyncClient(timeout=120) as http:
-        codes = [await asyncio.gather(*(ask(http, question) for question in questions)) for _ in range(args.times)]
-    sent = sum(len(batch) for batch in codes)
-    print(f"지시문 {args.source}로 채점한 질문 {len(questions)}개 × {args.times}번 = {sent}개를 보냈습니다 · 200 응답 {sum(code == 200 for batch in codes for code in batch)}개")
+        rows = [row for _ in range(args.times) for row in await asyncio.gather(*(ask(http, q) for q in questions))]  # 한 판씩 차례로
+    names = await prompt_names(client, project_id, [row["run_id"] for row in rows if not row["error"]])
+    REPLAYS.mkdir(parents=True, exist_ok=True)
+    for name in sorted(set(names.values())):
+        with (REPLAYS / f"{name}.jsonl").open("a", encoding="utf-8") as f:  # 더 물으면 판이 이어서 쌓인다
+            f.writelines(json.dumps(row, ensure_ascii=False) + "\n" for row in rows if not row["error"] and names[row["run_id"]] == name)
+
+    print(f"자주 틀리는 질문 {len(questions)}개 × {args.times}번 = {len(rows)}개 · 답한 지시문: {', '.join(sorted(set(names.values())))}")
+    if failed := sum(bool(row["error"]) for row in rows):
+        print(f"⚠️ 실패한 요청 {failed}개 — 세지 않는다")
+    if cached := sum(bool(row.get("cached")) for row in rows):
+        print(f"⚠️ 캐시가 답한 {cached}개 — 세지 않는다. SEMANTIC_CACHE=false로 띄웠는지 확인하세요")
+    show_replays(questions)
     return 0
 
 
 async def main(args: argparse.Namespace) -> int:
+    if args.command == "misses":
+        return show_misses(args)
     client = Client()
     project_id = str(client.read_project(project_name=get_tracer_project()).id)
     if args.command == "propose":
-        return await propose(args, client, project_id, Settings().system_prompt_file or "default")
+        return await propose(args, client, project_id)
     return await replay(args, client, project_id)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(dest="command", required=True)
-    p = commands.add_parser("propose", help="떨어진 답을 모아 후보 지시문을 쓴다")
+    m = commands.add_parser("misses", help="스코어보드 근거에서 자주 틀리는 질문을 본다")
+    p = commands.add_parser("propose", help="자주 틀리는 질문이 왜 틀리는지 나눠 보고, 지시문 후보를 쓴다")
     p.add_argument("name", help="후보 파일 이름 (server/app/prompts/ 안에 쓴다. 예: v2.txt)")
-    r = commands.add_parser("replay", help="채점한 질문을 지금 떠 있는 서비스에 다시 보낸다")
-    r.add_argument("--source", default="default", help="어느 지시문으로 답한 질문을 다시 보낼지 (기본: default)")
-    r.add_argument("--times", type=int, default=1, help="질문마다 몇 번 보낼지")
-    for sub in (p, r):
-        sub.add_argument("--minutes", type=int, default=60, help="지금부터 몇 분 전까지의 요청을 볼지")
+    r = commands.add_parser("replay", help="자주 틀리는 질문을 지금 떠 있는 서비스에 다시 묻고, 골든 채점기로 잰다")
+    r.add_argument("--times", type=int, default=5, help="질문마다 몇 번 물을지")
+    for sub in (m, p, r):
+        sub.add_argument("--min-rate", type=float, default=0.5, help="답의 이 비율 이상을 틀린 질문만 본다")
     raise SystemExit(asyncio.run(main(parser.parse_args())))
