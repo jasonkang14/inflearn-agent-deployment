@@ -39,13 +39,12 @@ async def chat(req: ChatRequest, request: Request) -> ChatResponse:
     await finish_interrupted_run(agent, {"configurable": {"thread_id": str(session_id)}})  # streaming
 
     # 보내는 건 여전히 이번 메시지 하나 — checkpointer가 thread_id로 지난 메시지를 불러와 앞에 붙이고, 끝나면 새 메시지를 저장한다
-    # online-eval: metadata의 prompt = 이 답을 만든 지시문의 이름. replay(scripts/prompt_improve.py)가 트레이스에서 읽어 지시문별로 나눠 센다
     result = await agent.ainvoke(
         {"messages": [HumanMessage(content=req.message)]},
         {
             "run_id": run_id,
             "run_name": "chat",  # 무슨 실행인지 — 모든 요청이 같은 이름이라 LangSmith에서 한데 묶인다
-            "metadata": {"user_id": "user_id", "team": "team", "prompt": request.app.state.prompt},  # 누구의 요청인지 — LangSmith에서 이 키로 거른다
+            "metadata": {"user_id": "user_id", "team": "team"},  # 누구의 요청인지 — LangSmith에서 이 키로 거른다
             "configurable": {"thread_id": str(session_id)},
         },
     )
@@ -72,7 +71,7 @@ async def chat_stream(req: ChatRequest, request: Request) -> AsyncIterable[Serve
         {
             "run_id": run_id,
             "run_name": "chat",
-            "metadata": {"user_id": "user_id", "team": "team", "prompt": request.app.state.prompt},
+            "metadata": {"user_id": "user_id", "team": "team"},
             "configurable": {"thread_id": str(session_id)},
         },
         stream_mode=["messages", "updates"],

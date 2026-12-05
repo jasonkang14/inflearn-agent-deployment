@@ -18,7 +18,7 @@
 | `hybrid-search` | 하이브리드 검색 — 검색기만 재는 스크립트, 문서 전체 하이브리드 검색은 재 보고 꺼 둔다 (`scripts/retrieval_eval.py` · `build_hybrid_retriever` · `HYBRID_SEARCH`) |
 | `contextual-retrieval` | Contextual Retrieval을 통한 검색 효율 개선 — 청크 앞에 LLM이 쓴 맥락을 붙여 새 컬렉션에 색인하고, 원래 컬렉션과 견준다. 한 문항은 여러 번 물어서 가린다. RRF 뒤에 리랭커(작은 LLM · 전용 모델)를 붙여 볼 수 있다 — 재 보고 꺼 둔다 (`scripts/contextual_reindex.py` · `scripts/show_chunks.py` · `scripts/ask_repeat.py` · `CHROMA_COLLECTION` · `app/rerank.py` · `RERANK`) |
 | `model-routing` | 쉬운 질문을 작은 모델로 routing — 비용은 내려가지만 어려운 문항 정확도도 내려가서 재 보고 끈다 (`app/routing.py` · `ROUTING` · `LLM_MODEL`) |
-| `online-eval` | 온라인 평가를 통한 프롬프트 개선 루프 — 스코어보드 근거에서 설정을 바꿔도 계속 틀리는 질문을 찾고, AI가 왜 틀리는지 나눠 보고, 지시문으로 고칠 수 있는 것만 후보에 넣어, 그 질문들을 다시 물어 골든 채점기로 잰다 (`scripts/prompt_improve.py` · `SYSTEM_PROMPT_FILE`) |
+| `online-eval` | 온라인 평가를 통한 프롬프트 개선 루프 — 스코어보드 근거에서 설정을 바꿔도 계속 틀리는 질문을 찾고, AI가 왜 틀리는지 나눠 보고, 지시문으로 고칠 수 있는 것만 후보에 넣어, 후보로 띄운 스코어보드를 지금 지시문과 견준다 (`scripts/prompt_improve.py` · `SYSTEM_PROMPT_FILE`) |
 
 ## 🚀 시작하기
 
@@ -221,23 +221,23 @@ docker compose logs app --no-log-prefix | jq -Rr 'fromjson? | select(.message ==
 uv run python scripts/prompt_improve.py misses          # data/evidence(스코어보드 근거)에서 답의 50% 이상을 틀린 질문
 uv run python scripts/prompt_improve.py propose v2.txt  # 왜 틀리는지 AI가 나눠 보고 → 후보 지시문 server/app/prompts/v2.txt
 
-# 지금 지시문과 후보로 각각 띄워서(캐시는 끄고) 자주 틀리는 질문을 다섯 번씩 묻는다
-SEMANTIC_CACHE=false docker compose up -d --wait
-uv run python scripts/prompt_improve.py replay
-SYSTEM_PROMPT_FILE=v2.txt SEMANTIC_CACHE=false docker compose up -d --build --wait
-uv run python scripts/prompt_improve.py replay          # 두 지시문이 나란히 나온다
-
-# 다른 문항이 떨어지지 않았나 — 골든 전체로
-SYSTEM_PROMPT_FILE=v2.txt docker compose up -d --wait
+# 지금 지시문과 후보를 같은 설정으로 띄워 골든 전체를 세 번씩 — 바뀌는 건 SYSTEM_PROMPT_FILE 하나
+docker compose up -d --build --wait
+uv run python scripts/scoreboard.py "online-eval default" --runs 3
+SYSTEM_PROMPT_FILE=v2.txt docker compose up -d --build --wait
 uv run python scripts/scoreboard.py "online-eval prompt v2" --runs 3
-uv run python scripts/show_scoreboard.py --base contextual-retrieval-3
+uv run python scripts/show_scoreboard.py --base "online-eval default"
+
+# 자주 틀리던 질문을 후보가 몇 번 틀렸나 (default 파일과 견준다)
+jq -r 'select(.correct != 1 and (.cached | not)) | .question' data/evidence/online-eval_prompt_v2.jsonl | sort | uniq -c | sort -rn
+uv run python scripts/prompt_improve.py misses          # 방금 잰 두 근거 파일까지 더해 다시 센다 → 다음 바퀴
 ```
 
 - 최근 몇 분 동안 틀린 답을 모으면 그때 우연히 틀린 것을 고친다. 스코어보드는 강의마다 같은 골든 문항을 물었다 → 설정을 바꿔도 계속 틀리는 질문만 본다(`--min-rate`로 기준을 바꾼다). 캐시가 답한 줄은 세지 않는다.
 - `propose`는 질문마다 틀린 답 · 채점 이유 · 그 답을 쓸 때 검색해 온 구절(트레이스) · 맞힌 답을 AI에게 보여 주고 원인을 셋으로 나눈다. `answer`(구절은 있었는데 답이 놓쳤다)만 후보에 넣는다. `retrieval`(구절이 없었다)은 검색을, `grader`(채점기 탓)는 채점 기준을 볼 일이다.
 - 설정(`HYBRID_SEARCH` · `CHROMA_COLLECTION` 등)은 `.env`에 둔다. `propose`는 셸의 설정으로 지금 지시문을 읽으니까, 명령 앞에 붙여 컨테이너만 다르게 띄우면 엉뚱한 지시문을 고친다(`고칠 지시문:` 줄로 확인한다). 후보가 이 에이전트에 없는 도구를 부르면(예: 하이브리드 검색인데 `check_faq`) 서버가 뜨지 않는다.
-- `replay`는 골든 채점기(`scoreboard.py`와 같은 것)로 채점하고 `data/replays/<지시문>.jsonl`에 쌓는다. 어느 지시문이 답했는지는 트레이스 metadata `prompt`에서 읽는다. `data/evidence`와 따로 둔다 — 다시 물은 답이 자주 틀리는 질문 목록을 바꾸지 않게.
-- `판마다`: 같은 지시문도 다시 물으면 맞히는 수가 달라진다. 후보의 판이 전부 지금 지시문의 가장 높은 판보다 높고, 스코어보드 정확도가 기준 줄보다 낮지 않을 때만 바꾼다. 애매하면 `replay`를 더 돌린다(판이 이어서 쌓인다).
+- 후보는 골든 전체로 잰다 — 자주 틀리던 질문이 나아져도 다른 문항이 떨어지면 소용없다. 기준 줄은 지금 지시문을 같은 설정 · 같은 횟수로 잰 줄이다.
+- 같은 지시문도 회마다 맞히는 수가 다르다(note 끝 `3회 정답`). 후보의 회가 전부 지금 지시문의 가장 높은 회보다 높을 때만 바꾼다. 일부만 높으면 흔들림 안이다.
 - 바꾸기로 했으면 `.env`에 `SYSTEM_PROMPT_FILE=v2.txt`를 적고, 앱을 멈추고 → 캐시를 비우고 → `up -d --build --wait app` 순서로 띄운다. 캐시에 든 답은 옛 지시문이 쓴 답이다.
 
 ## 📂 구조
@@ -279,7 +279,6 @@ scripts/ask_repeat.py        # contextual-retrieval 한 문항을 여러 번 물
 scripts/retrieval_eval.py    # hybrid-search 검색기만 재기 — 상위 k개 안에 근거(datasets/retrieval_evidence.csv)가 있나
 scripts/show_retrieval.py    # hybrid-search 검색 로그(RETRIEVAL_LOG=true)를 표로 — 청크를 왜 골랐는지 거리 · BM25 · RRF로
 server/app/routing.py        # model-routing 질문 난이도 라우터 (ROUTING=true일 때만 쓴다)
-scripts/prompt_improve.py    # online-eval 자주 틀리는 질문(misses) → 원인을 나눠 지시문 후보(propose) → 그 질문을 다시 묻고 골든 채점기로(replay)
-data/replays/                # online-eval replay 결과 — 지시문마다 한 파일 (data/는 git에 안 올린다)
+scripts/prompt_improve.py    # online-eval 자주 틀리는 질문(misses) → 원인을 나눠 지시문 후보(propose). 후보는 SYSTEM_PROMPT_FILE로 띄워 스코어보드로 잰다
 server/app/prompts/          # online-eval 바꿔 볼 지시문 파일을 두는 곳 (SYSTEM_PROMPT_FILE로 고른다)
 ```
