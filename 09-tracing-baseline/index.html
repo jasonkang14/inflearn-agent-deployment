@@ -1719,7 +1719,7 @@
 
 <h1 id="9-트레이싱과-구조화-로깅-그리고-최적화-baseline">9. 트레이싱과 구조화 로깅 그리고 최적화 baseline<a class="headerlink" href="#9-트레이싱과-구조화-로깅-그리고-최적화-baseline" title="Permanent link">&para;</a></h1>
 <div class="lesson-box">
-<p><span class="lb-k">실습 코드</span> <span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 18H4V8h16m0-2h-8l-2-2H4c-1.11 0-2 .89-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2"/></svg></span> <a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/09_%ED%8A%B8%EB%A0%88%EC%9D%B4%EC%8B%B1%EA%B3%BC_%EA%B5%AC%EC%A1%B0%ED%99%94_%EB%A1%9C%EA%B9%85_%EA%B7%B8%EB%A6%AC%EA%B3%A0_%EC%B5%9C%EC%A0%81%ED%99%94_baseline" target="_blank"><code>09_트레이싱과_구조화_로깅_그리고_최적화_baseline</code></a> — 처음 여는 폴더면 그 폴더 README의 「시작하기」부터 (<a href="../#main-folder">홈</a>)<br />
+<p><span class="lb-k">실습 코드</span> <span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 18H4V8h16m0-2h-8l-2-2H4c-1.11 0-2 .89-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2"/></svg></span> <a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/09_%ED%8A%B8%EB%A0%88%EC%9D%B4%EC%8B%B1%EA%B3%BC_%EA%B5%AC%EC%A1%B0%ED%99%94_%EB%A1%9C%EA%B9%85_%EA%B7%B8%EB%A6%AC%EA%B3%A0_%EC%B5%9C%EC%A0%81%ED%99%94_baseline" target="_blank"><code>09_트레이싱과_구조화_로깅_그리고_최적화_baseline</code></a> — 처음 여는 폴더면 그 폴더 README의 「시작하기」부터<br />
 <span class="lb-k">브랜치</span> <code>tracing-baseline</code> &nbsp;—&nbsp; <code>git switch tracing-baseline</code><br />
 <span class="lb-k">영상</span> 약 11분 · 섹션 4 · 컨테이너와 인프라 관리<br />
 <span class="lb-k">이전 · 다음</span> <a href="../08-docker-compose/">◀ 8. docker-compose를 활용한 의존성 관리</a> &nbsp;·&nbsp; <a href="../10-prompt-caching/">10. Prompt Caching과 대화 이력 관리 ▶</a></p>
@@ -1773,7 +1773,7 @@
 <h2 id="따라-하기">따라 하기<a class="headerlink" href="#따라-하기" title="Permanent link">&para;</a></h2>
 <p><strong>준비</strong></p>
 <ul>
-<li>저장소 루트에서 실행합니다. main 브랜치의 강의 폴더로 따라 한다면 <code>git switch</code> 대신 <code>08_…</code> → <code>09_…</code> 폴더로 옮겨 가며 실행하고, 처음 여는 폴더는 <a href="../#main-folder">홈의 「main 폴더로 따라 할 때」</a>부터 합니다</li>
+<li>저장소 루트에서 실행합니다. main 브랜치의 강의 폴더로 따라 한다면 <code>git switch</code> 대신 <code>08_…</code> → <code>09_…</code> 폴더로 옮겨 가며 실행하고, 처음 여는 폴더는 그 폴더 README의 「시작하기」부터 합니다</li>
 <li><code>.env</code>: <code>OPENAI_API_KEY=sk-...</code>, <code>LANGSMITH_TRACING=true</code>, <code>LANGSMITH_API_KEY=lsv2_...</code>, <code>LANGSMITH_PROJECT=&lt;프로젝트 이름&gt;</code>. 스코어보드가 비용 · 지연을 LangSmith에서 읽으므로 LangSmith 키가 꼭 필요합니다. 그리고 <code>server/inhouse_collection</code>(3강의 <code>cp -R inhouse_collection server/</code>)과 Docker</li>
 <li>로그를 거를 때 <code>jq</code>를 씁니다. 없으면 먼저 설치합니다(예: <code>brew install jq</code>)</li>
 <li>지연 · 비용 · 정확도는 기계, 네트워크, 모델 응답에 따라 매번 다릅니다. "영상에서는"은 참고값입니다</li>

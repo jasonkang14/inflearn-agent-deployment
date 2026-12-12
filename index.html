@@ -335,17 +335,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#main-folder" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        main 폴더로 따라 할 때
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#switch-branch" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1435,17 +1424,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#main-folder" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        main 폴더로 따라 할 때
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#switch-branch" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1554,14 +1532,6 @@
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>inflearn-agent-deployment
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>git<span class="w"> </span>switch<span class="w"> </span>prompt-caching<span class="w">    </span><span class="c1"># 10강 코드 (브랜치는 아래 표에)</span>
 </code></pre></div>
-<h2 id="main-folder">main 폴더로 따라 할 때<a class="headerlink" href="#main-folder" title="Permanent link">&para;</a></h2>
-<p><code>main</code>의 강의 폴더는 그 강의 브랜치와 파일이 같습니다. 다만 git이 추적하지 않는 것은 폴더마다 따로라서, <strong>처음 여는 폴더에서는 그 폴더 <code>README.md</code>의 「시작하기」를 한 번 따라 합니다.</strong></p>
-<ul>
-<li><code>.env</code> — 앞 폴더 것을 복사해 와도 됩니다</li>
-<li><code>server/inhouse_collection</code> — 벡터DB(Chroma) 데이터. 「시작하기」의 복사 명령으로 만듭니다</li>
-<li><code>data/</code> — 스코어보드 근거 파일(<code>data/evidence/</code>)이 쌓이는 곳. 다음 강의에서 앞 강의의 근거를 쓰면 앞 폴더에서 복사해 옵니다</li>
-</ul>
-<p>브랜치로 따라 하면 이 파일들이 그대로 남아 있어서 복사할 필요가 없습니다.</p>
 <h2 id="switch-branch">브랜치를 옮길 때 — 내 스코어보드 줄 지키기<a class="headerlink" href="#switch-branch" title="Permanent link">&para;</a></h2>
 <p>9강부터 <code>scripts/scoreboard.py</code>가 <code>datasets/scoreboard.csv</code>에 내가 잰 줄을 더합니다. 이 파일은 강의마다 내용이 달라서, 바뀐 채로는 <code>git switch</code>가 막혀요. 아래 순서면 <strong>내가 잰 줄을 다음 브랜치로 옮기고</strong>, 같은 이름의 줄 중 마지막 줄(= 내 줄)이 <code>--base</code> 비교의 기준이 됩니다.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># 1) 옮기기 전: 내가 더한 줄만 따로 저장 (data/는 git이 추적하지 않아 브랜치를 바꿔도 남음)</span>

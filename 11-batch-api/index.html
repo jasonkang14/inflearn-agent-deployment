@@ -1675,7 +1675,7 @@
 
 <h1 id="11-저렴한-비용으로-최신-모델-사용-batch-api">11. 저렴한 비용으로 최신 모델 사용 (Batch API)<a class="headerlink" href="#11-저렴한-비용으로-최신-모델-사용-batch-api" title="Permanent link">&para;</a></h1>
 <div class="lesson-box">
-<p><span class="lb-k">실습 코드</span> <span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 18H4V8h16m0-2h-8l-2-2H4c-1.11 0-2 .89-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2"/></svg></span> <a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/11_%EC%A0%80%EB%A0%B4%ED%95%9C_%EB%B9%84%EC%9A%A9%EC%9C%BC%EB%A1%9C_%EC%B5%9C%EC%8B%A0_%EB%AA%A8%EB%8D%B8_%EC%82%AC%EC%9A%A9_Batch_API" target="_blank"><code>11_저렴한_비용으로_최신_모델_사용_Batch_API</code></a> — 처음 여는 폴더면 그 폴더 README의 「시작하기」부터 (<a href="../#main-folder">홈</a>)<br />
+<p><span class="lb-k">실습 코드</span> <span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 18H4V8h16m0-2h-8l-2-2H4c-1.11 0-2 .89-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2"/></svg></span> <a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/11_%EC%A0%80%EB%A0%B4%ED%95%9C_%EB%B9%84%EC%9A%A9%EC%9C%BC%EB%A1%9C_%EC%B5%9C%EC%8B%A0_%EB%AA%A8%EB%8D%B8_%EC%82%AC%EC%9A%A9_Batch_API" target="_blank"><code>11_저렴한_비용으로_최신_모델_사용_Batch_API</code></a> — 처음 여는 폴더면 그 폴더 README의 「시작하기」부터<br />
 <span class="lb-k">브랜치</span> <code>batch-api</code> &nbsp;—&nbsp; <code>git switch batch-api</code><br />
 <span class="lb-k">영상</span> 약 10분 · 섹션 5 · 최적화를 통한 지표 개선<br />
 <span class="lb-k">이전 · 다음</span> <a href="../10-prompt-caching/">◀ 10. Prompt Caching과 대화 이력 관리</a> &nbsp;·&nbsp; <a href="../12-redis-cache/">12. Redis를 활용한 Semantic Caching ▶</a></p>
@@ -1725,7 +1725,7 @@
 <p><strong>준비</strong></p>
 <ul>
 <li>10강 4단계(<code>uv run python scripts/scoreboard.py prompt-caching</code>)가 남긴 <code>data/evidence/prompt-caching.jsonl</code>이 있어야 합니다. <code>data/</code>는 git이 추적하지 않아서 브랜치를 바꿔도 그대로 남아요</li>
-<li>main의 <code>11_…</code> 폴더로 따라 한다면 <a href="../#main-folder">홈의 「main 폴더로 따라 할 때」</a>대로 준비하고, 이 강의에서만 필요한 두 가지를 더 합니다: 10강 폴더의 <code>data/evidence/prompt-caching.jsonl</code>을 이 폴더의 <code>data/evidence/</code>로 복사하고, 10강 폴더 csv의 내 <code>prompt-caching</code> 줄을 이 폴더 <code>datasets/scoreboard.csv</code> 끝에 붙입니다</li>
+<li>main의 <code>11_…</code> 폴더로 따라 한다면 그 폴더 README의 「시작하기」대로 준비하고, 이 강의에서만 필요한 두 가지를 더 합니다: 10강 폴더의 <code>data/evidence/prompt-caching.jsonl</code>을 이 폴더의 <code>data/evidence/</code>로 복사하고, 10강 폴더 csv의 내 <code>prompt-caching</code> 줄을 이 폴더 <code>datasets/scoreboard.csv</code> 끝에 붙입니다</li>
 <li><code>.env</code>의 <code>OPENAI_API_KEY=sk-...</code>만 씁니다. 서버도 LangSmith도 쓰지 않습니다. 배치가 끝나는 시간과 판정은 매번 다릅니다</li>
 </ul>
 <p><strong>1. 브랜치 바꾸기</strong></p>
