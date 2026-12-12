@@ -1,0 +1,1930 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="인프런 「AI 에이전트 배포와 최적화」 수업과 함께 보는 강의 노트">
+      
+      
+      
+        <link rel="canonical" href="https://agent-deployment-optimization.kangsium.com/14-model-routing/">
+      
+      
+        <link rel="prev" href="../13-contextual-retrieval/">
+      
+      
+        <link rel="next" href="../15-online-eval/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>14. 쉬운 질문을 작은 모델로 routing - AI 에이전트 배포와 최적화 — 강의 노트</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Noto+Sans+KR:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Noto Sans KR";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <meta name="robots" content="noindex, nofollow">
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#14-쉬운-질문을-작은-모델로-routing" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href=".." title="AI 에이전트 배포와 최적화 — 강의 노트" class="md-header__button md-logo" aria-label="AI 에이전트 배포와 최적화 — 강의 노트" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            AI 에이전트 배포와 최적화 — 강의 노트
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              14. 쉬운 질문을 작은 모델로 routing
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="어두운 화면으로"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="어두운 화면으로" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="밝은 화면으로"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="밝은 화면으로" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/jasonkang14/inflearn-agent-deployment" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    inflearn-agent-deployment
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="AI 에이전트 배포와 최적화 — 강의 노트" class="md-nav__button md-logo" aria-label="AI 에이전트 배포와 최적화 — 강의 노트" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    AI 에이전트 배포와 최적화 — 강의 노트
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/jasonkang14/inflearn-agent-deployment" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    inflearn-agent-deployment
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 1. 데모와 서비스의 간극
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 1. 데모와 서비스의 간극
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-notebook-demo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1. 데모와 서비스의 간극: 상태·동시성·장애·패키징
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 2. 에이전트 서버 설계
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 2. 에이전트 서버 설계
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-fastapi-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2. FastAPI로 감싸기: 노트북 에이전트 ➡️ POST API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-react-client/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3. 클라이언트 붙이기: CORS와 동시 요청
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-conversation-memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4. 데이터베이스 연결하기: 에이전트와 대화 이어가기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-streaming/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5. 사용자 경험 개선: 스트리밍과 진행상황 공유
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 3. 컨테이너와 인프라 관리
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 3. 컨테이너와 인프라 관리
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-docker-image/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    6. Docker 활용을 위한 Dockerfile 작성
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-docker-compose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    7. docker-compose를 활용한 의존성 관리
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../08-tracing-baseline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    8. 트레이싱과 구조화 로깅 그리고 최적화 baseline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 4. 최적화를 통한 지표 개선
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 4. 최적화를 통한 지표 개선
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../09-prompt-caching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. Prompt Caching과 대화 이력 관리
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../10-batch-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10. 저렴한 비용으로 최신 모델 사용 (Batch API)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../11-redis-cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    11. Redis를 활용한 Semantic Caching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../12-hybrid-search/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    12. 하이브리드 검색으로 놓친 문서 찾기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../13-contextual-retrieval/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    13. Contextual Retrieval을 통한 검색 효율 개선
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    14. 쉬운 질문을 작은 모델로 routing
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    14. 쉬운 질문을 작은 모델로 routing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#이-강의에서는" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        이 강의에서는
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#핵심-개념" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        핵심 개념
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="핵심 개념">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#모델-라우팅" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        모델 라우팅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#분류-호출이-하나-늘어도-싸지는-이유" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        분류 호출이 하나 늘어도 싸지는 이유
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#before_agent와-wrap_model_call" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        @before_agent와 @wrap_model_call
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#따라-하기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        따라 하기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#코드-살펴보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        코드 살펴보기
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="코드 살펴보기">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#docker-composeyml--스위치" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        docker-compose.yml — 스위치
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverappagentpy--미들웨어에-라우터를-더한다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server/app/agent.py — 미들웨어에 라우터를 더한다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverapproutingpy--분류-기준과-상태-칸" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server/app/routing.py — 분류 기준과 상태 칸
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverapproutingpy--분류하고-모델을-바꾼다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server/app/routing.py — 분류하고, 모델을 바꾼다
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#영상에서-다-말하지-않은-것" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        영상에서 다 말하지 않은 것
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#다음-강의" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        다음 강의
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../15-online-eval/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    15. 온라인 평가를 통한 프롬프트 개선 루프
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../16-optimization-choice/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    16. 우리 서비스엔 어떤 최적화 방식(들)이 제일 적합할까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 5. 멀티에이전트 시스템의 지표 측정
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 5. 멀티에이전트 시스템의 지표 측정
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../17-multi-agent-tasks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    17. 멀티에이전트는 언제 쓰나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../18-subagents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    18. 서브 에이전트로 나누기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../19-web-search-reviewer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    19. 웹 검색 에이전트와 리뷰어
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../20-multi-agent-scoreboard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    20. 멀티 에이전트 스코어보드
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../21-multi-agent-routing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    21. 필요한 질문만 멀티 에이전트로 routing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../22-subagent-fallback/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    22. 서브 에이전트가 실패할 때
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#이-강의에서는" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        이 강의에서는
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#핵심-개념" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        핵심 개념
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="핵심 개념">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#모델-라우팅" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        모델 라우팅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#분류-호출이-하나-늘어도-싸지는-이유" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        분류 호출이 하나 늘어도 싸지는 이유
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#before_agent와-wrap_model_call" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        @before_agent와 @wrap_model_call
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#따라-하기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        따라 하기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#코드-살펴보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        코드 살펴보기
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="코드 살펴보기">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#docker-composeyml--스위치" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        docker-compose.yml — 스위치
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverappagentpy--미들웨어에-라우터를-더한다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server/app/agent.py — 미들웨어에 라우터를 더한다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverapproutingpy--분류-기준과-상태-칸" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server/app/routing.py — 분류 기준과 상태 칸
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverapproutingpy--분류하고-모델을-바꾼다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server/app/routing.py — 분류하고, 모델을 바꾼다
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#영상에서-다-말하지-않은-것" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        영상에서 다 말하지 않은 것
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#다음-강의" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        다음 강의
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="14-쉬운-질문을-작은-모델로-routing">14. 쉬운 질문을 작은 모델로 routing<a class="headerlink" href="#14-쉬운-질문을-작은-모델로-routing" title="Permanent link">&para;</a></h1>
+<div class="lesson-box">
+<p><span class="lb-k">실습 코드</span> <span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 18H4V8h16m0-2h-8l-2-2H4c-1.11 0-2 .89-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2"/></svg></span> <a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/14_%EC%89%AC%EC%9A%B4_%EC%A7%88%EB%AC%B8%EC%9D%84_%EC%9E%91%EC%9D%80_%EB%AA%A8%EB%8D%B8%EB%A1%9C_routing" target="_blank"><code>14_쉬운_질문을_작은_모델로_routing</code></a> — 처음 여는 폴더면 그 폴더 README의 「시작하기」부터 (<a href="../#main-folder">홈</a>)<br />
+<span class="lb-k">브랜치</span> <code>model-routing</code> &nbsp;—&nbsp; <code>git switch model-routing</code><br />
+<span class="lb-k">영상</span> 약 8분 · 섹션 4 · 최적화를 통한 지표 개선<br />
+<span class="lb-k">이전 · 다음</span> <a href="../13-contextual-retrieval/">◀ 13. Contextual Retrieval을 통한 검색 효율 개선</a> &nbsp;·&nbsp; <a href="../15-online-eval/">15. 온라인 평가를 통한 프롬프트 개선 루프 ▶</a></p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">브랜치를 옮기기 전에</p>
+<p>앞 강의에서 스코어보드를 돌렸다면 <code>datasets/scoreboard.csv</code>가 바뀌어 있어서 <code>git switch model-routing</code>가 막힙니다. <a href="../#switch-branch">홈의 「브랜치를 옮길 때」</a> 순서대로 내 줄을 저장하고 옮기세요.</p>
+</div>
+<h2 id="이-강의에서는">이 강의에서는<a class="headerlink" href="#이-강의에서는" title="Permanent link">&para;</a></h2>
+<p>13강에서 LLM 리랭커까지 켜서 정확도는 0.95가 됐지만, 모든 질문의 답은 여전히 gpt-5.4가 씁니다. 근무 시간처럼 문서 하나에서 사실 하나만 찾으면 되는 질문까지 비싼 모델이 답할 필요가 있을까요?</p>
+<p>이번 강의에서는 에이전트가 답하기 전에 질문을 분류해서, 쉬운 질문(simple)은 작은 모델(gpt-5.4-mini)로 보내는 <strong>라우터</strong>를 미들웨어 두 개로 붙입니다. <code>ROUTING=true</code> 하나로 켜고 끕니다. 영상에서는 비용이 약 40% 줄고 정확도는 5%p 내려갑니다.</p>
+<p><strong>이번 강의가 끝나면</strong></p>
+<ul>
+<li><code>@before_agent</code>로 요청마다 한 번 분류하고, <code>@wrap_model_call</code>로 모델 호출 직전에 모델을 바꾸는 구조를 설명할 수 있습니다</li>
+<li><code>ROUTING=true</code>로 라우터를 켜고, 트레이스에서 어느 호출이 어느 모델로 갔는지 확인할 수 있습니다</li>
+<li>라우팅의 비용 · 정확도 · 지연을 스코어보드에서 리랭커 줄과 견줄 수 있습니다</li>
+</ul>
+<h2 id="핵심-개념">핵심 개념<a class="headerlink" href="#핵심-개념" title="Permanent link">&para;</a></h2>
+<h3 id="모델-라우팅">모델 라우팅<a class="headerlink" href="#모델-라우팅" title="Permanent link">&para;</a></h3>
+<ul>
+<li>에이전트를 부르기 전에 질문을 보고 <strong>어떤 모델을 부를지</strong> 정하는 것입니다. 이 강의의 기준은 난이도: simple → 작은 모델, complex → 기본 모델(<code>llm_model</code> = gpt-5.4).</li>
+<li>실무에서는 질문 종류로 나눌 수도 있습니다. 데이터 분석 · 리서치 · 코딩마다 다른 모델(Gemini, Claude Opus 등)을 쓰거나, 급하지 않은 일은 Batch API로 보내는 식이에요(→ <a href="../10-batch-api/">10강</a>).</li>
+</ul>
+<h3 id="분류-호출이-하나-늘어도-싸지는-이유">분류 호출이 하나 늘어도 싸지는 이유<a class="headerlink" href="#분류-호출이-하나-늘어도-싸지는-이유" title="Permanent link">&para;</a></h3>
+<ul>
+<li>분류도 LLM이 하니까 요청마다 호출이 하나 늘어납니다. 그런데 영상의 예처럼 작은 모델의 출력 단가가 100만 토큰당 $10이고 큰 모델이 $40이면 4배예요. 쉬운 질문은 작은 모델을 두 번(분류 + 답) 불러도 큰 모델 한 번의 절반입니다.</li>
+<li>분류기는 문제를 직접 풀지 않고 "어떤 종류의 질문인지"만 판단합니다. 그 정도는 작은 모델로 충분하고, 출력도 한 단어입니다.</li>
+<li>사용자 질문이 거의 다 어려운 질문이면 라우팅은 맞지 않습니다. 로그를 보고 작은 모델로 충분한 질문이 많을 때 의미가 있어요.</li>
+</ul>
+<h3 id="before_agent와-wrap_model_call"><code>@before_agent</code>와 <code>@wrap_model_call</code><a class="headerlink" href="#before_agent와-wrap_model_call" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>@before_agent</code> = 요청마다 <strong>한 번</strong>, 에이전트가 시작하기 전에 돕니다. 돌려준 값이 대화 상태에 더해집니다.</li>
+<li><code>@wrap_model_call</code> = 모델을 <strong>부를 때마다</strong>, 호출 직전에 요청(모델 포함)을 바꿀 수 있습니다. 에이전트는 요청 하나에 모델을 보통 두 번 이상 부릅니다(도구를 부르기로 정하고 → 결과를 읽고 답).</li>
+<li>그래서 분류는 <code>before_agent</code>에서 한 번만 하고, 모델 교체는 <code>wrap_model_call</code>에서 매 호출에 적용합니다. 분류를 <code>wrap_model_call</code>에서 하면 분류 호출이 호출 수만큼 늘어요. LangChain 문서의 Dynamic model selection 방식 그대로입니다.</li>
+</ul>
+<pre class="mermaid"><code>flowchart TD
+  Q["질문"] --&gt; C["classify · @before_agent&lt;br/&gt;gpt-5.4-mini가 simple / complex"]
+  C --&gt; S["대화 상태에 task_type"]
+  S --&gt; H{"cache_lookup&lt;br/&gt;(SEMANTIC_CACHE=true)"}
+  H --&gt;|"hit"| E["캐시 답 반환"]
+  H --&gt;|"miss"| P{"pick_model · @wrap_model_call&lt;br/&gt;모델 호출마다"}
+  P --&gt;|"simple"| m["gpt-5.4-mini"]
+  P --&gt;|"complex"| g["gpt-5.4"]</code></pre>
+<h2 id="따라-하기">따라 하기<a class="headerlink" href="#따라-하기" title="Permanent link">&para;</a></h2>
+<p><strong>준비</strong></p>
+<ul>
+<li>브랜치 <code>model-routing</code>, 저장소 루트에서 실행합니다. <code>.env</code>에 <code>OPENAI_API_KEY=sk-...</code>, <code>LANGSMITH_API_KEY=...</code>. Docker가 떠 있어야 합니다.</li>
+<li>13강에서 만든 <code>inhouse-contextual</code> 컬렉션이 있어야 합니다. 없으면 <code>docker compose up -d --wait</code>로 스택을 먼저 띄우고 <code>uv run python scripts/contextual_reindex.py inhouse-contextual</code>을 돌립니다. <code>.env</code>에 <code>CHROMA_COLLECTION=inhouse-contextual</code>이 있으면 "지금 서비스가 쓰는 컬렉션"이라며 거절하니 그 줄을 빼고 돌립니다. 13강 마지막 구성(맥락 컬렉션 · 하이브리드 검색 · LLM 리랭커) 위에 라우터만 켭니다.</li>
+<li>
+<p>숫자는 머신, 네트워크, 모델 응답에 따라 달라집니다.</p>
+</li>
+<li>
+<p><strong>라우터를 켜서 띄운다</strong> — 서버 코드가 바뀌었으니 <code>--build</code>를 붙입니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>switch<span class="w"> </span>model-routing
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nv">CHROMA_COLLECTION</span><span class="o">=</span>inhouse-contextual<span class="w"> </span><span class="nv">HYBRID_SEARCH</span><span class="o">=</span><span class="nb">true</span><span class="w"> </span><span class="nv">RERANK</span><span class="o">=</span>llm<span class="w"> </span><span class="nv">ROUTING</span><span class="o">=</span><span class="nb">true</span><span class="w"> </span>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>--build<span class="w"> </span>--wait
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>app<span class="w"> </span>env<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s2">"^(LLM_MODEL|SMALL_LLM_MODEL|ROUTING)="</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort
+</code></pre></div>
+<p>→ <code>LLM_MODEL=gpt-5.4</code> · <code>ROUTING=true</code> · <code>SMALL_LLM_MODEL=gpt-5.4-mini</code>.</p>
+</li>
+<li>
+<p><strong>질문 두 개가 어느 모델로 갔는지 본다</strong> — 영상에서는 LangSmith에서 <code>chat</code> 런을 열어 분류 결과와 답한 모델을 확인합니다. 같은 걸 터미널에서 보려면 <code>trace_inspect.py</code>를 씁니다. 이번 브랜치부터 llm 줄 끝에 모델 이름을 찍어요.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>localhost:8000/chat<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"message": "기본 근무 시간과 점심 시간은 어떻게 되나요?"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.run_id<span class="w"> </span><span class="p">|</span><span class="w"> </span>xargs<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/trace_inspect.py
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>localhost:8000/chat<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"message": "이번 달에 지각을 6번 했어요. 어떻게 처리되고, 징계도 받을 수 있나요?"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.run_id<span class="w"> </span><span class="p">|</span><span class="w"> </span>xargs<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/trace_inspect.py
+</code></pre></div>
+<p>→ 둘 다 맨 앞 llm 줄이 분류기(<code>gpt-5.4-mini</code>)입니다. simple이면 답을 쓰는 llm 줄도 <code>gpt-5.4-mini</code>, complex면 <code>gpt-5.4</code>예요. <code>search_documents</code> 안의 mini 호출은 LLM 리랭커입니다. 분류는 모델이 하니 다르게 나올 수도 있습니다.</p>
+</li>
+<li>
+<p><strong>스코어보드로 재고 리랭커 줄과 견준다</strong></p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/scoreboard.py<span class="w"> </span>model-routing<span class="w"> </span>--note<span class="w"> </span><span class="s2">"model routing"</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/show_scoreboard.py<span class="w"> </span>--base<span class="w"> </span>rerank-llm
+</code></pre></div>
+<p>→ 영상에서는 정확도 5%p 하락(csv에서는 0.95 → 0.9), 비용 약 40% 감소, p50 약 4% 증가(분류 호출 하나만큼), 첫 글자까지 약 0.9초 증가. 1초 안쪽의 차이라 라우팅으로 비용을 충분히 줄일 수 있습니다.</p>
+</li>
+</ul>
+<h2 id="코드-살펴보기">코드 살펴보기<a class="headerlink" href="#코드-살펴보기" title="Permanent link">&para;</a></h2>
+<h3 id="docker-composeyml--스위치"><code>docker-compose.yml</code> — 스위치<a class="headerlink" href="#docker-composeyml--스위치" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">docker-compose.yml</span><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="w">      </span><span class="nt">LLM_MODEL</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${LLM_MODEL:-gpt-5.4}</span><span class="w">  </span><span class="c1"># model-routing: 모델을 바꿔서 띄워 본다 — LLM_MODEL=gpt-5.4-mini docker compose up -d</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">      </span><span class="nt">SMALL_LLM_MODEL</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${SMALL_LLM_MODEL:-gpt-5.4-mini}</span><span class="w">  </span><span class="c1"># model-routing: 라우터가 쉬운 질문을 보내는 모델</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">      </span><span class="nt">ROUTING</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${ROUTING:-false}</span><span class="w">  </span><span class="c1"># model-routing: true면 쉬운 질문은 작은 모델이 답한다</span>
+</code></pre></div>
+<ul>
+<li>값은 <code>server/app/config.py</code>에 저장됩니다: <code>routing: bool = False</code>(기본 꺼짐). 작은 모델은 13강에서 들어온 <code>small_llm_model</code>이에요.</li>
+<li><code>small_llm_model</code> 하나를 맥락 색인 스크립트 · LLM 리랭커 · 라우터가 같이 씁니다. <code>SMALL_LLM_MODEL</code>을 바꾸면 리랭커 모델도 같이 바뀝니다.</li>
+</ul>
+<h3 id="serverappagentpy--미들웨어에-라우터를-더한다"><code>server/app/agent.py</code> — 미들웨어에 라우터를 더한다<a class="headerlink" href="#serverappagentpy--미들웨어에-라우터를-더한다" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">server/app/agent.py</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>    <span class="n">middleware</span> <span class="o">=</span> <span class="p">[</span><span class="n">keep_recent_turns</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">history_turns</span><span class="p">)]</span>  <span class="c1"># prompt-caching</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="k">if</span> <span class="n">settings</span><span class="o">.</span><span class="n">routing</span><span class="p">:</span>  <span class="c1"># model-routing: 켜면 요청마다 난이도를 분류해서 쉬운 질문은 작은 모델이 답한다. 분류도 작은 모델이 한다</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>        <span class="n">middleware</span> <span class="o">+=</span> <span class="n">route_by_task_type</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">small_llm_model</span><span class="p">)</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="k">if</span> <span class="n">cache</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># redis-cache: 대화의 첫 질문에 확인된 답이 캐시에 있으면 모델을 부르지 않고 그 답을 돌려준다</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>        <span class="n">middleware</span> <span class="o">+=</span> <span class="p">[</span><span class="n">cache_lookup</span><span class="p">(</span><span class="n">cache</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">cache_judge_model</span> <span class="k">if</span> <span class="n">settings</span><span class="o">.</span><span class="n">cache_judge</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)]</span>
+</code></pre></div>
+<ul>
+<li>지금까지 미들웨어를 더한 방식(9강 <code>keep_recent_turns</code>, 11강 <code>cache_lookup</code>)과 같습니다. <code>ROUTING</code>이 켜져 있을 때만 더해요.</li>
+<li><code>route_by_task_type</code>은 미들웨어 <strong>두 개</strong>를 리스트로 돌려줍니다. 그래서 다른 것처럼 <code>[...]</code>로 감싸지 않고 그대로 <code>+=</code> 합니다.</li>
+<li><code>cache_lookup</code>은 <code>settings</code>를 통째로 받지 않고, <code>CACHE_JUDGE=true</code>일 때만 판정 모델 이름을 받도록 바뀌었습니다.</li>
+</ul>
+<h3 id="serverapproutingpy--분류-기준과-상태-칸"><code>server/app/routing.py</code> — 분류 기준과 상태 칸<a class="headerlink" href="#serverapproutingpy--분류-기준과-상태-칸" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">server/app/routing.py</span><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">CLASSIFIER_PROMPT</span> <span class="o">=</span> <span class="s2">"""You classify questions sent to a company-policy Q&amp;A assistant.</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="s2">simple: the answer is one fact or one rule found in a single policy document.</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="s2">complex: the answer needs two or more documents, a comparison, or reasoning over conditions (amounts, roles, exceptions)."""</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="k">class</span><span class="w"> </span><span class="nc">TaskType</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>  <span class="c1"># docstring이 스키마 설명으로 모델에 간다 — 없으면 dict의 docstring이 간다</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">    </span><span class="sd">"""Which kind of question this is."""</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>    <span class="n">task_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"simple"</span><span class="p">,</span> <span class="s2">"complex"</span><span class="p">]</span>  <span class="c1"># bool 대신 이름 — 코딩·데이터 분석·리서치 같은 종류를 더하고 종류마다 모델·프롬프트를 고르려고</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="k">class</span><span class="w"> </span><span class="nc">RoutedState</span><span class="p">(</span><span class="n">AgentState</span><span class="p">,</span> <span class="n">TaskType</span><span class="p">):</span>
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="w">    </span><span class="sd">"""분류기가 내는 모양 그대로 대화 상태에 칸을 더한다 — classify가 적고 pick_model이 읽는다."""</span>
+</code></pre></div>
+<ul>
+<li>simple = 문서 하나의 사실 하나 · 규칙 하나. complex = 문서 둘 이상 · 비교 · 조건(금액 · 직급 · 예외).</li>
+<li><code>TaskType</code>은 분류기의 답 모양(structured output 스키마)이고, <code>before_agent</code>의 <code>state_schema</code>는 <code>AgentState</code>를 바탕으로 해야 합니다. 그래서 <code>RoutedState</code>가 둘을 상속해 상태에 <code>task_type</code> 칸을 더합니다.</li>
+</ul>
+<h3 id="serverapproutingpy--분류하고-모델을-바꾼다"><code>server/app/routing.py</code> — 분류하고, 모델을 바꾼다<a class="headerlink" href="#serverapproutingpy--분류하고-모델을-바꾼다" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">server/app/routing.py</span><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">route_by_task_type</span><span class="p">(</span><span class="n">small_llm_model</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">    </span><span class="sd">"""미들웨어 둘을 돌려준다: task_type을 적는 것, 그 task_type으로 모델을 바꾸는 것. 분류도 작은 모델이 한다."""</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    <span class="n">small_llm</span> <span class="o">=</span> <span class="n">ChatOpenAI</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">small_llm_model</span><span class="p">,</span> <span class="n">use_responses_api</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    <span class="n">classifier</span> <span class="o">=</span> <span class="n">small_llm</span><span class="o">.</span><span class="n">with_structured_output</span><span class="p">(</span><span class="n">TaskType</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># TypedDict는 strict를 켜야 OpenAI가 정한 값만 낸다</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    <span class="nd">@before_agent</span><span class="p">(</span><span class="n">state_schema</span><span class="o">=</span><span class="n">RoutedState</span><span class="p">)</span>  <span class="c1"># 요청마다 한 번. 돌려준 값이 대화 상태에 더해진다</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">classify</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">RoutedState</span><span class="p">,</span> <span class="n">runtime</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TaskType</span><span class="p">:</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>        <span class="n">question</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">text</span>  <span class="c1"># 방금 들어온 사람 메시지</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>        <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">classifier</span><span class="o">.</span><span class="n">ainvoke</span><span class="p">([(</span><span class="s2">"system"</span><span class="p">,</span> <span class="n">CLASSIFIER_PROMPT</span><span class="p">),</span> <span class="p">(</span><span class="s2">"user"</span><span class="p">,</span> <span class="n">question</span><span class="p">)])</span>  <span class="c1"># {"task_type": ...}</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"routed"</span><span class="p">,</span> <span class="n">extra</span><span class="o">=</span><span class="n">result</span><span class="p">)</span>  <span class="c1"># tracing-baseline의 JSON 로그 한 줄 — 몇 개가 어디로 갔는지 센다</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>        <span class="k">return</span> <span class="n">result</span>
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>    <span class="nd">@wrap_model_call</span>
+<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">pick_model</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">ModelRequest</span><span class="p">,</span> <span class="n">handler</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ModelResponse</span><span class="p">:</span>
+<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"task_type"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"simple"</span><span class="p">:</span>
+<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>            <span class="n">request</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">override</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">small_llm</span><span class="p">)</span>
+<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>        <span class="k">return</span> <span class="k">await</span> <span class="n">handler</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+<a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>
+<a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>    <span class="k">return</span> <span class="p">[</span><span class="n">classify</span><span class="p">,</span> <span class="n">pick_model</span><span class="p">]</span>
+</code></pre></div>
+<ul>
+<li>분류에도 작은 모델을 씁니다. <code>with_structured_output</code>이라 항상 <code>{"task_type": ...}</code> 모양으로 받습니다.</li>
+<li><code>ainvoke</code>에 <code>HumanMessage</code> 대신 <code>("system", …)</code>, <code>("user", …)</code> 튜플을 넣어도 똑같이 동작합니다.</li>
+<li><code>classify</code>가 돌려준 dict가 상태에 들어가고, <code>pick_model</code>이 모델 호출 직전에 읽어서 simple이면 <code>request.override(model=small_llm)</code>로 이번 호출의 모델만 바꿉니다.</li>
+</ul>
+<h2 id="영상에서-다-말하지-않은-것">영상에서 다 말하지 않은 것<a class="headerlink" href="#영상에서-다-말하지-않은-것" title="Permanent link">&para;</a></h2>
+<details class="question">
+<summary>영상 화면의 코드와 브랜치의 이름이 달라요 (<code>difficulty</code> / <code>task_type</code>)</summary>
+<p>영상에는 <code>route_by_difficulty</code>와 <code>difficulty</code> 칸이 나오고, 브랜치에는 <code>route_by_task_type</code>과 <code>task_type</code>으로 이름이 바뀌어 있습니다. 하는 일은 같아요. 브랜치는 <code>TypedDict</code> 하나(<code>TaskType</code>)를 분류기 스키마와 상태 칸에 같이 씁니다. <code>typing.TypedDict</code>를 <code>AgentState</code>와 섞으면 metaclass 오류가 나서 <code>typing_extensions.TypedDict</code>를 씁니다(<code>server/app/routing.py</code> 19행). <code>strict=True</code>를 켜야 OpenAI가 <code>simple</code> · <code>complex</code> 말고 다른 값을 내지 않습니다.</p>
+</details>
+<details class="question">
+<summary>캐시가 답하는 질문도 분류 비용이 드나요?</summary>
+<p>듭니다. <code>before_agent</code> 훅은 미들웨어 목록 순서대로 도는데, <code>server/app/agent.py</code>에서 라우터가 <code>cache_lookup</code>보다 앞에 있습니다. 캐시에 있는 질문도 분류 호출을 먼저 하고 나서 캐시 답을 돌려줘요. 작은 모델 호출 하나라 비용은 작지만, 캐시 답의 응답 시간에 분류 시간이 더해집니다.</p>
+</details>
+<details class="question">
+<summary>몇 개가 simple이고 몇 개가 complex로 갔는지 세려면?</summary>
+<p><code>classify</code>가 요청마다 <code>routed</code> 로그를 JSON 한 줄로 남깁니다(8강의 구조화 로깅). 스코어보드를 돌린 뒤 이렇게 셉니다. 컨테이너가 뜬 뒤의 로그를 전부 읽으니 2단계의 curl 2개와 스코어보드의 부하 측정 요청 8개까지 세어 합이 40보다 큽니다. 스코어보드 구간만 보려면 <code>logs</code>에 <code>--since 30m</code>처럼 시간을 줍니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>logs<span class="w"> </span>app<span class="w"> </span>--no-log-prefix<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-Rr<span class="w"> </span><span class="s1">'fromjson? | select(.message == "routed") | .task_type'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span><span class="p">|</span><span class="w"> </span>uniq<span class="w"> </span>-c
+</code></pre></div>
+</details>
+<details class="question">
+<summary>분류기가 어려운 질문을 simple로 보내면 어떻게 되나요?</summary>
+<p>작은 모델이 답합니다. 영상의 5%p 하락도 그래서일 수 있지만, 40문항 중 2개 차이라 한 번 재기의 흔들림 안이기도 합니다(→ <a href="../13-contextual-retrieval/">13강</a> Q&amp;A). 확인하려면 <code>routed</code> 로그의 분류와 스코어보드 근거(<code>data/evidence/model-routing.jsonl</code>)에서 틀린 문항을 맞춰 보거나, <code>--runs</code>로 여러 번 잽니다. 분류 기준은 <code>CLASSIFIER_PROMPT</code> 세 줄이 전부라, 기준을 고치거나 <code>Literal</code>에 종류를 더해서 조정합니다. 코드의 기본값이 <code>ROUTING=false</code>인 것도 그래서예요. 켤지는 우리 질문으로 재 보고 정합니다.</p>
+</details>
+<details class="question">
+<summary>라우팅 말고 그냥 전부 작은 모델로 바꾸면요?</summary>
+<p><code>docker-compose.yml</code>의 <code>LLM_MODEL</code>로 바로 해 볼 수 있습니다. 명령 앞에 붙인 값만 들어가니 13강 구성도 같이 붙이고, <code>ROUTING</code>은 빼서 끕니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nv">CHROMA_COLLECTION</span><span class="o">=</span>inhouse-contextual<span class="w"> </span><span class="nv">HYBRID_SEARCH</span><span class="o">=</span><span class="nb">true</span><span class="w"> </span><span class="nv">RERANK</span><span class="o">=</span>llm<span class="w"> </span><span class="nv">LLM_MODEL</span><span class="o">=</span>gpt-5.4-mini<span class="w"> </span>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>--wait
+</code></pre></div>
+<p>분류 호출도 없어서 가장 싸지만, 어려운 질문까지 작은 모델이 답합니다. 영상에서는 재지 않았어요. 스코어보드에 한 줄 더 남겨 라우팅 줄과 견주면 됩니다.</p>
+</details>
+<h2 id="다음-강의">다음 강의<a class="headerlink" href="#다음-강의" title="Permanent link">&para;</a></h2>
+<p>라우팅으로 비용은 약 40% 줄었지만 정확도는 5%p 내려갔습니다. 다음 강의에서는 그동안 쌓인 평가 기록에서 자주 틀리는 질문을 찾아 프롬프트를 고쳐서, 정확도를 되찾습니다 → <a href="../15-online-eval/">15. 온라인 평가를 통한 프롬프트 개선 루프</a></p>
+<hr />
+<div class="lesson-nav">
+<p><a href="../13-contextual-retrieval/">◀ 13. Contextual Retrieval을 통한 검색 효율 개선</a> &nbsp;·&nbsp; <a href="../15-online-eval/">15. 온라인 평가를 통한 프롬프트 개선 루프 ▶</a></p>
+</div>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../13-contextual-retrieval/" class="md-footer__link md-footer__link--prev" aria-label="이전: 13. Contextual Retrieval을 통한 검색 효율 개선">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                13. Contextual Retrieval을 통한 검색 효율 개선
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../15-online-eval/" class="md-footer__link md-footer__link--next" aria-label="다음: 15. 온라인 평가를 통한 프롬프트 개선 루프">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                15. 온라인 평가를 통한 프롬프트 개선 루프
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.footer", "navigation.top", "navigation.sections", "navigation.indexes", "toc.follow", "search.highlight", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

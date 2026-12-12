@@ -1,0 +1,20 @@
+.md-typeset .lesson-box {
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-left: 4px solid var(--md-primary-fg-color);
+  border-radius: 6px;
+  padding: .7rem 1rem;
+  margin: 0 0 1.6rem;
+  background: var(--md-code-bg-color);
+  font-size: .78rem;
+  line-height: 1.9;
+}
+.md-typeset .lesson-box p { margin: 0; }
+.md-typeset .lb-k {
+  display: inline-block;
+  min-width: 5.2em;
+  font-weight: 700;
+  color: var(--md-default-fg-color--light);
+}
+.md-typeset .lesson-nav { font-size: .78rem; text-align: center; }
+.md-typeset h2 { border-bottom: 1px solid var(--md-default-fg-color--lightest); padding-bottom: .3rem; }
+.md-typeset { word-break: keep-all; overflow-wrap: anywhere; }

@@ -1,5 +1,1816 @@
+
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex, nofollow"><title>AI 에이전트 배포와 최적화 — 강의 노트</title></head>
-<body style="font-family:system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem;line-height:1.7">
-<h1>AI 에이전트 배포와 최적화 — 강의 노트</h1><p>강의 노트를 준비하고 있어요.</p></body></html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="인프런 「AI 에이전트 배포와 최적화」 수업과 함께 보는 강의 노트">
+      
+      
+      
+        <link rel="canonical" href="https://agent-deployment-optimization.kangsium.com/">
+      
+      
+      
+        <link rel="next" href="01-notebook-demo/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>홈 - AI 에이전트 배포와 최적화 — 강의 노트</title>
+      
+    
+    
+      <link rel="stylesheet" href="assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Noto+Sans+KR:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Noto Sans KR";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="stylesheets/extra.css">
+    
+    <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <meta name="robots" content="noindex, nofollow">
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#ai-에이전트-배포와-최적화--강의-노트" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="." title="AI 에이전트 배포와 최적화 — 강의 노트" class="md-header__button md-logo" aria-label="AI 에이전트 배포와 최적화 — 강의 노트" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            AI 에이전트 배포와 최적화 — 강의 노트
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              홈
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="어두운 화면으로"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="어두운 화면으로" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="밝은 화면으로"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="밝은 화면으로" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/jasonkang14/inflearn-agent-deployment" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    inflearn-agent-deployment
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+                
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" hidden>
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="." title="AI 에이전트 배포와 최적화 — 강의 노트" class="md-nav__button md-logo" aria-label="AI 에이전트 배포와 최적화 — 강의 노트" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    AI 에이전트 배포와 최적화 — 강의 노트
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/jasonkang14/inflearn-agent-deployment" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    inflearn-agent-deployment
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="." class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#실습-코드-받기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        실습 코드 받기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#main-folder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        main 폴더로 따라 할 때
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#switch-branch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        브랜치를 옮길 때 — 내 스코어보드 줄 지키기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#섹션-1-데모와-서비스의-간극" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        섹션 1. 데모와 서비스의 간극
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#섹션-2-에이전트-서버-설계" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        섹션 2. 에이전트 서버 설계
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#섹션-3-컨테이너와-인프라-관리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        섹션 3. 컨테이너와 인프라 관리
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#섹션-4-최적화를-통한-지표-개선" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        섹션 4. 최적화를 통한 지표 개선
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#섹션-5-멀티에이전트-시스템의-지표-측정" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        섹션 5. 멀티에이전트 시스템의 지표 측정
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 1. 데모와 서비스의 간극
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 1. 데모와 서비스의 간극
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="01-notebook-demo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1. 데모와 서비스의 간극: 상태·동시성·장애·패키징
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 2. 에이전트 서버 설계
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 2. 에이전트 서버 설계
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="02-fastapi-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2. FastAPI로 감싸기: 노트북 에이전트 ➡️ POST API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="03-react-client/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3. 클라이언트 붙이기: CORS와 동시 요청
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="04-conversation-memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4. 데이터베이스 연결하기: 에이전트와 대화 이어가기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="05-streaming/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5. 사용자 경험 개선: 스트리밍과 진행상황 공유
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 3. 컨테이너와 인프라 관리
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 3. 컨테이너와 인프라 관리
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="06-docker-image/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    6. Docker 활용을 위한 Dockerfile 작성
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="07-docker-compose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    7. docker-compose를 활용한 의존성 관리
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="08-tracing-baseline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    8. 트레이싱과 구조화 로깅 그리고 최적화 baseline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 4. 최적화를 통한 지표 개선
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 4. 최적화를 통한 지표 개선
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="09-prompt-caching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. Prompt Caching과 대화 이력 관리
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="10-batch-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10. 저렴한 비용으로 최신 모델 사용 (Batch API)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="11-redis-cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    11. Redis를 활용한 Semantic Caching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="12-hybrid-search/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    12. 하이브리드 검색으로 놓친 문서 찾기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="13-contextual-retrieval/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    13. Contextual Retrieval을 통한 검색 효율 개선
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="14-model-routing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    14. 쉬운 질문을 작은 모델로 routing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="15-online-eval/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    15. 온라인 평가를 통한 프롬프트 개선 루프
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="16-optimization-choice/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    16. 우리 서비스엔 어떤 최적화 방식(들)이 제일 적합할까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 5. 멀티에이전트 시스템의 지표 측정
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 5. 멀티에이전트 시스템의 지표 측정
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="17-multi-agent-tasks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    17. 멀티에이전트는 언제 쓰나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="18-subagents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    18. 서브 에이전트로 나누기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="19-web-search-reviewer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    19. 웹 검색 에이전트와 리뷰어
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="20-multi-agent-scoreboard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    20. 멀티 에이전트 스코어보드
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="21-multi-agent-routing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    21. 필요한 질문만 멀티 에이전트로 routing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="22-subagent-fallback/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    22. 서브 에이전트가 실패할 때
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+                
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#실습-코드-받기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        실습 코드 받기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#main-folder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        main 폴더로 따라 할 때
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#switch-branch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        브랜치를 옮길 때 — 내 스코어보드 줄 지키기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#섹션-1-데모와-서비스의-간극" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        섹션 1. 데모와 서비스의 간극
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#섹션-2-에이전트-서버-설계" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        섹션 2. 에이전트 서버 설계
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#섹션-3-컨테이너와-인프라-관리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        섹션 3. 컨테이너와 인프라 관리
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#섹션-4-최적화를-통한-지표-개선" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        섹션 4. 최적화를 통한 지표 개선
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#섹션-5-멀티에이전트-시스템의-지표-측정" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        섹션 5. 멀티에이전트 시스템의 지표 측정
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+  
+
+
+
+
+<h1 id="ai-에이전트-배포와-최적화--강의-노트">AI 에이전트 배포와 최적화 — 강의 노트<a class="headerlink" href="#ai-에이전트-배포와-최적화--강의-노트" title="Permanent link">&para;</a></h1>
+<p>인프런 「AI 에이전트 배포와 최적화」 수업을 들으면서 옆에 띄워 두고 보는 노트예요. 강의마다 페이지가 하나씩 있고, 각 페이지 맨 위에 그 강의의 <strong>실습 코드 폴더</strong>와 <strong>브랜치</strong>가 있습니다.</p>
+<ul>
+<li><strong>영상 보기 전</strong> — 「이 강의에서는」으로 이번에 무엇을 만들고 무엇이 달라지는지 확인</li>
+<li><strong>영상 보면서</strong> — 「따라 하기」의 명령을 복사해서 실행, 「코드 살펴보기」로 화면 속 코드 확인</li>
+<li><strong>영상 본 뒤</strong> — 「영상에서 다 말하지 않은 것」에서 자주 나올 질문과 답 확인</li>
+</ul>
+<h2 id="실습-코드-받기">실습 코드 받기<a class="headerlink" href="#실습-코드-받기" title="Permanent link">&para;</a></h2>
+<p>저장소 <a href="https://github.com/jasonkang14/inflearn-agent-deployment" target="_blank"><code>jasonkang14/inflearn-agent-deployment</code></a>의 <code>main</code>에 강의마다 폴더가 하나씩 있어요. 같은 코드가 브랜치로도 있습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/jasonkang14/inflearn-agent-deployment.git
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>inflearn-agent-deployment
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>git<span class="w"> </span>switch<span class="w"> </span>prompt-caching<span class="w">    </span><span class="c1"># 9강 코드 (브랜치는 아래 표에)</span>
+</code></pre></div>
+<h2 id="main-folder">main 폴더로 따라 할 때<a class="headerlink" href="#main-folder" title="Permanent link">&para;</a></h2>
+<p><code>main</code>의 강의 폴더는 그 강의 브랜치와 파일이 같습니다. 다만 git이 추적하지 않는 것은 폴더마다 따로라서, <strong>처음 여는 폴더에서는 그 폴더 <code>README.md</code>의 「시작하기」를 한 번 따라 합니다.</strong></p>
+<ul>
+<li><code>.env</code> — 앞 폴더 것을 복사해 와도 됩니다</li>
+<li><code>server/inhouse_collection</code> — 벡터DB(Chroma) 데이터. 「시작하기」의 복사 명령으로 만듭니다</li>
+<li><code>data/</code> — 스코어보드 근거 파일(<code>data/evidence/</code>)이 쌓이는 곳. 다음 강의에서 앞 강의의 근거를 쓰면 앞 폴더에서 복사해 옵니다</li>
+</ul>
+<p>브랜치로 따라 하면 이 파일들이 그대로 남아 있어서 복사할 필요가 없습니다.</p>
+<h2 id="switch-branch">브랜치를 옮길 때 — 내 스코어보드 줄 지키기<a class="headerlink" href="#switch-branch" title="Permanent link">&para;</a></h2>
+<p>8강부터 <code>scripts/scoreboard.py</code>가 <code>datasets/scoreboard.csv</code>에 내가 잰 줄을 더합니다. 이 파일은 강의마다 내용이 달라서, 바뀐 채로는 <code>git switch</code>가 막혀요. 아래 순서면 <strong>내가 잰 줄을 다음 브랜치로 옮기고</strong>, 같은 이름의 줄 중 마지막 줄(= 내 줄)이 <code>--base</code> 비교의 기준이 됩니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># 1) 옮기기 전: 내가 더한 줄만 따로 저장 (data/는 git이 추적하지 않아 브랜치를 바꿔도 남음)</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>data
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>git<span class="w"> </span>diff<span class="w"> </span>-U0<span class="w"> </span>datasets/scoreboard.csv<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="s1">'^+[^+]'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-c2-<span class="w"> </span>&gt;<span class="w"> </span>data/my-scoreboard.csv
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>git<span class="w"> </span>checkout<span class="w"> </span>--<span class="w"> </span>datasets/scoreboard.csv
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>git<span class="w"> </span>switch<span class="w"> </span>&lt;다음<span class="w"> </span>브랜치&gt;
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="c1"># 2) 옮긴 뒤: 내 줄을 다시 붙임</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>cat<span class="w"> </span>data/my-scoreboard.csv<span class="w"> </span>&gt;&gt;<span class="w"> </span>datasets/scoreboard.csv
+</code></pre></div>
+<ul>
+<li><code>data/my-scoreboard.csv</code>에는 지금까지 내가 잰 줄이 전부 들어갑니다(다시 붙인 줄도 다음 저장 때 같이 저장됨)</li>
+<li>영상의 줄과 비교하고 싶으면 2)를 건너뜁니다. 브랜치의 csv에는 영상에서 잰 줄이 들어 있어요</li>
+</ul>
+<h2 id="섹션-1-데모와-서비스의-간극">섹션 1. 데모와 서비스의 간극<a class="headerlink" href="#섹션-1-데모와-서비스의-간극" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>강의</th>
+<th>실습 코드</th>
+<th>브랜치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="01-notebook-demo/">1. 데모와 서비스의 간극: 상태·동시성·장애·패키징</a></td>
+<td><a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/01_%EB%8D%B0%EB%AA%A8%EC%99%80_%EC%84%9C%EB%B9%84%EC%8A%A4%EC%9D%98_%EA%B0%84%EA%B7%B9_%EC%83%81%ED%83%9C%C2%B7%EB%8F%99%EC%8B%9C%EC%84%B1%C2%B7%EC%9E%A5%EC%95%A0%C2%B7%ED%8C%A8%ED%82%A4%EC%A7%95" target="_blank"><code>01</code> 폴더</a></td>
+<td><code>notebook-demo</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="섹션-2-에이전트-서버-설계">섹션 2. 에이전트 서버 설계<a class="headerlink" href="#섹션-2-에이전트-서버-설계" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>강의</th>
+<th>실습 코드</th>
+<th>브랜치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="02-fastapi-server/">2. FastAPI로 감싸기: 노트북 에이전트 ➡️ POST API</a></td>
+<td><a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/02_FastAPI%EB%A1%9C_%EA%B0%90%EC%8B%B8%EA%B8%B0_%EB%85%B8%ED%8A%B8%EB%B6%81_%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8_POST_API" target="_blank"><code>02</code> 폴더</a></td>
+<td><code>fastapi-server</code></td>
+</tr>
+<tr>
+<td><a href="03-react-client/">3. 클라이언트 붙이기: CORS와 동시 요청</a></td>
+<td><a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/03_%ED%81%B4%EB%9D%BC%EC%9D%B4%EC%96%B8%ED%8A%B8_%EB%B6%99%EC%9D%B4%EA%B8%B0_CORS%EC%99%80_%EB%8F%99%EC%8B%9C_%EC%9A%94%EC%B2%AD" target="_blank"><code>03</code> 폴더</a></td>
+<td><code>react-client</code></td>
+</tr>
+<tr>
+<td><a href="04-conversation-memory/">4. 데이터베이스 연결하기: 에이전트와 대화 이어가기</a></td>
+<td><a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/04_%EB%8D%B0%EC%9D%B4%ED%84%B0%EB%B2%A0%EC%9D%B4%EC%8A%A4_%EC%97%B0%EA%B2%B0%ED%95%98%EA%B8%B0_%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8%EC%99%80_%EB%8C%80%ED%99%94_%EC%9D%B4%EC%96%B4%EA%B0%80%EA%B8%B0" target="_blank"><code>04</code> 폴더</a></td>
+<td><code>conversation-memory</code></td>
+</tr>
+<tr>
+<td><a href="05-streaming/">5. 사용자 경험 개선: 스트리밍과 진행상황 공유</a></td>
+<td><a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/05_%EC%82%AC%EC%9A%A9%EC%9E%90_%EA%B2%BD%ED%97%98_%EA%B0%9C%EC%84%A0_%EC%8A%A4%ED%8A%B8%EB%A6%AC%EB%B0%8D%EA%B3%BC_%EC%A7%84%ED%96%89%EC%83%81%ED%99%A9_%EA%B3%B5%EC%9C%A0" target="_blank"><code>05</code> 폴더</a></td>
+<td><code>streaming</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="섹션-3-컨테이너와-인프라-관리">섹션 3. 컨테이너와 인프라 관리<a class="headerlink" href="#섹션-3-컨테이너와-인프라-관리" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>강의</th>
+<th>실습 코드</th>
+<th>브랜치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="06-docker-image/">6. Docker 활용을 위한 Dockerfile 작성</a></td>
+<td><a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/06_Docker_%ED%99%9C%EC%9A%A9%EC%9D%84_%EC%9C%84%ED%95%9C_Dockerfile_%EC%9E%91%EC%84%B1" target="_blank"><code>06</code> 폴더</a></td>
+<td><code>docker-image</code></td>
+</tr>
+<tr>
+<td><a href="07-docker-compose/">7. docker-compose를 활용한 의존성 관리</a></td>
+<td><a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/07_docker-compose%EB%A5%BC_%ED%99%9C%EC%9A%A9%ED%95%9C_%EC%9D%98%EC%A1%B4%EC%84%B1_%EA%B4%80%EB%A6%AC" target="_blank"><code>07</code> 폴더</a></td>
+<td><code>docker-compose</code></td>
+</tr>
+<tr>
+<td><a href="08-tracing-baseline/">8. 트레이싱과 구조화 로깅 그리고 최적화 baseline</a></td>
+<td><a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/08_%ED%8A%B8%EB%A0%88%EC%9D%B4%EC%8B%B1%EA%B3%BC_%EA%B5%AC%EC%A1%B0%ED%99%94_%EB%A1%9C%EA%B9%85_%EA%B7%B8%EB%A6%AC%EA%B3%A0_%EC%B5%9C%EC%A0%81%ED%99%94_baseline" target="_blank"><code>08</code> 폴더</a></td>
+<td><code>tracing-baseline</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="섹션-4-최적화를-통한-지표-개선">섹션 4. 최적화를 통한 지표 개선<a class="headerlink" href="#섹션-4-최적화를-통한-지표-개선" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>강의</th>
+<th>실습 코드</th>
+<th>브랜치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="09-prompt-caching/">9. Prompt Caching과 대화 이력 관리</a></td>
+<td><a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/09_Prompt_Caching%EA%B3%BC_%EB%8C%80%ED%99%94_%EC%9D%B4%EB%A0%A5_%EA%B4%80%EB%A6%AC" target="_blank"><code>09</code> 폴더</a></td>
+<td><code>prompt-caching</code></td>
+</tr>
+<tr>
+<td><a href="10-batch-api/">10. 저렴한 비용으로 최신 모델 사용 (Batch API)</a></td>
+<td><a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/10_%EC%A0%80%EB%A0%B4%ED%95%9C_%EB%B9%84%EC%9A%A9%EC%9C%BC%EB%A1%9C_%EC%B5%9C%EC%8B%A0_%EB%AA%A8%EB%8D%B8_%EC%82%AC%EC%9A%A9_Batch_API" target="_blank"><code>10</code> 폴더</a></td>
+<td><code>batch-api</code></td>
+</tr>
+<tr>
+<td><a href="11-redis-cache/">11. Redis를 활용한 Semantic Caching</a></td>
+<td><a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/11_Redis%EB%A5%BC_%ED%99%9C%EC%9A%A9%ED%95%9C_Semantic_Caching" target="_blank"><code>11</code> 폴더</a></td>
+<td><code>redis-cache</code></td>
+</tr>
+<tr>
+<td><a href="12-hybrid-search/">12. 하이브리드 검색으로 놓친 문서 찾기</a></td>
+<td><a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/12_%ED%95%98%EC%9D%B4%EB%B8%8C%EB%A6%AC%EB%93%9C_%EA%B2%80%EC%83%89%EC%9C%BC%EB%A1%9C_%EB%86%93%EC%B9%9C_%EB%AC%B8%EC%84%9C_%EC%B0%BE%EA%B8%B0" target="_blank"><code>12</code> 폴더</a></td>
+<td><code>hybrid-search</code></td>
+</tr>
+<tr>
+<td><a href="13-contextual-retrieval/">13. Contextual Retrieval을 통한 검색 효율 개선</a></td>
+<td><a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/13_Contextual_Retrieval%EC%9D%84_%ED%86%B5%ED%95%9C_%EA%B2%80%EC%83%89_%ED%9A%A8%EC%9C%A8_%EA%B0%9C%EC%84%A0" target="_blank"><code>13</code> 폴더</a></td>
+<td><code>contextual-retrieval</code></td>
+</tr>
+<tr>
+<td><a href="14-model-routing/">14. 쉬운 질문을 작은 모델로 routing</a></td>
+<td><a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/14_%EC%89%AC%EC%9A%B4_%EC%A7%88%EB%AC%B8%EC%9D%84_%EC%9E%91%EC%9D%80_%EB%AA%A8%EB%8D%B8%EB%A1%9C_routing" target="_blank"><code>14</code> 폴더</a></td>
+<td><code>model-routing</code></td>
+</tr>
+<tr>
+<td><a href="15-online-eval/">15. 온라인 평가를 통한 프롬프트 개선 루프</a></td>
+<td><a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/15_%EC%98%A8%EB%9D%BC%EC%9D%B8_%ED%8F%89%EA%B0%80%EB%A5%BC_%ED%86%B5%ED%95%9C_%ED%94%84%EB%A1%AC%ED%94%84%ED%8A%B8_%EA%B0%9C%EC%84%A0_%EB%A3%A8%ED%94%84" target="_blank"><code>15</code> 폴더</a></td>
+<td><code>online-eval</code></td>
+</tr>
+<tr>
+<td><a href="16-optimization-choice/">16. 우리 서비스엔 어떤 최적화 방식(들)이 제일 적합할까?</a> (준비 중)</td>
+<td><a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/15_%EC%98%A8%EB%9D%BC%EC%9D%B8_%ED%8F%89%EA%B0%80%EB%A5%BC_%ED%86%B5%ED%95%9C_%ED%94%84%EB%A1%AC%ED%94%84%ED%8A%B8_%EA%B0%9C%EC%84%A0_%EB%A3%A8%ED%94%84" target="_blank"><code>15</code> 폴더</a></td>
+<td><code>online-eval</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="섹션-5-멀티에이전트-시스템의-지표-측정">섹션 5. 멀티에이전트 시스템의 지표 측정<a class="headerlink" href="#섹션-5-멀티에이전트-시스템의-지표-측정" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>강의</th>
+<th>실습 코드</th>
+<th>브랜치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="17-multi-agent-tasks/">17. 멀티에이전트는 언제 쓰나</a> (준비 중)</td>
+<td>준비 중</td>
+<td>—</td>
+</tr>
+<tr>
+<td><a href="18-subagents/">18. 서브 에이전트로 나누기</a> (준비 중)</td>
+<td>준비 중</td>
+<td>—</td>
+</tr>
+<tr>
+<td><a href="19-web-search-reviewer/">19. 웹 검색 에이전트와 리뷰어</a> (준비 중)</td>
+<td>준비 중</td>
+<td>—</td>
+</tr>
+<tr>
+<td><a href="20-multi-agent-scoreboard/">20. 멀티 에이전트 스코어보드</a> (준비 중)</td>
+<td>준비 중</td>
+<td>—</td>
+</tr>
+<tr>
+<td><a href="21-multi-agent-routing/">21. 필요한 질문만 멀티 에이전트로 routing</a> (준비 중)</td>
+<td>준비 중</td>
+<td>—</td>
+</tr>
+<tr>
+<td><a href="22-subagent-fallback/">22. 서브 에이전트가 실패할 때</a> (준비 중)</td>
+<td>준비 중</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+  
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+        
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+        
+          
+          <a href="01-notebook-demo/" class="md-footer__link md-footer__link--next" aria-label="다음: 1. 데모와 서비스의 간극: 상태·동시성·장애·패키징">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                1. 데모와 서비스의 간극: 상태·동시성·장애·패키징
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": ".", "features": ["navigation.footer", "navigation.top", "navigation.sections", "navigation.indexes", "toc.follow", "search.highlight", "content.code.copy"], "search": "assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
