@@ -1,0 +1,1974 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="인프런 「AI 에이전트 배포와 최적화」 수업과 함께 보는 강의 노트">
+      
+      
+      
+        <link rel="canonical" href="https://agent-deployment-optimization.kangsium.com/06-streaming/">
+      
+      
+        <link rel="prev" href="../05-conversation-memory/">
+      
+      
+        <link rel="next" href="../07-docker-image/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>6. 사용자 경험 개선: 스트리밍과 진행상황 공유 - AI 에이전트 배포와 최적화 — 강의 노트</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Noto+Sans+KR:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Noto Sans KR";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <meta name="robots" content="noindex, nofollow">
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#6-사용자-경험-개선-스트리밍과-진행상황-공유" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href=".." title="AI 에이전트 배포와 최적화 — 강의 노트" class="md-header__button md-logo" aria-label="AI 에이전트 배포와 최적화 — 강의 노트" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            AI 에이전트 배포와 최적화 — 강의 노트
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              6. 사용자 경험 개선: 스트리밍과 진행상황 공유
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="어두운 화면으로"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="어두운 화면으로" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="밝은 화면으로"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="밝은 화면으로" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/jasonkang14/inflearn-agent-deployment" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    inflearn-agent-deployment
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="AI 에이전트 배포와 최적화 — 강의 노트" class="md-nav__button md-logo" aria-label="AI 에이전트 배포와 최적화 — 강의 노트" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    AI 에이전트 배포와 최적화 — 강의 노트
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/jasonkang14/inflearn-agent-deployment" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    inflearn-agent-deployment
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈 · 1. 강의 소개
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 2. 데모와 서비스의 간극
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 2. 데모와 서비스의 간극
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-notebook-demo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2. 데모와 서비스의 간극: 상태·동시성·장애·패키징
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 3. 에이전트 서버 설계
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 3. 에이전트 서버 설계
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-fastapi-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3. FastAPI로 감싸기: 노트북 에이전트 ➡️ POST API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-react-client/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4. 클라이언트 붙이기: CORS와 동시 요청
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-conversation-memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5. 데이터베이스 연결하기: 에이전트와 대화 이어가기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    6. 사용자 경험 개선: 스트리밍과 진행상황 공유
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    6. 사용자 경험 개선: 스트리밍과 진행상황 공유
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#이-강의에서는" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        이 강의에서는
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#핵심-개념" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        핵심 개념
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="핵심 개념">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#고정-문구-생각-중의-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        고정 문구 '생각 중…'의 문제
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#실시간-전달-방식-비교" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        실시간 전달 방식 비교
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#astream과-두-가지-stream_mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        astream과 두 가지 stream_mode
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tool-call-id--도구-호출과-결과의-짝" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        tool call id — 도구 호출과 결과의 짝
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#따라-하기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        따라 하기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#코드-살펴보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        코드 살펴보기
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="코드 살펴보기">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#serverapprouterschatpy--post-chatstream" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server/app/routers/chat.py — POST /chat/stream
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#finish_interrupted_run--끊긴-실행을-마저-끝내기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        finish_interrupted_run — 끊긴 실행을 마저 끝내기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#24-tool-call-id-들여다보기ipynb--결과가-빠진-대화" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.4 tool call id 들여다보기.ipynb — 결과가 빠진 대화
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#영상에서-다-말하지-않은-것" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        영상에서 다 말하지 않은 것
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#다음-강의" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        다음 강의
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 4. 컨테이너와 인프라 관리
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 4. 컨테이너와 인프라 관리
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-docker-image/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    7. Docker 활용을 위한 Dockerfile 작성
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../08-docker-compose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    8. docker-compose를 활용한 의존성 관리
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../09-tracing-baseline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. 트레이싱과 구조화 로깅 그리고 최적화 baseline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 5. 최적화를 통한 지표 개선
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 5. 최적화를 통한 지표 개선
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../10-prompt-caching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10. Prompt Caching과 대화 이력 관리
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../11-batch-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    11. 저렴한 비용으로 최신 모델 사용 (Batch API)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../12-redis-cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    12. Redis를 활용한 Semantic Caching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../13-hybrid-search/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    13. 하이브리드 검색으로 놓친 문서 찾기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../14-contextual-retrieval/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    14. Contextual Retrieval을 통한 검색 효율 개선
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../15-model-routing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    15. 쉬운 질문을 작은 모델로 routing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../16-online-eval/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    16. 온라인 평가를 통한 프롬프트 개선 루프
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../17-optimization-choice/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    17. [전체 요약] 우리 서비스엔 어떤 최적화 방식(들)이 제일 적합할까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 6. 멀티에이전트 시스템의 지표 측정
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 6. 멀티에이전트 시스템의 지표 측정
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../18-multi-agent-tasks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    18. 멀티에이전트는 언제 쓰나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../19-subagents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    19. 서브 에이전트로 나누기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../20-web-search-reviewer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    20. 웹 검색 에이전트와 리뷰어
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../21-multi-agent-scoreboard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    21. 멀티 에이전트 스코어보드
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../22-multi-agent-routing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    22. 필요한 질문만 멀티 에이전트로 routing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../23-subagent-fallback/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    23. 서브 에이전트가 실패할 때
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#이-강의에서는" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        이 강의에서는
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#핵심-개념" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        핵심 개념
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="핵심 개념">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#고정-문구-생각-중의-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        고정 문구 '생각 중…'의 문제
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#실시간-전달-방식-비교" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        실시간 전달 방식 비교
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#astream과-두-가지-stream_mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        astream과 두 가지 stream_mode
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tool-call-id--도구-호출과-결과의-짝" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        tool call id — 도구 호출과 결과의 짝
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#따라-하기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        따라 하기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#코드-살펴보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        코드 살펴보기
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="코드 살펴보기">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#serverapprouterschatpy--post-chatstream" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server/app/routers/chat.py — POST /chat/stream
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#finish_interrupted_run--끊긴-실행을-마저-끝내기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        finish_interrupted_run — 끊긴 실행을 마저 끝내기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#24-tool-call-id-들여다보기ipynb--결과가-빠진-대화" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.4 tool call id 들여다보기.ipynb — 결과가 빠진 대화
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#영상에서-다-말하지-않은-것" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        영상에서 다 말하지 않은 것
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#다음-강의" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        다음 강의
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="6-사용자-경험-개선-스트리밍과-진행상황-공유">6. 사용자 경험 개선: 스트리밍과 진행상황 공유<a class="headerlink" href="#6-사용자-경험-개선-스트리밍과-진행상황-공유" title="Permanent link">&para;</a></h1>
+<div class="lesson-box">
+<p><span class="lb-k">실습 코드</span> <span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 18H4V8h16m0-2h-8l-2-2H4c-1.11 0-2 .89-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2"/></svg></span> <a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/06_%EC%82%AC%EC%9A%A9%EC%9E%90_%EA%B2%BD%ED%97%98_%EA%B0%9C%EC%84%A0_%EC%8A%A4%ED%8A%B8%EB%A6%AC%EB%B0%8D%EA%B3%BC_%EC%A7%84%ED%96%89%EC%83%81%ED%99%A9_%EA%B3%B5%EC%9C%A0" target="_blank"><code>06_사용자_경험_개선_스트리밍과_진행상황_공유</code></a> — 처음 여는 폴더면 그 폴더 README의 「시작하기」부터 (<a href="../#main-folder">홈</a>)<br />
+<span class="lb-k">브랜치</span> <code>streaming</code> &nbsp;—&nbsp; <code>git switch streaming</code><br />
+<span class="lb-k">영상</span> 약 11분 · 섹션 3 · 에이전트 서버 설계<br />
+<span class="lb-k">이전 · 다음</span> <a href="../05-conversation-memory/">◀ 5. 데이터베이스 연결하기: 에이전트와 대화 이어가기</a> &nbsp;·&nbsp; <a href="../07-docker-image/">7. Docker 활용을 위한 Dockerfile 작성 ▶</a></p>
+</div>
+<h2 id="이-강의에서는">이 강의에서는<a class="headerlink" href="#이-강의에서는" title="Permanent link">&para;</a></h2>
+<p>5강까지의 화면은 답이 다 만들어질 때까지 '생각 중…' 문구 하나만 보여 줍니다. 그 사이 에이전트는 FAQ 확인 → 문서 이름 고르기 → 문서 검색 → 답 작성을 하고 있지만, 사용자는 서버가 일하는 중인지, 서버나 클라이언트가 죽은 건지 구분할 수 없습니다.
+이번 강의에서는 <code>POST /chat/stream</code>을 추가해 SSE(Server-Sent Events)로 도구 진행 상황과 답의 토큰을 만드는 대로 보냅니다. 그리고 스트림이 중간에 끊겨도 대화가 깨지지 않도록 <code>finish_interrupted_run</code>을 넣고, 왜 깨지는지를 tool call id로 확인합니다.
+끝나면 화면에 'FAQ 확인 중…' → '문서 고르는 중…' → '문서 찾는 중…'이 차례로 뜨고, 답이 글자 단위로 들어옵니다.</p>
+<p><strong>이번 강의가 끝나면</strong></p>
+<ul>
+<li><code>astream(stream_mode=["messages", "updates"], version="v2")</code>로 토큰과 단계 결과를 함께 받는 코드를 읽을 수 있습니다</li>
+<li>WebSocket · polling · long polling 대신 SSE를 고른 이유를 설명할 수 있습니다</li>
+<li>tool call id의 짝이 깨지면 OpenAI가 400을 주는 이유와, 그걸 막는 <code>finish_interrupted_run</code>의 역할을 설명할 수 있습니다</li>
+</ul>
+<h2 id="핵심-개념">핵심 개념<a class="headerlink" href="#핵심-개념" title="Permanent link">&para;</a></h2>
+<h3 id="고정-문구-생각-중의-문제">고정 문구 '생각 중…'의 문제<a class="headerlink" href="#고정-문구-생각-중의-문제" title="Permanent link">&para;</a></h3>
+<ul>
+<li>서버가 죽었는지, 클라이언트가 죽어서 답이 갱신되지 않는 건지 화면만 봐서는 구분할 수 없음</li>
+<li>이 에이전트는 10초 안팎이지만, 딥리서치 같은 에이전트는 몇 분, 길게는 15~20분씩 돕니다 → 아무 소식이 없으면 죽었다고 생각하기 쉬움</li>
+</ul>
+<h3 id="실시간-전달-방식-비교">실시간 전달 방식 비교<a class="headerlink" href="#실시간-전달-방식-비교" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>방식</th>
+<th>동작</th>
+<th>이 서비스에서</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WebSocket</td>
+<td>양방향 연결을 계속 열어 둔다</td>
+<td>답이 끝난 뒤에도, follow-up까지의 공백 동안에도 연결을 물고 있음. 대화는 번갈아 말하는 구조라 양방향이 필요 없음</td>
+</tr>
+<tr>
+<td>Polling</td>
+<td>클라이언트가 2초 · 4초마다 묻는다</td>
+<td>서버는 준비됐는데 화면 갱신이 늦어 끊기는 것처럼 보임</td>
+</tr>
+<tr>
+<td>Long polling</td>
+<td>서버가 새 소식이 생길 때까지 응답을 붙잡아 두었다가 보내고, 클라이언트는 받자마자 다시 요청한다</td>
+<td>이벤트(토큰)마다 응답을 닫고 요청을 새로 열어야 해서 토큰 수백 개면 왕복이 쌓이고, 그사이 생긴 이벤트는 다음 요청을 기다림. 영상의 "polling보다 더 천천히 묻는다"는 설명은 이를 단순화한 것</td>
+</tr>
+<tr>
+<td><strong>SSE</strong></td>
+<td>서버가 HTTP 응답 하나를 열어 두고 이벤트가 생길 때마다 보낸다</td>
+<td>단계 이벤트 · 토큰을 생기는 즉시 전달. 답이 끝나면 서버가 응답을 닫아서 다음 질문까지 연결을 들고 있지 않음</td>
+</tr>
+</tbody>
+</table>
+<h3 id="astream과-두-가지-stream_mode"><code>astream</code>과 두 가지 <code>stream_mode</code><a class="headerlink" href="#astream과-두-가지-stream_mode" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>ainvoke</code> = 끝까지 기다렸다가 결과 하나 · <code>astream</code> = 도중에 나오는 조각을 차례로 받음</li>
+<li><code>"messages"</code> = LLM이 내는 토큰 하나하나 → 에이전트 <code>model</code> 단계의 글자만 <code>token</code> 이벤트로</li>
+<li><code>"updates"</code> = 그래프 한 단계가 끝날 때의 결과 → <code>model</code> 단계 결과에 도구 호출이 있으면 = 이제 그 도구가 돈다 → <code>tool</code> 이벤트로</li>
+<li><code>version="v2"</code> = 조각마다 <code>{"type", "data"}</code> 형식이라 두 모드를 <code>type</code>으로 구분</li>
+</ul>
+<pre class="mermaid"><code>sequenceDiagram
+  participant B as 브라우저
+  participant S as POST /chat/stream
+  participant A as 에이전트
+  B-&gt;&gt;S: message + session_id
+  S--&gt;&gt;B: event session
+  S-&gt;&gt;A: finish_interrupted_run 후 astream
+  A--&gt;&gt;S: updates - model이 도구 호출
+  S--&gt;&gt;B: event tool (check_faq 등)
+  A--&gt;&gt;S: messages - model 단계 토큰
+  S--&gt;&gt;B: event token (여러 번)
+  S--&gt;&gt;B: event done (run_id)</code></pre>
+<h3 id="tool-call-id--도구-호출과-결과의-짝">tool call id — 도구 호출과 결과의 짝<a class="headerlink" href="#tool-call-id--도구-호출과-결과의-짝" title="Permanent link">&para;</a></h3>
+<ul>
+<li>모델이 도구를 부를 때마다 <code>AIMessage.tool_calls</code>에 id(<code>call_…</code>)가 생기고, 도구 결과 <code>ToolMessage</code>는 같은 값을 <code>tool_call_id</code>로 달고 돌아옴</li>
+<li>모델은 매번 대화 전체를 다시 받고 이 id로 호출과 결과를 맞춤 → 결과 없는 호출이 끼어 있으면 OpenAI가 400 <code>No tool output found for function call …</code>(영상에서는 Anthropic도 같은 규칙이라고 짚음)</li>
+<li>스트리밍 도중 새로고침 · 탭 닫기 · 서버 재시작 → 실행이 도구 단계에서 멈추고 결과 없는 호출이 저장될 수 있음 → <code>finish_interrupted_run</code>이 다음 질문 전에 그 실행을 마저 끝냄</li>
+</ul>
+<h2 id="따라-하기">따라 하기<a class="headerlink" href="#따라-하기" title="Permanent link">&para;</a></h2>
+<p><strong>준비</strong>: <code>git switch streaming</code> · 5강의 Postgres를 켬(<code>docker start chat-history-postgres</code>, 없으면 5강의 <code>docker run</code>) · <code>.env</code> · <code>uv sync</code> · <code>server/inhouse_collection</code> · <code>client/</code>의 <code>npm install</code>은 5강과 같음. 트레이스를 보려면 <code>.env</code>에 LangSmith 키(<code>LANGSMITH_API_KEY=...</code>).
+도구가 시작되는 시각과 첫 글자 · 끝 시각은 기계 · 네트워크 · 모델 응답에 따라 매번 달라집니다.</p>
+<p><strong>1. 서버와 클라이언트 띄우기</strong> — 터미널 두 개에서 각각.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">cd</span><span class="w"> </span>server<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>uvicorn<span class="w"> </span>app.main:app<span class="w">   </span><span class="c1"># 서버 터미널</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>client<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>dev<span class="w">                   </span><span class="c1"># 클라이언트 터미널</span>
+</code></pre></div>
+<p>→ <code>Application startup complete.</code> · <code>Local: http://localhost:5173/</code></p>
+<p><strong>2. 진행 상황이 보이는지 확인</strong> — 영상에는 없지만 직접 확인해 봅니다. 브라우저에서 "새 대화" → 「국내 출장 시 1일 식비 기준은 얼마인가요?」</p>
+<p>→ 말풍선이 '생각 중…' → 'FAQ 확인 중…' → '문서 고르는 중…' → '문서 찾는 중…'으로 바뀌고 답이 글자 단위로 붙습니다. 끝나면 아래에 <code>첫 글자 … · 끝 …</code>. FAQ에 바로 걸리는 질문은 도구가 하나라 'FAQ 확인 중…' 다음에 바로 답이 옵니다. LangSmith 트레이스의 <code>check_faq</code> → <code>get_document_name</code> → <code>retriever_tool</code> → 답 순서가 화면의 진행 문구와 같습니다.</p>
+<p><strong>3. 대화가 쌓인 모양 보기</strong> — Postgres에 붙어서 한 대화의 체크포인트를 차례로 봅니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>chat-history-postgres<span class="w"> </span>psql<span class="w"> </span>-U<span class="w"> </span>postgres<span class="w"> </span>-d<span class="w"> </span>chat_history
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">SELECT</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">metadata</span><span class="o">-&gt;&gt;</span><span class="s1">'step'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">step</span><span class="p">,</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">metadata</span><span class="o">-&gt;&gt;</span><span class="s1">'source'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">source</span><span class="p">,</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">       </span><span class="k">left</span><span class="p">(</span><span class="k">c</span><span class="p">.</span><span class="n">checkpoint_id</span><span class="p">,</span><span class="w"> </span><span class="mi">18</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">checkpoint_id</span><span class="p">,</span><span class="w"> </span><span class="k">left</span><span class="p">(</span><span class="k">c</span><span class="p">.</span><span class="n">parent_checkpoint_id</span><span class="p">,</span><span class="w"> </span><span class="mi">18</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">parent_checkpoint_id</span><span class="p">,</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">       </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="n">string_agg</span><span class="p">(</span><span class="n">m</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="s1">' &gt; '</span><span class="p">)</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">          </span><span class="k">FROM</span><span class="w"> </span><span class="n">regexp_matches</span><span class="p">(</span><span class="n">encode</span><span class="p">(</span><span class="n">b</span><span class="p">.</span><span class="nb">blob</span><span class="p">,</span><span class="w"> </span><span class="s1">'escape'</span><span class="p">),</span><span class="w"> </span><span class="s1">'langchain_core\.messages\.(human|ai|tool)'</span><span class="p">,</span><span class="w"> </span><span class="s1">'g'</span><span class="p">)</span><span class="w"> </span><span class="n">m</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">messages</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="k">FROM</span><span class="w"> </span><span class="n">checkpoints</span><span class="w"> </span><span class="k">c</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="k">LEFT</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">checkpoint_blobs</span><span class="w"> </span><span class="n">b</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">  </span><span class="k">ON</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">thread_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">thread_id</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">channel</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'messages'</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="k">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="k">checkpoint</span><span class="o">-&gt;</span><span class="s1">'channel_versions'</span><span class="o">-&gt;&gt;</span><span class="s1">'messages'</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="k">WHERE</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">thread_id</span><span class="w"> </span><span class="k">LIKE</span><span class="w"> </span><span class="s1">'&lt;헤더의 세션 앞 8자리&gt;%'</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">checkpoint_id</span><span class="p">;</span>
+</code></pre></div>
+<p>→ 첫 줄(<code>step -1</code>, <code>input</code>)은 아직 메시지가 없어 <code>messages</code>가 비어 있고, 그다음 줄부터 길어집니다: <code>human</code> → <code>human &gt; ai</code> → <code>human &gt; ai &gt; tool</code> → … → <code>ai</code>(답). 다음 질문의 <code>human</code>은 앞 대화의 끝에 이어 붙습니다. <code>ai</code>(도구 호출) 바로 뒤에 <code>tool</code> 없이 <code>human</code>이 오면 그 대화가 이번 강의에서 막는 고장 상태입니다. <code>\q</code>로 나옵니다.</p>
+<p><strong>4. tool call id 노트북 돌려 보기</strong> — 저장소 루트의 <code>2.4 tool call id 들여다보기.ipynb</code>를 VS Code에서 열고, 커널로 <code>.venv</code>를 골라 위에서부터 실행합니다(에이전트 1회 + 짧은 LLM 호출 2회).</p>
+<p>→ 3️⃣에서 <code>AIMessage</code>의 <code>tool call id</code>와 다음 <code>ToolMessage</code>의 <code>tool_call_id</code>가 같은 <code>call_…</code> 값, 4️⃣에서 모든 호출이 <code>✅ 결과 있음</code>, 7️⃣에서 결과를 뺀 <code>human &gt; ai &gt; human</code>이 <code>HTTP 400</code> · <code>No tool output found for function call call_….</code> 실행 뒤 <code>git status</code>에 루트 <code>inhouse_collection/</code>의 변경이 보이면 <code>git checkout -- inhouse_collection</code>으로 되돌립니다.</p>
+<h2 id="코드-살펴보기">코드 살펴보기<a class="headerlink" href="#코드-살펴보기" title="Permanent link">&para;</a></h2>
+<h3 id="serverapprouterschatpy--post-chatstream"><code>server/app/routers/chat.py</code> — <code>POST /chat/stream</code><a class="headerlink" href="#serverapprouterschatpy--post-chatstream" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">server/app/routers/chat.py</span><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nd">@router</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/chat/stream"</span><span class="p">,</span> <span class="n">response_class</span><span class="o">=</span><span class="n">EventSourceResponse</span><span class="p">)</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">chat_stream</span><span class="p">(</span><span class="n">req</span><span class="p">:</span> <span class="n">ChatRequest</span><span class="p">,</span> <span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AsyncIterable</span><span class="p">[</span><span class="n">ServerSentEvent</span><span class="p">]:</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="n">agent</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">agent</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="n">run_id</span> <span class="o">=</span> <span class="n">uuid</span><span class="o">.</span><span class="n">uuid4</span><span class="p">()</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="n">session_id</span> <span class="o">=</span> <span class="n">req</span><span class="o">.</span><span class="n">session_id</span> <span class="ow">or</span> <span class="n">uuid</span><span class="o">.</span><span class="n">uuid4</span><span class="p">()</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    <span class="k">yield</span> <span class="n">ServerSentEvent</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="p">{</span><span class="s2">"session_id"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">session_id</span><span class="p">)},</span> <span class="n">event</span><span class="o">=</span><span class="s2">"session"</span><span class="p">)</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="k">await</span> <span class="n">finish_interrupted_run</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">session_id</span><span class="p">)}})</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>    <span class="c1"># stream_mode 둘을 한 번에(LangChain 문서의 version="v2" — 조각마다 {"type", "data"}):</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>    <span class="c1"># "messages" = LLM이 내는 토큰 · "updates" = 그래프 한 단계가 끝날 때의 결과</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>    <span class="k">async</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">agent</span><span class="o">.</span><span class="n">astream</span><span class="p">(</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>        <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">HumanMessage</span><span class="p">(</span><span class="n">content</span><span class="o">=</span><span class="n">req</span><span class="o">.</span><span class="n">message</span><span class="p">)]},</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>        <span class="p">{</span><span class="s2">"run_id"</span><span class="p">:</span> <span class="n">run_id</span><span class="p">,</span> <span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">session_id</span><span class="p">)}},</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>        <span class="n">stream_mode</span><span class="o">=</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">,</span> <span class="s2">"updates"</span><span class="p">],</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>        <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>    <span class="p">):</span>
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>        <span class="k">if</span> <span class="n">part</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"messages"</span><span class="p">:</span>
+<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>            <span class="n">token</span><span class="p">,</span> <span class="n">metadata</span> <span class="o">=</span> <span class="n">part</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span>
+<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>            <span class="c1"># 도구 안의 LLM 호출(FAQ 판정 'Yes'/'No', 문서 이름)도 토큰을 낸다 → 에이전트의 model 단계에서 나온 글자만 보낸다</span>
+<a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>            <span class="k">if</span> <span class="n">metadata</span><span class="p">[</span><span class="s2">"langgraph_node"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"model"</span> <span class="ow">and</span> <span class="n">token</span><span class="o">.</span><span class="n">text</span><span class="p">:</span>
+<a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a>                <span class="k">yield</span> <span class="n">ServerSentEvent</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">token</span><span class="o">.</span><span class="n">text</span><span class="p">,</span> <span class="n">event</span><span class="o">=</span><span class="s2">"token"</span><span class="p">)</span>
+<a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>        <span class="k">elif</span> <span class="n">part</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"updates"</span><span class="p">:</span>
+<a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a>            <span class="c1"># model 단계가 도구를 부르기로 했다 = 이제 도구가 돈다</span>
+<a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a>            <span class="k">for</span> <span class="n">node</span><span class="p">,</span> <span class="n">update</span> <span class="ow">in</span> <span class="n">part</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+<a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a>                <span class="k">if</span> <span class="n">node</span> <span class="o">==</span> <span class="s2">"model"</span> <span class="ow">and</span> <span class="n">update</span><span class="p">:</span>
+<a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a>                    <span class="k">for</span> <span class="n">call</span> <span class="ow">in</span> <span class="n">update</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">tool_calls</span><span class="p">:</span>
+<a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a>                        <span class="k">yield</span> <span class="n">ServerSentEvent</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">call</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span> <span class="n">event</span><span class="o">=</span><span class="s2">"tool"</span><span class="p">)</span>
+<a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a>
+<a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a>    <span class="k">yield</span> <span class="n">ServerSentEvent</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="p">{</span><span class="s2">"run_id"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">run_id</span><span class="p">)},</span> <span class="n">event</span><span class="o">=</span><span class="s2">"done"</span><span class="p">)</span>
+</code></pre></div>
+<ul>
+<li>앞부분은 <code>/chat</code>과 같음: 에이전트 · <code>run_id</code>(트레이스용) · <code>session_id</code>(없으면 새로 만듦)</li>
+<li><code>response_class=EventSourceResponse</code>(<code>fastapi.sse</code>) + <code>return</code> 대신 <code>yield ServerSentEvent(...)</code> → 응답이 JSON 하나가 아니라 이벤트의 흐름</li>
+<li><code>session</code> 이벤트를 에이전트를 부르기도 전에 먼저 보냄 → 도중에 끊겨도 화면은 이 대화의 id를 쥐고 있음</li>
+<li><code>ainvoke</code> 대신 <code>astream</code>. 메시지 · <code>run_id</code> · <code>thread_id</code>는 그대로라 체크포인터가 대화를 이어 주는 방식은 5강과 같음. 마지막에 <code>done</code></li>
+</ul>
+<h3 id="finish_interrupted_run--끊긴-실행을-마저-끝내기"><code>finish_interrupted_run</code> — 끊긴 실행을 마저 끝내기<a class="headerlink" href="#finish_interrupted_run--끊긴-실행을-마저-끝내기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">server/app/routers/chat.py</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">finish_interrupted_run</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">    </span><span class="sd">"""끊긴 실행을 마저 끝낸다 (streaming).</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="sd">    스트림 도중 브라우저가 떠나거나 서버가 재시작되면 실행이 도구 단계에서 멈추고, 저장된 대화에는 결과 없는</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="sd">    도구 호출이 남는다 → 그 대화의 다음 질문마다 OpenAI 400("No tool output found"). LangGraph는 멈춘 곳을</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="sd">    기억한다(`state.next`가 비어 있지 않다) — 같은 thread_id로 입력 없이(None) 부르면 거기서부터 이어서 끝낸다.</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="sd">    새 질문을 붙이기 전에 해야 한다(붙인 뒤에는 결과 없는 호출 뒤에 질문이 쌓여 고칠 수 없다).</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="sd">    """</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="k">if</span> <span class="p">(</span><span class="k">await</span> <span class="n">agent</span><span class="o">.</span><span class="n">aget_state</span><span class="p">(</span><span class="n">config</span><span class="p">))</span><span class="o">.</span><span class="n">next</span><span class="p">:</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>        <span class="k">await</span> <span class="n">agent</span><span class="o">.</span><span class="n">ainvoke</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">config</span><span class="p">)</span>
+</code></pre></div>
+<ul>
+<li>config에는 <code>thread_id</code>(= <code>session_id</code>)만 넘김. <code>aget_state(config).next</code> = 다음에 돌 단계 → 끝까지 간 실행이면 비어 있음</li>
+<li>남아 있으면 같은 <code>thread_id</code>로 입력 없이(<code>None</code>) <code>ainvoke</code> → 멈춘 곳부터 도구를 마저 돌리고 답까지 저장</li>
+<li>호출 위치가 중요: <code>session</code> 이벤트 직후, <code>astream</code>으로 새 질문을 붙이기 <strong>전</strong>. <code>/chat</code>에도 <code>ainvoke</code> 앞에 같은 줄이 있음</li>
+</ul>
+<h3 id="24-tool-call-id-들여다보기ipynb--결과가-빠진-대화"><code>2.4 tool call id 들여다보기.ipynb</code> — 결과가 빠진 대화<a class="headerlink" href="#24-tool-call-id-들여다보기ipynb--결과가-빠진-대화" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">2.4 tool call id 들여다보기.ipynb</span><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">broken</span> <span class="o">=</span> <span class="n">messages</span><span class="p">[:</span> <span class="n">call_index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="n">HumanMessage</span><span class="p">(</span><span class="n">content</span><span class="o">=</span><span class="s2">"노트북이 고장 나면 어떻게 하나요?"</span><span class="p">)]</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nb">print</span><span class="p">(</span><span class="s2">" &gt; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">type</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">broken</span><span class="p">))</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"결과가 없는 호출 id: </span><span class="si">{</span><span class="n">first_call</span><span class="o">.</span><span class="n">tool_calls</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s1">'id'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="nb">print</span><span class="p">()</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="n">llm</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">broken</span><span class="p">)</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="k">except</span> <span class="n">openai</span><span class="o">.</span><span class="n">BadRequestError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"HTTP </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">status_code</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">e</span><span class="o">.</span><span class="n">body</span><span class="p">[</span><span class="s2">"message"</span><span class="p">])</span>
+</code></pre></div>
+<ul>
+<li><code>messages[: call_index + 1]</code> = 질문 + 첫 도구 호출까지만 → 결과(<code>ToolMessage</code>)를 일부러 빼고 새 질문을 붙임</li>
+<li><code>human &gt; ai &gt; human</code> = 도구가 도는 중에 끊겨 결과가 저장되지 못한 대화와 같은 모양 → 서버 로그와 같은 400 문장이 나옴</li>
+</ul>
+<h2 id="영상에서-다-말하지-않은-것">영상에서 다 말하지 않은 것<a class="headerlink" href="#영상에서-다-말하지-않은-것" title="Permanent link">&para;</a></h2>
+<details class="question">
+<summary>SSE 응답은 실제로 어떻게 생겼나요?</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>curl<span class="w"> </span>-sN<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>localhost:8000/chat/stream<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"message": "연차 휴가는 며칠인가요?"}'</span>
+</code></pre></div>
+<p><code>-N</code>은 받는 대로 바로 출력하라는 뜻입니다. <code>event: …</code> 한 줄, <code>data: …</code> 한 줄, 빈 줄이 이벤트 하나이고 <code>session</code> → <code>tool</code> → <code>token</code>… → <code>done</code> 순서로 옵니다. <code>data</code>는 늘 JSON이라 한글 토큰이 <code>"연"</code>처럼 보이는데, 답에 줄바꿈이 있어도 형식이 깨지지 않게 하려는 것입니다. 15초마다 끼는 <code>: ping</code>은 연결 유지용 주석입니다.</p>
+</details>
+<details class="question">
+<summary>토큰을 흘려보내면 답이 끝나는 시간도 빨라지나요?</summary>
+<p>아닙니다. 일의 양은 그대로라 끝나는 시간은 비슷하고, 첫 바이트가 오는 시각만 달라집니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s1">'첫 바이트 %{time_starttransfer}s · 끝 %{time_total}s\n'</span><span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>localhost:8000/chat<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"message": "국내 출장 시 1일 식비 기준은 얼마인가요?"}'</span>
+</code></pre></div>
+<p><code>/chat</code>은 첫 바이트와 끝이 거의 같고, <code>/chat/stream</code>으로 바꾸면 첫 바이트가 거의 바로 옵니다. 시간 대부분은 도구가 쓰고 답의 글자는 마지막에 몰려 오니, 침묵을 실제로 깨는 건 <code>tool</code> 진행 이벤트입니다.</p>
+</details>
+<details class="question">
+<summary>도구 안에서 부르는 LLM의 토큰은 왜 화면에 안 나오나요?</summary>
+<p><code>check_faq</code>('Yes'/'No' 판정)와 <code>get_document_name</code>(문서 이름 고르기)도 안에서 LLM을 부르고, 그 토큰도 <code>"messages"</code>로 나옵니다. 그대로 보내면 답 말풍선에 'No'나 문서 이름이 섞여서, <code>metadata["langgraph_node"] == "model"</code>인 글자만 보냅니다.</p>
+</details>
+<details class="question">
+<summary>왜 브라우저의 <code>EventSource</code>가 아니라 <code>fetch</code>로 읽나요?</summary>
+<p><code>EventSource</code>는 GET만 보낼 수 있어서 질문과 <code>session_id</code>를 POST 본문에 실을 수 없습니다. 그래서 <code>client/src/App.jsx</code>의 <code>readEvents()</code>가 <code>fetch</code>로 받은 스트림을 빈 줄 기준으로 나누고 <code>data</code>를 JSON으로 읽습니다. <code>tool</code>은 <code>TOOL_LABELS</code>로 'FAQ 확인 중…' 같은 문구로 바꾸고, <code>token</code>은 말풍선에 이어 붙입니다.</p>
+</details>
+<details class="question">
+<summary>스트림 도중 서버에서 오류가 나면 HTTP 상태 코드는 무엇인가요?</summary>
+<p><code>session</code> 이벤트를 보내면서 이미 <code>200 OK</code>로 응답이 시작돼서, 그 뒤의 오류는 상태 코드로 알릴 수 없고 연결만 닫힙니다. 서버 로그에도 <code>200 OK</code> 다음에 <code>ERROR</code>가 찍혀요. 그래서 클라이언트는 <code>done</code> 없이 끝난 스트림을 실패로 보고 '응답이 중간에 끊겼어요'를 띄웁니다(Chromium으로 실제 서버에 재현했을 때의 문구). 연결이 끊기는 방식에 따라서는 <code>reader.read()</code> 자체가 실패해 브라우저의 네트워크 오류 문구가 대신 뜰 수 있습니다. 어느 쪽이든 <code>catch</code>로 가서 '⚠️ 오류: …' 말풍선이 됩니다.</p>
+</details>
+<details class="question">
+<summary><code>No tool output found</code> 오류를 브라우저에서 직접 재현해 보려면?</summary>
+<p>영상에서 말한 것처럼 타이밍 맞추기가 까다롭습니다. <code>chat_stream</code> 안의 <code>await finish_interrupted_run(...)</code> 줄을 주석 처리하고 서버를 다시 띄운 뒤, 질문을 보내고 'FAQ 확인 중…'이 뜨자마자 새로고침합니다. 같은 탭에서 다음 질문을 보내면 서버 로그에 <code>openai.BadRequestError … No tool output found …</code>가 찍힙니다. 끝나면 <code>git checkout -- server/app/routers/chat.py</code>로 되돌리고 서버를 다시 띄웁니다.</p>
+</details>
+<details class="question">
+<summary>끊긴 질문은 어떻게 되나요? 이미 깨진 대화도 고쳐지나요?</summary>
+<p>다음 질문이 오면 <code>finish_interrupted_run</code>이 끊긴 실행을 먼저 끝내서 그 질문의 답까지 저장합니다. 그 작업은 진행 이벤트로 보이지 않아서 그동안은 '생각 중…'에 머물고, 새 질문의 첫 글자가 평소보다 늦게 옵니다.
+다만 결과 없는 호출 뒤에 새 질문이 이미 붙어 저장된 대화(위의 재현처럼)는 못 고칩니다. 이 함수는 그런 상태가 생기기 전에 막는 장치라, 깨진 대화는 "새 대화"로 버립니다.</p>
+</details>
+<h2 id="다음-강의">다음 강의<a class="headerlink" href="#다음-강의" title="Permanent link">&para;</a></h2>
+<p>이제 서버는 대화를 기억하고, 일하는 동안 무엇을 하는지 보여 줍니다. 에이전트와 대화할 준비는 끝났고, 다음부터는 인프라를 관리하면서 최적화를 진행합니다. 먼저 이 서버를 Docker 이미지로 패키징합니다 → <a href="../07-docker-image/">7. Docker 활용을 위한 Dockerfile 작성</a></p>
+<hr />
+<div class="lesson-nav">
+<p><a href="../05-conversation-memory/">◀ 5. 데이터베이스 연결하기: 에이전트와 대화 이어가기</a> &nbsp;·&nbsp; <a href="../07-docker-image/">7. Docker 활용을 위한 Dockerfile 작성 ▶</a></p>
+</div>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../05-conversation-memory/" class="md-footer__link md-footer__link--prev" aria-label="이전: 5. 데이터베이스 연결하기: 에이전트와 대화 이어가기">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                5. 데이터베이스 연결하기: 에이전트와 대화 이어가기
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../07-docker-image/" class="md-footer__link md-footer__link--next" aria-label="다음: 7. Docker 활용을 위한 Dockerfile 작성">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                7. Docker 활용을 위한 Dockerfile 작성
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.footer", "navigation.top", "navigation.sections", "navigation.indexes", "toc.follow", "search.highlight", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

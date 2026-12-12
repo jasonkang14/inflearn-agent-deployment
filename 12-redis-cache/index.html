@@ -1,0 +1,2091 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="인프런 「AI 에이전트 배포와 최적화」 수업과 함께 보는 강의 노트">
+      
+      
+      
+        <link rel="canonical" href="https://agent-deployment-optimization.kangsium.com/12-redis-cache/">
+      
+      
+        <link rel="prev" href="../11-batch-api/">
+      
+      
+        <link rel="next" href="../13-hybrid-search/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>12. Redis를 활용한 Semantic Caching - AI 에이전트 배포와 최적화 — 강의 노트</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Noto+Sans+KR:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Noto Sans KR";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <meta name="robots" content="noindex, nofollow">
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#12-redis를-활용한-semantic-caching" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href=".." title="AI 에이전트 배포와 최적화 — 강의 노트" class="md-header__button md-logo" aria-label="AI 에이전트 배포와 최적화 — 강의 노트" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            AI 에이전트 배포와 최적화 — 강의 노트
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              12. Redis를 활용한 Semantic Caching
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="어두운 화면으로"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="어두운 화면으로" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="밝은 화면으로"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="밝은 화면으로" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/jasonkang14/inflearn-agent-deployment" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    inflearn-agent-deployment
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="AI 에이전트 배포와 최적화 — 강의 노트" class="md-nav__button md-logo" aria-label="AI 에이전트 배포와 최적화 — 강의 노트" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    AI 에이전트 배포와 최적화 — 강의 노트
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/jasonkang14/inflearn-agent-deployment" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    inflearn-agent-deployment
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈 · 1. 강의 소개
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 2. 데모와 서비스의 간극
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 2. 데모와 서비스의 간극
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-notebook-demo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2. 데모와 서비스의 간극: 상태·동시성·장애·패키징
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 3. 에이전트 서버 설계
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 3. 에이전트 서버 설계
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-fastapi-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3. FastAPI로 감싸기: 노트북 에이전트 ➡️ POST API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-react-client/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4. 클라이언트 붙이기: CORS와 동시 요청
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-conversation-memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5. 데이터베이스 연결하기: 에이전트와 대화 이어가기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-streaming/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    6. 사용자 경험 개선: 스트리밍과 진행상황 공유
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 4. 컨테이너와 인프라 관리
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 4. 컨테이너와 인프라 관리
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-docker-image/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    7. Docker 활용을 위한 Dockerfile 작성
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../08-docker-compose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    8. docker-compose를 활용한 의존성 관리
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../09-tracing-baseline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. 트레이싱과 구조화 로깅 그리고 최적화 baseline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 5. 최적화를 통한 지표 개선
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 5. 최적화를 통한 지표 개선
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../10-prompt-caching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10. Prompt Caching과 대화 이력 관리
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../11-batch-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    11. 저렴한 비용으로 최신 모델 사용 (Batch API)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    12. Redis를 활용한 Semantic Caching
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    12. Redis를 활용한 Semantic Caching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#이-강의에서는" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        이 강의에서는
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#핵심-개념" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        핵심 개념
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="핵심 개념">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#prompt-caching과-semantic-caching" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prompt Caching과 Semantic Caching
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#비슷한-질문은-임베딩-거리로-정한다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        '비슷한 질문'은 임베딩 거리로 정한다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#캐시에-무엇을-언제-쓰나" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        캐시에 무엇을, 언제 쓰나
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#작은-모델의-판정-가드" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        작은 모델의 판정 (가드)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#따라-하기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        따라 하기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#코드-살펴보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        코드 살펴보기
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="코드 살펴보기">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#docker-composeyml--redis-8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        docker-compose.yml — Redis 8
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverappconfigpy--mainpy--기본은-꺼짐-compose가-켠다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server/app/config.py · main.py — 기본은 꺼짐, compose가 켠다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverappcachepy--build_cache" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server/app/cache.py — build_cache
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverappcachepy--cache_lookup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server/app/cache.py — cache_lookup
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverapproutersfeedbackpy--면-넣고-면-지운다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server/app/routers/feedback.py — 👍면 넣고, 👎면 지운다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverappcache_judgepy--작은-모델이-한-번-더-본다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server/app/cache_judge.py — 작은 모델이 한 번 더 본다
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#영상에서-다-말하지-않은-것" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        영상에서 다 말하지 않은 것
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#다음-강의" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        다음 강의
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../13-hybrid-search/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    13. 하이브리드 검색으로 놓친 문서 찾기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../14-contextual-retrieval/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    14. Contextual Retrieval을 통한 검색 효율 개선
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../15-model-routing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    15. 쉬운 질문을 작은 모델로 routing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../16-online-eval/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    16. 온라인 평가를 통한 프롬프트 개선 루프
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../17-optimization-choice/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    17. [전체 요약] 우리 서비스엔 어떤 최적화 방식(들)이 제일 적합할까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 6. 멀티에이전트 시스템의 지표 측정
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 6. 멀티에이전트 시스템의 지표 측정
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../18-multi-agent-tasks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    18. 멀티에이전트는 언제 쓰나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../19-subagents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    19. 서브 에이전트로 나누기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../20-web-search-reviewer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    20. 웹 검색 에이전트와 리뷰어
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../21-multi-agent-scoreboard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    21. 멀티 에이전트 스코어보드
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../22-multi-agent-routing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    22. 필요한 질문만 멀티 에이전트로 routing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../23-subagent-fallback/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    23. 서브 에이전트가 실패할 때
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#이-강의에서는" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        이 강의에서는
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#핵심-개념" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        핵심 개념
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="핵심 개념">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#prompt-caching과-semantic-caching" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prompt Caching과 Semantic Caching
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#비슷한-질문은-임베딩-거리로-정한다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        '비슷한 질문'은 임베딩 거리로 정한다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#캐시에-무엇을-언제-쓰나" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        캐시에 무엇을, 언제 쓰나
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#작은-모델의-판정-가드" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        작은 모델의 판정 (가드)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#따라-하기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        따라 하기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#코드-살펴보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        코드 살펴보기
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="코드 살펴보기">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#docker-composeyml--redis-8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        docker-compose.yml — Redis 8
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverappconfigpy--mainpy--기본은-꺼짐-compose가-켠다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server/app/config.py · main.py — 기본은 꺼짐, compose가 켠다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverappcachepy--build_cache" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server/app/cache.py — build_cache
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverappcachepy--cache_lookup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server/app/cache.py — cache_lookup
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverapproutersfeedbackpy--면-넣고-면-지운다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server/app/routers/feedback.py — 👍면 넣고, 👎면 지운다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverappcache_judgepy--작은-모델이-한-번-더-본다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server/app/cache_judge.py — 작은 모델이 한 번 더 본다
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#영상에서-다-말하지-않은-것" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        영상에서 다 말하지 않은 것
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#다음-강의" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        다음 강의
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="12-redis를-활용한-semantic-caching">12. Redis를 활용한 Semantic Caching<a class="headerlink" href="#12-redis를-활용한-semantic-caching" title="Permanent link">&para;</a></h1>
+<div class="lesson-box">
+<p><span class="lb-k">실습 코드</span> <span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 18H4V8h16m0-2h-8l-2-2H4c-1.11 0-2 .89-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2"/></svg></span> <a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/12_Redis%EB%A5%BC_%ED%99%9C%EC%9A%A9%ED%95%9C_Semantic_Caching" target="_blank"><code>12_Redis를_활용한_Semantic_Caching</code></a> — 처음 여는 폴더면 그 폴더 README의 「시작하기」부터 (<a href="../#main-folder">홈</a>)<br />
+<span class="lb-k">브랜치</span> <code>redis-cache</code> &nbsp;—&nbsp; <code>git switch redis-cache</code><br />
+<span class="lb-k">영상</span> 약 18분 · 섹션 5 · 최적화를 통한 지표 개선<br />
+<span class="lb-k">이전 · 다음</span> <a href="../11-batch-api/">◀ 11. 저렴한 비용으로 최신 모델 사용 (Batch API)</a> &nbsp;·&nbsp; <a href="../13-hybrid-search/">13. 하이브리드 검색으로 놓친 문서 찾기 ▶</a></p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">브랜치를 옮기기 전에</p>
+<p>앞 강의에서 스코어보드를 돌렸다면 <code>datasets/scoreboard.csv</code>가 바뀌어 있어서 <code>git switch redis-cache</code>가 막힙니다. <a href="../#switch-branch">홈의 「브랜치를 옮길 때」</a> 순서대로 내 줄을 저장하고 옮기세요.</p>
+</div>
+<h2 id="이-강의에서는">이 강의에서는<a class="headerlink" href="#이-강의에서는" title="Permanent link">&para;</a></h2>
+<p>지금 서비스는 같은 질문이 열 번 들어오면 열 번 다 에이전트를 처음부터 돌립니다. <a href="../10-prompt-caching/">10강</a>의 Prompt Caching은 LLM 제공자가 요청 앞부분을 캐시해 주는 것이었고, 이번에는 우리 서버가 Redis에 <strong>확인된 답</strong>을 저장해 두고 비슷한 질문이 오면 에이전트를 부르지 않고 바로 돌려줍니다. 이게 semantic cache예요. 그런데 임베딩 거리만으로는 '국내 출장'과 '해외 출장'을 못 가려서, 마지막에 작은 모델(<code>gpt-5.4-mini</code>)이 캐시 답을 한 번 더 확인하는 판정을 붙입니다.</p>
+<p><strong>이번 강의가 끝나면</strong></p>
+<ul>
+<li>Redis 8 + redisvl <code>SemanticCache</code>로 에이전트보다 먼저 캐시를 찾는 미들웨어(<code>@before_agent</code>)를 읽을 수 있습니다</li>
+<li>캐시에 답이 들어가는 길을 👍(<code>POST /feedback</code>)와 골든 정답 시드 둘로 제한하는 이유를 설명할 수 있습니다</li>
+<li><code>CACHE_DISTANCE</code> 문턱의 뜻을 알고 로그의 <code>distance</code>로 조정할 수 있습니다</li>
+<li><code>CACHE_JUDGE=true</code>로 판정을 켜고, 잘못 걸린 캐시 답이 걸러지는 걸 로그로 확인합니다</li>
+</ul>
+<h2 id="핵심-개념">핵심 개념<a class="headerlink" href="#핵심-개념" title="Permanent link">&para;</a></h2>
+<h3 id="prompt-caching과-semantic-caching">Prompt Caching과 Semantic Caching<a class="headerlink" href="#prompt-caching과-semantic-caching" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Prompt Caching(10강) = LLM 제공자가 하는 캐시 → LLM은 여전히 호출, 입력 토큰 단가만 내려감</li>
+<li>Semantic Caching = 우리가 하는 캐시 → 질문이 오면 <strong>에이전트보다 먼저</strong> 캐시를 보고, 맞으면 에이전트 호출 자체가 없음</li>
+<li>비용 대부분이 LLM 호출이라 캐시에 맞은 요청은 비용이 거의 0, 응답은 1초 안쪽</li>
+</ul>
+<h3 id="비슷한-질문은-임베딩-거리로-정한다">'비슷한 질문'은 임베딩 거리로 정한다<a class="headerlink" href="#비슷한-질문은-임베딩-거리로-정한다" title="Permanent link">&para;</a></h3>
+<ul>
+<li>질문을 임베딩(<code>text-embedding-3-large</code>) → Redis에 저장된 질문 중 가장 가까운 것을 찾음</li>
+<li>거리 = 코사인 거리(1 − 코사인 유사도). 0이면 같은 문장, 클수록 멂</li>
+<li>거리 ≤ <code>CACHE_DISTANCE</code>(기본 0.30) → 같은 질문으로 보고 저장된 답을 돌려줌</li>
+<li>너무 엄격하면 같은 뜻을 놓치고(miss), 너무 너그러우면 다른 질문에 엉뚱한 답이 나감(false positive)</li>
+<li>0.30은 영상에서 임의로 고른 값이라고 한 출발점 → 서비스마다 튜닝. 한국어 임베딩은 같은 뜻이어도 거리가 꽤 벌어져서 너그럽게 잡아야 걸리고, 그만큼 잘못 걸리는 경우를 막을 장치가 따로 필요해요</li>
+</ul>
+<h3 id="캐시에-무엇을-언제-쓰나">캐시에 무엇을, 언제 쓰나<a class="headerlink" href="#캐시에-무엇을-언제-쓰나" title="Permanent link">&para;</a></h3>
+<ul>
+<li>요청은 캐시에 아무것도 넣지 않음 → 에이전트 답은 틀릴 수 있고, 넣는 순간 모두의 답이 됨</li>
+<li>들어가는 길 둘: ① 사용자가 첫 답에 👍 (<code>POST /feedback</code>) ② <code>scripts/seed_cache.py</code>로 골든 정답. 캐시에서 나온 답에 👎면 그 항목을 지움</li>
+<li>누구의 👍를 믿을지는 정책 문제 → 믿을 수 있는 테스터처럼 권한 있는 사람의 평가만 넣는 식으로 정함</li>
+<li>그래도 피드백 버튼은 두는 게 좋음 → 사람들이 잘 안 눌러서 누른 답은 정말 좋거나 정말 나쁠 가능성이 높고, 모인 피드백을 사람이나 AI가 다시 검증해 서비스를 고칠 수 있어요</li>
+<li><strong>대화의 첫 질문만</strong> 캐시에서 찾음 → 국내 출장 얘기를 하던 대화와 해외 출장 얘기를 하던 대화가 둘 다 "식대는요?"라고 물으면, 질문 글자는 같아도 답은 달라야 하니까요</li>
+</ul>
+<h3 id="작은-모델의-판정-가드">작은 모델의 판정 (가드)<a class="headerlink" href="#작은-모델의-판정-가드" title="Permanent link">&para;</a></h3>
+<ul>
+<li>임베딩은 후보만 찾고, 그 답을 내줘도 되는지는 작은 모델이 정함 (<code>CACHE_JUDGE=true</code>일 때만)</li>
+<li>대가: 캐시에 맞은 요청도 모델 호출 1번. 그래도 틀린 캐시 답은 아무리 빠르고 싸도 의미가 없어서, 에이전트 전체보다 훨씬 싼 호출 하나로 막는 편이 안전하다는 게 영상의 판단입니다</li>
+</ul>
+<pre class="mermaid"><code>flowchart TD
+    Q["질문 도착"] --&gt; F{"대화의 첫 질문?"}
+    F --&gt;|"아니오"| A["에이전트 실행&lt;br/&gt;cached: false"]
+    F --&gt;|"예"| L["Redis에서 가장 가까운 질문&lt;br/&gt;거리 ≤ CACHE_DISTANCE"]
+    L --&gt;|"후보 없음 · Redis 오류"| A
+    L --&gt;|"후보 있음"| J{"CACHE_JUDGE?"}
+    J --&gt;|"꺼짐"| H["저장된 답 반환&lt;br/&gt;에이전트 호출 없음 · cached: true"]
+    J --&gt;|"켜짐"| M{"작은 모델 판정&lt;br/&gt;이 답이 새 질문의 답인가?"}
+    M --&gt;|"예"| H
+    M --&gt;|"아니오"| A
+    A -.-&gt;|"첫 답에 👍 · 캐시 답이 아닐 때만"| S[("POST /feedback&lt;br/&gt;캐시에 저장")]</code></pre>
+<h2 id="따라-하기">따라 하기<a class="headerlink" href="#따라-하기" title="Permanent link">&para;</a></h2>
+<p><strong>준비</strong></p>
+<ul>
+<li><code>redis-cache</code> 브랜치의 저장소 루트(또는 <code>main</code>의 <code>12_Redis를_활용한_Semantic_Caching</code> 폴더)에서 실행합니다</li>
+<li><code>.env</code>에 <code>OPENAI_API_KEY=sk-...</code> (9강부터 쓰던 <code>LANGSMITH_*</code> 키도 그대로 둡니다)</li>
+<li>Docker 실행 중 · <code>jq</code> 설치 · 호스트 6379 포트가 비어 있어야 합니다(compose가 Redis를 <code>127.0.0.1:6379</code>에 엽니다)</li>
+<li>
+<p>시간과 답 문구는 기기 · 네트워크 · 모델 응답에 따라 달라집니다. "영상에서는"은 참고값이에요</p>
+</li>
+<li>
+<p><strong>새 코드로 스택 띄우기</strong> — Redis가 7에서 8로 바뀌고 앱에 캐시가 들어갑니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>switch<span class="w"> </span>redis-cache
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>uv<span class="w"> </span>sync
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>--build<span class="w"> </span>--wait
+</code></pre></div>
+<p>→ 마지막 줄이 <code>…-app-1 Healthy</code>면 됩니다. <code>uv sync</code>는 호스트에서 도는 <code>seed_cache.py</code>가 쓸 <code>redisvl</code>을 설치해요.</p>
+</li>
+<li>
+<p><strong>도우미 함수 두 개</strong> — 매번 화면으로 가지 않고 터미널에서 묻고 평가합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>ask<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="nb">local</span><span class="w"> </span>r<span class="p">;</span><span class="w"> </span><span class="nv">r</span><span class="o">=</span><span class="k">$(</span>curl<span class="w"> </span>-s<span class="w"> </span>localhost:8000/chat<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s2">"{\"message\": \"</span><span class="nv">$1</span><span class="s2">\"}"</span><span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{stderr}%{time_total}초\n'</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="nv">SID</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span>.session_id<span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"</span><span class="nv">$r</span><span class="s2">"</span><span class="k">)</span><span class="p">;</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'{cached, run_id, answer: .answer}'</span><span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"</span><span class="nv">$r</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>rate<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w"> </span>curl<span class="w"> </span>-s<span class="w"> </span>localhost:8000/feedback<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s2">"{\"session_id\": \"</span><span class="nv">$SID</span><span class="s2">\", \"helpful\": </span><span class="nv">$1</span><span class="s2">}"</span><span class="p">;</span><span class="w"> </span>echo<span class="p">;</span><span class="w"> </span><span class="o">}</span>
+</code></pre></div>
+<p>→ 출력은 없습니다. <code>ask</code>는 새 대화로 묻고 걸린 시간 · <code>cached</code> · <code>run_id</code> · <code>answer</code>를 찍으며 <code>session_id</code>를 <code>SID</code>에 기억해요. <code>rate true</code> / <code>rate false</code> = 방금 받은 답에 👍 / 👎. 끝까지 같은 터미널에서 진행합니다.</p>
+</li>
+<li>
+<p><strong>처음 묻기 — 캐시가 비어 있다</strong></p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>ask<span class="w"> </span><span class="s2">"연차 휴가는 어떻게 신청하나요?"</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>docker<span class="w"> </span>compose<span class="w"> </span>logs<span class="w"> </span>app<span class="w"> </span>--no-log-prefix<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-Rc<span class="w"> </span><span class="s1">'fromjson? | select(.message == "cache") | {hit, distance}'</span>
+</code></pre></div>
+<p>→ <code>"cached":false</code>, 영상에서는 약 8.6초. 로그는 <code>{"hit":false,"distance":null}</code>로, 캐시가 비어서 에이전트를 불렀습니다.</p>
+</li>
+<li>
+<p><strong>👍 누르고, 같은 질문과 바꾼 질문으로 다시 묻기</strong></p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>rate<span class="w"> </span><span class="nb">true</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>ask<span class="w"> </span><span class="s2">"연차 휴가는 어떻게 신청하나요?"</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>ask<span class="w"> </span><span class="s2">"휴가는 어떻게 신청하나요?"</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>ask<span class="w"> </span><span class="s2">"연차 어떻게 신청하나요?"</span>
+</code></pre></div>
+<p>→ <code>{"cache":"stored"}</code> 뒤 세 질문 모두 <code>"cached":true</code>. 영상에서는 약 0.4초. 3번의 로그 명령을 다시 치면 바꾼 질문의 <code>distance</code>는 0보다 크고 0.30보다 작습니다.</p>
+</li>
+<li>
+<p><strong>골든 정답을 넣고, 비슷하지만 다른 질문 해 보기 (함정)</strong></p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/seed_cache.py
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>ask<span class="w"> </span><span class="s2">"국내 출장 시 1일 식비 기준은 얼마인가요?"</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>ask<span class="w"> </span><span class="s2">"해외 출장 시 1일 식비 기준은 얼마인가요?"</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>docker<span class="w"> </span>compose<span class="w"> </span>logs<span class="w"> </span>app<span class="w"> </span>--no-log-prefix<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-Rc<span class="w"> </span><span class="s1">'fromjson? | select(.message == "cache") | {hit, distance}'</span>
+</code></pre></div>
+<p>→ <code>datasets/service_golden.csv의 정답 37개를 캐시에 넣었습니다.</code> 뒤 국내 질문은 골든 정답(총 45,000원)으로 <code>"cached":true</code>. 그런데 해외 질문도 <code>"cached":true</code>로 <strong>국내</strong> 답이 나옵니다. 마지막 로그 줄의 거리는 영상에서 0.1135 — 문턱 0.30보다 한참 안쪽이라 문턱으로는 못 막아요.</p>
+</li>
+<li>
+<p><strong>작은 모델 판정 켜기</strong></p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nv">CACHE_JUDGE</span><span class="o">=</span><span class="nb">true</span><span class="w"> </span>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>--wait
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>ask<span class="w"> </span><span class="s2">"해외 출장 시 1일 식비 기준은 얼마인가요?"</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>docker<span class="w"> </span>compose<span class="w"> </span>logs<span class="w"> </span>app<span class="w"> </span>--no-log-prefix<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-Rc<span class="w"> </span><span class="s1">'fromjson? | select(.message == "cache judge") | {same, question, cached_question}'</span>
+</code></pre></div>
+<p>→ 코드는 이미 이미지에 있어서 <code>--build</code> 없이 app만 다시 뜨고 Redis의 캐시는 그대로입니다. 이번엔 <code>"cached":false</code>, 에이전트가 해외 출장 답을 새로 써요. 로그는 <code>"same":false</code>와 새 질문(해외) · 캐시 질문(국내). <code>CACHE_DISTANCE</code>는 기본값이 이미 0.30이라 안 줬습니다.</p>
+</li>
+</ul>
+<h2 id="코드-살펴보기">코드 살펴보기<a class="headerlink" href="#코드-살펴보기" title="Permanent link">&para;</a></h2>
+<h3 id="docker-composeyml--redis-8">docker-compose.yml — Redis 8<a class="headerlink" href="#docker-composeyml--redis-8" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">docker-compose.yml</span><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="w">  </span><span class="nt">redis</span><span class="p">:</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">redis:8-alpine</span><span class="w">  </span><span class="c1"># redis-cache: 벡터 검색(FT.SEARCH)이 기본으로 들어 있는 건 8부터다. 7에는 없다</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="nt">ports</span><span class="p">:</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"127.0.0.1:6379:6379"</span><span class="w">  </span><span class="c1"># redis-cache: 호스트의 scripts/seed_cache.py가 붙는다. 이 컴퓨터 안에서만 열린다</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">    </span><span class="nt">healthcheck</span><span class="p">:</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">      </span><span class="nt">test</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"CMD"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"redis-cli"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"ping"</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">      </span><span class="nt">interval</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5s</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">      </span><span class="nt">timeout</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3s</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">      </span><span class="nt">retries</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">    </span><span class="nt">restart</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">unless-stopped</span>
+</code></pre></div>
+<ul>
+<li><a href="../08-docker-compose/">8강</a>부터 띄우기만 하던 Redis(7)를 처음 씁니다. 시맨틱 캐시는 벡터 검색이 필요해서 8로 올렸어요</li>
+<li><code>redis-cli ping</code> healthcheck + app의 <code>depends_on: redis: condition: service_healthy</code> → Redis가 응답한 뒤에 앱이 뜸</li>
+<li>6379는 <code>127.0.0.1</code>에만 열어 이 컴퓨터의 스크립트(<code>seed_cache.py</code> · <code>scoreboard.py</code>)만 붙습니다</li>
+</ul>
+<h3 id="serverappconfigpy--mainpy--기본은-꺼짐-compose가-켠다">server/app/config.py · main.py — 기본은 꺼짐, compose가 켠다<a class="headerlink" href="#serverappconfigpy--mainpy--기본은-꺼짐-compose가-켠다" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">server/app/config.py</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>    <span class="n">semantic_cache</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>  <span class="c1"># compose에서는 켠다. Redis 없이 uvicorn만 띄워도 서버가 뜨게 기본은 꺼 둔다</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="n">redis_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"redis://localhost:6379"</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="c1"># 질문 두 개의 임베딩 거리가 이 값 이하면 같은 질문으로 본다. 작을수록 엄격하다</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>    <span class="n">cache_distance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.30</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>    <span class="c1"># ...</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>    <span class="n">cache_ttl</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">86400</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>    <span class="c1"># ...</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>    <span class="n">cache_judge</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>    <span class="n">cache_judge_model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"gpt-5.4-mini"</span>
+</code></pre></div>
+<div class="highlight"><span class="filename">server/app/main.py</span><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>        <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">cache</span> <span class="o">=</span> <span class="n">build_cache</span><span class="p">(</span><span class="n">settings</span><span class="p">)</span> <span class="k">if</span> <span class="n">settings</span><span class="o">.</span><span class="n">semantic_cache</span> <span class="k">else</span> <span class="kc">None</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>        <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">agent</span> <span class="o">=</span> <span class="n">create_inhouse_agent</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">checkpointer</span><span class="o">=</span><span class="n">checkpointer</span><span class="p">,</span> <span class="n">cache</span><span class="o">=</span><span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">cache</span><span class="p">)</span>
+</code></pre></div>
+<ul>
+<li>compose가 <code>SEMANTIC_CACHE=true</code> · <code>REDIS_URL=redis://redis:6379</code> · <code>CACHE_DISTANCE</code> · <code>CACHE_JUDGE</code>를 넣음. Redis 없이 <code>uv run</code>이나 앱만 띄우면 기본값(꺼짐)이라 에러 없이 뜹니다</li>
+<li><code>lifespan</code>은 서버가 뜰 때 한 번 → 에이전트처럼 캐시도 한 번만 엶. 같은 <code>app.state.cache</code>를 <code>routers/feedback.py</code>도 씀</li>
+<li><code>agent.py</code>는 <code>cache</code>가 <code>None</code>이 아닐 때만 미들웨어 목록에 <code>cache_lookup(cache, settings)</code>를 더함(10강 트리밍은 항상)</li>
+<li><code>cache_ttl</code> = 하루. 없어도 동작하지만 넣어 뒀어요</li>
+</ul>
+<h3 id="serverappcachepy--build_cache">server/app/cache.py — <code>build_cache</code><a class="headerlink" href="#serverappcachepy--build_cache" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">server/app/cache.py</span><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">build_cache</span><span class="p">(</span><span class="n">settings</span><span class="p">:</span> <span class="n">Settings</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SemanticCache</span><span class="p">:</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">    </span><span class="sd">"""캐시를 연다. 앱과 시드 스크립트가 같은 설정으로 열어야 같은 색인을 본다."""</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>    <span class="k">return</span> <span class="n">SemanticCache</span><span class="p">(</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>        <span class="n">name</span><span class="o">=</span><span class="s2">"answers"</span><span class="p">,</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>        <span class="n">redis_url</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">redis_url</span><span class="p">,</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>        <span class="n">vectorizer</span><span class="o">=</span><span class="n">OpenAITextVectorizer</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">embedding_model</span><span class="p">),</span>  <span class="c1"># 문서를 색인한 것과 같은 임베딩 모델</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>        <span class="n">distance_threshold</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">cache_distance</span><span class="p">,</span>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>        <span class="n">ttl</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">cache_ttl</span><span class="p">,</span>
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>    <span class="p">)</span>
+</code></pre></div>
+<ul>
+<li>직접 만들지 않고 redisvl의 <code>SemanticCache</code>를 씀 → 임베딩 · 저장 · 가까운 질문 찾기를 다 해 줍니다</li>
+<li>편의상 문서와 같은 OpenAI 임베딩을 썼지만, 캐시는 벡터DB와 따로 Redis에 쌓이니 다른 모델이어도 됩니다. redisvl에는 Azure OpenAI · Bedrock · Cohere · Custom 등 여러 vectorizer가 있어요</li>
+<li><code>name="answers"</code> → 캐시 항목의 Redis 키가 <code>answers:</code>로 시작</li>
+</ul>
+<h3 id="serverappcachepy--cache_lookup">server/app/cache.py — <code>cache_lookup</code><a class="headerlink" href="#serverappcachepy--cache_lookup" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">server/app/cache.py</span><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>    <span class="nd">@before_agent</span><span class="p">(</span><span class="n">state_schema</span><span class="o">=</span><span class="n">CachedState</span><span class="p">,</span> <span class="n">can_jump_to</span><span class="o">=</span><span class="p">[</span><span class="s2">"end"</span><span class="p">])</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">lookup</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">CachedState</span><span class="p">,</span> <span class="n">runtime</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">])</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>  <span class="c1"># 첫 질문이 아니다</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>            <span class="k">return</span> <span class="p">{</span><span class="s2">"cached"</span><span class="p">:</span> <span class="kc">False</span><span class="p">}</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>        <span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>            <span class="n">hits</span> <span class="o">=</span> <span class="k">await</span> <span class="n">cache</span><span class="o">.</span><span class="n">acheck</span><span class="p">(</span><span class="n">prompt</span><span class="o">=</span><span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>        <span class="k">except</span> <span class="n">CACHE_ERRORS</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>  <span class="c1"># 캐시 없이 답한다</span>
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"cache unavailable"</span><span class="p">,</span> <span class="n">extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">})</span>
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>            <span class="k">return</span> <span class="p">{</span><span class="s2">"cached"</span><span class="p">:</span> <span class="kc">False</span><span class="p">}</span>
+<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>        <span class="n">distance</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">hits</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"vector_distance"</span><span class="p">],</span> <span class="mi">4</span><span class="p">)</span> <span class="k">if</span> <span class="n">hits</span> <span class="k">else</span> <span class="kc">None</span>
+<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>        <span class="n">agreed</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># 판정을 안 썼으면 None이다</span>
+<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>        <span class="k">if</span> <span class="n">hits</span> <span class="ow">and</span> <span class="n">judge</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># redis-cache: 거리가 가까워도 답이 다른 질문이 있어서, 이 답을 내줘도 되는지 작은 모델이 한 번 더 본다 (cache_judge.py)</span>
+<a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a>            <span class="n">agreed</span> <span class="o">=</span> <span class="k">await</span> <span class="n">judge</span><span class="p">(</span><span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">text</span><span class="p">,</span> <span class="n">hits</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+<a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a>            <span class="k">if</span> <span class="ow">not</span> <span class="n">agreed</span><span class="p">:</span>
+<a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a>                <span class="n">hits</span> <span class="o">=</span> <span class="p">[]</span>
+<a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a>        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"cache"</span><span class="p">,</span> <span class="n">extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"hit"</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">hits</span><span class="p">),</span> <span class="s2">"distance"</span><span class="p">:</span> <span class="n">distance</span><span class="p">,</span> <span class="s2">"judge"</span><span class="p">:</span> <span class="n">agreed</span><span class="p">})</span>
+<a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="n">hits</span><span class="p">:</span>
+<a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a>            <span class="k">return</span> <span class="p">{</span><span class="s2">"cached"</span><span class="p">:</span> <span class="kc">False</span><span class="p">}</span>
+<a id="__codelineno-10-19" name="__codelineno-10-19" href="#__codelineno-10-19"></a>        <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">AIMessage</span><span class="p">(</span><span class="n">hits</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"response"</span><span class="p">])],</span> <span class="s2">"cached"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"cache_key"</span><span class="p">:</span> <span class="n">hits</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"key"</span><span class="p">],</span> <span class="s2">"jump_to"</span><span class="p">:</span> <span class="s2">"end"</span><span class="p">}</span>
+</code></pre></div>
+<ul>
+<li><code>@before_agent</code> = 에이전트가 돌기 전에 요청마다 한 번. 캐시가 답하면 에이전트를 아예 안 부르니까 이 자리예요</li>
+<li><code>acheck</code>는 비동기(논블로킹). Redis 오류(<code>CACHE_ERRORS</code>)면 <code>cache unavailable</code> 경고만 남기고 에이전트를 돌림 → 캐시가 죽어도 서비스는 답함(<code>docker compose stop redis</code> 뒤 <code>ask</code>로 확인하고, 끝나면 <code>docker compose start redis</code>)</li>
+<li><code>CachedState</code>는 에이전트 state에 <code>cached</code> · <code>cache_key</code> 두 칸을 더함. 이 칸은 대화 기록(checkpointer)에 같이 저장돼서, 👎가 오면 <code>feedback.py</code>가 <code>aget_state</code>로 읽고 어느 항목을 지울지 압니다</li>
+<li><code>hit</code> · <code>distance</code> · <code>judge</code>를 매번 로그에 남김 → 문턱 튜닝의 근거. 잘못 걸리는 비율이 용납이 안 되면 0.20처럼 낮춥니다</li>
+<li>맞으면 <code>AIMessage</code> + <code>jump_to: "end"</code> → 모델 호출 없이 끝. 에이전트 실행 한 번이라 대화 기록과 트레이스는 남음</li>
+</ul>
+<h3 id="serverapproutersfeedbackpy--면-넣고-면-지운다">server/app/routers/feedback.py — 👍면 넣고, 👎면 지운다<a class="headerlink" href="#serverapproutersfeedbackpy--면-넣고-면-지운다" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">server/app/routers/feedback.py</span><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>        <span class="n">state</span> <span class="o">=</span> <span class="k">await</span> <span class="n">request</span><span class="o">.</span><span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">agent</span><span class="o">.</span><span class="n">aget_state</span><span class="p">({</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">req</span><span class="o">.</span><span class="n">session_id</span><span class="p">)}})</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>        <span class="n">turn</span> <span class="o">=</span> <span class="n">first_turn</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">,</span> <span class="p">[]))</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>        <span class="n">key</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"cache_key"</span><span class="p">)</span>  <span class="c1"># 이 대화의 첫 답이 캐시에서 나왔으면 그 항목의 키가 있다</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>        <span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>            <span class="k">if</span> <span class="n">req</span><span class="o">.</span><span class="n">helpful</span> <span class="ow">and</span> <span class="n">turn</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">key</span><span class="p">:</span>  <span class="c1"># 에이전트가 새로 쓴 답을 맞다고 했다</span>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>                <span class="k">await</span> <span class="n">cache</span><span class="o">.</span><span class="n">astore</span><span class="p">(</span><span class="n">prompt</span><span class="o">=</span><span class="n">turn</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">response</span><span class="o">=</span><span class="n">turn</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"source"</span><span class="p">:</span> <span class="s2">"thumbs_up"</span><span class="p">})</span>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>                <span class="n">result</span> <span class="o">=</span> <span class="s2">"stored"</span>
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>            <span class="k">elif</span> <span class="ow">not</span> <span class="n">req</span><span class="o">.</span><span class="n">helpful</span> <span class="ow">and</span> <span class="n">key</span><span class="p">:</span>  <span class="c1"># 캐시에서 나온 답을 틀렸다고 했다. 지우면 다음 사람은 에이전트의 답을 받는다</span>
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>                <span class="k">await</span> <span class="n">cache</span><span class="o">.</span><span class="n">adrop</span><span class="p">(</span><span class="n">keys</span><span class="o">=</span><span class="p">[</span><span class="n">key</span><span class="p">])</span>
+<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>                <span class="n">result</span> <span class="o">=</span> <span class="s2">"removed"</span>
+</code></pre></div>
+<ul>
+<li>요청에는 <code>session_id</code>와 <code>helpful</code>뿐. 질문과 답은 <a href="../05-conversation-memory/">5강</a>의 대화 기록에서 서버가 꺼냄 → 요청으로 받으면 아무나 아무 글을 모두의 캐시에 넣을 수 있어서요</li>
+<li>결과는 <code>stored</code> · <code>removed</code> · <code>unchanged</code> 셋 중 하나</li>
+<li><code>scripts/seed_cache.py</code>는 같은 <code>build_cache</code>로 열어 골든 csv의 질문 · 정답을 <code>cache.store</code>로 넣습니다(<code>source: golden</code>, 같은 질문은 한 번만). 전문가가 쓴 정답지라 에이전트로 답을 만들 필요가 없어요(질문 임베딩만 부릅니다)</li>
+</ul>
+<h3 id="serverappcache_judgepy--작은-모델이-한-번-더-본다">server/app/cache_judge.py — 작은 모델이 한 번 더 본다<a class="headerlink" href="#serverappcache_judgepy--작은-모델이-한-번-더-본다" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">server/app/cache_judge.py</span><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">JUDGE_PROMPT</span> <span class="o">=</span> <span class="n">ChatPromptTemplate</span><span class="o">.</span><span class="n">from_messages</span><span class="p">(</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>    <span class="p">[</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>        <span class="p">(</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>            <span class="s2">"system"</span><span class="p">,</span>
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">            </span><span class="sd">"""You guard an answer cache for a company-policy Q&amp;A service.</span>
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="sd">Read the NEW question and the CACHED answer. Wording, word order, politeness and synonyms do not matter.</span>
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="sd">Say true if a person who asked the NEW question would be correctly and fully answered by the CACHED answer.</span>
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="sd">Say false if the CACHED answer is about a different subject, place, person, condition or time than the NEW question asks about, or leaves part of it unanswered."""</span><span class="p">,</span>
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>        <span class="p">),</span>
+<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>        <span class="p">(</span><span class="s2">"user"</span><span class="p">,</span> <span class="s2">"NEW question: </span><span class="si">{new}</span><span class="se">\n</span><span class="s2">CACHED question: </span><span class="si">{cached}</span><span class="se">\n</span><span class="s2">CACHED answer: </span><span class="si">{answer}</span><span class="s2">"</span><span class="p">),</span>
+<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>    <span class="p">]</span>
+<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a><span class="p">)</span>
+<a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a><span class="c1"># ...</span>
+<a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a>    <span class="n">chain</span> <span class="o">=</span> <span class="n">JUDGE_PROMPT</span> <span class="o">|</span> <span class="n">ChatOpenAI</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">cache_judge_model</span><span class="p">,</span> <span class="n">use_responses_api</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">with_structured_output</span><span class="p">(</span><span class="n">Verdict</span><span class="p">)</span>
+</code></pre></div>
+<ul>
+<li>구조화 출력(<code>Verdict.same: bool</code>)이라 답은 true/false 하나. <code>judge()</code>가 <code>chain.ainvoke</code>로 부르고 <code>cache judge</code> 로그(<code>same</code> · <code>question</code> · <code>cached_question</code>)를 남김</li>
+<li>모델은 새 질문 · 캐시의 질문 · 캐시의 답을 같이 보고, "이 답이 새 질문의 답이 되나"를 판단합니다</li>
+<li>후보가 있을 때만 부름(<code>cache_lookup</code>) → 후보 없는 요청은 추가 비용 0. 판정이 실패하면(<code>OpenAIError</code>) 캐시 답을 내주지 않음</li>
+</ul>
+<h2 id="영상에서-다-말하지-않은-것">영상에서 다 말하지 않은 것<a class="headerlink" href="#영상에서-다-말하지-않은-것" title="Permanent link">&para;</a></h2>
+<details class="question">
+<summary>에이전트가 답할 때마다 자동으로 캐시에 넣으면 안 되나요?</summary>
+<p>이 코드는 일부러 안 넣습니다(<code>server/app/cache.py</code> docstring). 에이전트 답은 틀릴 때가 있고, 틀린 답이 캐시에 들어가면 그 뒤에 비슷하게 묻는 사람 모두가 그 답을 받아요. 그래서 미들웨어는 찾기만 하고("끝날 때 넣는 미들웨어는 없다"), 넣는 건 👍와 시드 스크립트 두 길뿐입니다.</p>
+</details>
+<details class="question">
+<summary><code>rate true</code>를 쳤는데 <code>unchanged</code>가 나와요.</summary>
+<p>넣는 조건은 "👍 + 대화의 첫 질문에 최종 답이 있음 + 그 답이 캐시에서 나온 게 아님"입니다(<code>routers/feedback.py</code>). 방금 받은 답이 <code>"cached":true</code>였거나, 최종 답이 아직 없거나(<code>first_turn</code>이 <code>None</code>), 캐시가 꺼져 있거나(<code>SEMANTIC_CACHE=false</code>), Redis 오류(<code>CACHE_ERRORS</code>)가 났으면 <code>unchanged</code>예요. 주의하실 점은 <code>rate</code>가 <strong>마지막 <code>ask</code>의 답</strong>을 평가한다는 것입니다. 사이에 다른 <code>ask</code>를 치면 그 답이 평가되고, 그게 에이전트 답이면 의도하지 않은 답이 <code>stored</code>로 들어가요.</p>
+<p><code>rate false</code>는 캐시에서 나온 답일 때만 <code>removed</code>가 되고, 그 답을 낸 캐시 항목 자체를 지웁니다. 5번의 해외 질문에 <code>rate false</code>를 치면 지워지는 건 <strong>국내 출장 골든 정답</strong>이라, 국내 질문도 더는 캐시에서 못 받아요. 6번을 이어서 하려면 <code>uv run python scripts/seed_cache.py</code>를 다시 돌립니다. 맞는 답을 엉뚱한 질문이 가져간 경우라 👎보다 판정(6번)이 맞는 해법이에요.</p>
+</details>
+<details class="question">
+<summary>0.30이라는 문턱은 어떻게 고르나요?</summary>
+<p>로그의 <code>distance</code>를 모아 보는 게 기본이고, 재는 스크립트도 있습니다. <code>datasets/paraphrases.csv</code>는 14줄이고 줄마다 원래 질문 · 같은 뜻의 다른 표현 · 비슷하지만 답이 다른 질문이 있으며, <code>uv run python scripts/cache_sweep.py</code>가 문턱별로 '같은 뜻을 맞힌 수'와 '다른 질문에 옛 답을 내준 수'를 찍어요(서버 없이 거리만 잽니다). 코드 주석에 따르면 0.10에서는 같은 뜻 14쌍 중 0쌍이 맞고, 국내 · 해외 출장 식비는 0.113입니다(<code>cache_judge.py</code>). 바꿔 띄우려면 <code>CACHE_DISTANCE=0.20 docker compose up -d</code>. 이때 <code>CACHE_JUDGE</code>를 안 붙이면 기본값 false로 돌아가니, 판정을 켠 채로 바꾸려면 <code>CACHE_JUDGE=true CACHE_DISTANCE=0.20 docker compose up -d</code>.</p>
+</details>
+<details class="question">
+<summary>문서가 바뀌면 캐시에 남은 답은요?</summary>
+<p><code>cache_ttl</code>은 하루지만 redisvl은 캐시에 맞을 때마다 그 시간을 다시 채웁니다(<code>config.py</code> 주석). 자주 묻는 답은 계속 남으니 문서를 바꿨으면 비웁니다. <code>FLUSHALL</code>은 검색 색인까지 지우고 색인은 앱이 뜰 때 만들어져서 앱도 다시 띄워요(README).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>redis<span class="w"> </span>redis-cli<span class="w"> </span>FLUSHALL<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>docker<span class="w"> </span>compose<span class="w"> </span>restart<span class="w"> </span>app
+</code></pre></div>
+</details>
+<details class="question">
+<summary>화면(React)과 스트리밍에서는 캐시 답이 어떻게 보이나요?</summary>
+<p>캐시 답은 LLM이 만든 게 아니라 토큰으로 흘러오지 않습니다. 그래서 <code>routers/chat.py</code>의 스트림은 <code>lookup.before_agent</code> 단계 결과를 <code>token</code> 이벤트 하나로 통째로 보내고, <code>done</code> 이벤트에 <code>cached</code>를 실어요. <code>client/src/App.jsx</code>는 말풍선 아래에 <code>⚡ 캐시</code>를 붙이고, 첫 답에만 👍 👎 버튼을 답니다. 버튼은 <code>rate</code>와 같은 <code>POST /feedback</code>을 보내요.</p>
+</details>
+<details class="question">
+<summary>스코어보드는 캐시를 켠 채로 재도 되나요?</summary>
+<p>캐시에 답이 든 채로 재면 서비스가 아니라 정답지를 채점하게 됩니다(<code>seed_cache.py</code> 주석). 그래서 <code>scripts/scoreboard.py</code>는 회마다 <code>answers:</code> 키를 지워 빈 캐시에서 시작하고(<code>캐시 비움: N개</code>), 대화의 첫 답이 맞으면 사용자처럼 👍를 보내며, 캐시가 답한 문항은 비용 $0으로 세고 recall에서는 뺍니다. note에는 <code>캐시 답 n/N</code>이 붙어요. <a href="../13-hybrid-search/">13강</a>의 스코어보드에서 이 줄들이 보입니다.</p>
+</details>
+<h2 id="다음-강의">다음 강의<a class="headerlink" href="#다음-강의" title="Permanent link">&para;</a></h2>
+<p>캐시는 같은 질문이 반복될 때만 돈과 시간을 아끼고, 답의 정확도 자체는 검색에 달려 있습니다. 임베딩 거리가 '국내'와 '해외'를 못 가른 것처럼 문서 검색도 같은 약점이 있어서, 다음 강의에서는 키워드 검색(BM25)을 더해 놓친 문서를 찾습니다 → <a href="../13-hybrid-search/">13. 하이브리드 검색으로 놓친 문서 찾기</a></p>
+<hr />
+<div class="lesson-nav">
+<p><a href="../11-batch-api/">◀ 11. 저렴한 비용으로 최신 모델 사용 (Batch API)</a> &nbsp;·&nbsp; <a href="../13-hybrid-search/">13. 하이브리드 검색으로 놓친 문서 찾기 ▶</a></p>
+</div>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../11-batch-api/" class="md-footer__link md-footer__link--prev" aria-label="이전: 11. 저렴한 비용으로 최신 모델 사용 (Batch API)">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                11. 저렴한 비용으로 최신 모델 사용 (Batch API)
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../13-hybrid-search/" class="md-footer__link md-footer__link--next" aria-label="다음: 13. 하이브리드 검색으로 놓친 문서 찾기">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                13. 하이브리드 검색으로 놓친 문서 찾기
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.footer", "navigation.top", "navigation.sections", "navigation.indexes", "toc.follow", "search.highlight", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

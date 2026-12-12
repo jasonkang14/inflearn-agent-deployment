@@ -1,0 +1,2045 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="인프런 「AI 에이전트 배포와 최적화」 수업과 함께 보는 강의 노트">
+      
+      
+      
+        <link rel="canonical" href="https://agent-deployment-optimization.kangsium.com/14-contextual-retrieval/">
+      
+      
+        <link rel="prev" href="../13-hybrid-search/">
+      
+      
+        <link rel="next" href="../15-model-routing/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>14. Contextual Retrieval을 통한 검색 효율 개선 - AI 에이전트 배포와 최적화 — 강의 노트</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Noto+Sans+KR:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Noto Sans KR";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <meta name="robots" content="noindex, nofollow">
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#14-contextual-retrieval을-통한-검색-효율-개선" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href=".." title="AI 에이전트 배포와 최적화 — 강의 노트" class="md-header__button md-logo" aria-label="AI 에이전트 배포와 최적화 — 강의 노트" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            AI 에이전트 배포와 최적화 — 강의 노트
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              14. Contextual Retrieval을 통한 검색 효율 개선
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="어두운 화면으로"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="어두운 화면으로" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="밝은 화면으로"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="밝은 화면으로" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/jasonkang14/inflearn-agent-deployment" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    inflearn-agent-deployment
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="AI 에이전트 배포와 최적화 — 강의 노트" class="md-nav__button md-logo" aria-label="AI 에이전트 배포와 최적화 — 강의 노트" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    AI 에이전트 배포와 최적화 — 강의 노트
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/jasonkang14/inflearn-agent-deployment" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    inflearn-agent-deployment
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈 · 1. 강의 소개
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 2. 데모와 서비스의 간극
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 2. 데모와 서비스의 간극
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-notebook-demo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2. 데모와 서비스의 간극: 상태·동시성·장애·패키징
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 3. 에이전트 서버 설계
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 3. 에이전트 서버 설계
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-fastapi-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3. FastAPI로 감싸기: 노트북 에이전트 ➡️ POST API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-react-client/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4. 클라이언트 붙이기: CORS와 동시 요청
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-conversation-memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5. 데이터베이스 연결하기: 에이전트와 대화 이어가기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-streaming/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    6. 사용자 경험 개선: 스트리밍과 진행상황 공유
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 4. 컨테이너와 인프라 관리
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 4. 컨테이너와 인프라 관리
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-docker-image/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    7. Docker 활용을 위한 Dockerfile 작성
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../08-docker-compose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    8. docker-compose를 활용한 의존성 관리
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../09-tracing-baseline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. 트레이싱과 구조화 로깅 그리고 최적화 baseline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 5. 최적화를 통한 지표 개선
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 5. 최적화를 통한 지표 개선
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../10-prompt-caching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10. Prompt Caching과 대화 이력 관리
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../11-batch-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    11. 저렴한 비용으로 최신 모델 사용 (Batch API)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../12-redis-cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    12. Redis를 활용한 Semantic Caching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../13-hybrid-search/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    13. 하이브리드 검색으로 놓친 문서 찾기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    14. Contextual Retrieval을 통한 검색 효율 개선
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    14. Contextual Retrieval을 통한 검색 효율 개선
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#이-강의에서는" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        이 강의에서는
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#핵심-개념" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        핵심 개념
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="핵심 개념">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#청크에-문맥이-없으면-검색에-안-걸린다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        청크에 문맥이 없으면 검색에 안 걸린다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#contextual-retrieval" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Contextual Retrieval
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rrf-다음에-리랭커--top-n--top-k" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RRF 다음에 리랭커 — top N → top K
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#따라-하기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        따라 하기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#코드-살펴보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        코드 살펴보기
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="코드 살펴보기">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#scriptscontextual_reindexpy--맥락을-쓰게-하는-프롬프트" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        scripts/contextual_reindex.py — 맥락을 쓰게 하는 프롬프트
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scriptscontextual_reindexpy--청크를-읽고-맥락을-써서-앞에-붙여-새-컬렉션에-넣는다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        scripts/contextual_reindex.py — 청크를 읽고, 맥락을 써서, 앞에 붙여 새 컬렉션에 넣는다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverappagentpy--하이브리드-검색-도구에-리랭커를-끼운다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server/app/agent.py — 하이브리드 검색 도구에 리랭커를 끼운다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverapprerankpy--llm-리랭커" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server/app/rerank.py — LLM 리랭커
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverapprerankpy--cross-encoder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server/app/rerank.py — cross-encoder
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#영상에서-다-말하지-않은-것" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        영상에서 다 말하지 않은 것
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#다음-강의" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        다음 강의
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../15-model-routing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    15. 쉬운 질문을 작은 모델로 routing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../16-online-eval/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    16. 온라인 평가를 통한 프롬프트 개선 루프
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../17-optimization-choice/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    17. [전체 요약] 우리 서비스엔 어떤 최적화 방식(들)이 제일 적합할까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    섹션 6. 멀티에이전트 시스템의 지표 측정
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    섹션 6. 멀티에이전트 시스템의 지표 측정
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../18-multi-agent-tasks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    18. 멀티에이전트는 언제 쓰나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../19-subagents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    19. 서브 에이전트로 나누기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../20-web-search-reviewer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    20. 웹 검색 에이전트와 리뷰어
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../21-multi-agent-scoreboard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    21. 멀티 에이전트 스코어보드
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../22-multi-agent-routing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    22. 필요한 질문만 멀티 에이전트로 routing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../23-subagent-fallback/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    23. 서브 에이전트가 실패할 때
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#이-강의에서는" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        이 강의에서는
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#핵심-개념" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        핵심 개념
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="핵심 개념">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#청크에-문맥이-없으면-검색에-안-걸린다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        청크에 문맥이 없으면 검색에 안 걸린다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#contextual-retrieval" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Contextual Retrieval
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rrf-다음에-리랭커--top-n--top-k" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RRF 다음에 리랭커 — top N → top K
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#따라-하기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        따라 하기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#코드-살펴보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        코드 살펴보기
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="코드 살펴보기">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#scriptscontextual_reindexpy--맥락을-쓰게-하는-프롬프트" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        scripts/contextual_reindex.py — 맥락을 쓰게 하는 프롬프트
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scriptscontextual_reindexpy--청크를-읽고-맥락을-써서-앞에-붙여-새-컬렉션에-넣는다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        scripts/contextual_reindex.py — 청크를 읽고, 맥락을 써서, 앞에 붙여 새 컬렉션에 넣는다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverappagentpy--하이브리드-검색-도구에-리랭커를-끼운다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server/app/agent.py — 하이브리드 검색 도구에 리랭커를 끼운다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverapprerankpy--llm-리랭커" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server/app/rerank.py — LLM 리랭커
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serverapprerankpy--cross-encoder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        server/app/rerank.py — cross-encoder
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#영상에서-다-말하지-않은-것" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        영상에서 다 말하지 않은 것
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#다음-강의" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        다음 강의
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="14-contextual-retrieval을-통한-검색-효율-개선">14. Contextual Retrieval을 통한 검색 효율 개선<a class="headerlink" href="#14-contextual-retrieval을-통한-검색-효율-개선" title="Permanent link">&para;</a></h1>
+<div class="lesson-box">
+<p><span class="lb-k">실습 코드</span> <span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 18H4V8h16m0-2h-8l-2-2H4c-1.11 0-2 .89-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2"/></svg></span> <a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/14_Contextual_Retrieval%EC%9D%84_%ED%86%B5%ED%95%9C_%EA%B2%80%EC%83%89_%ED%9A%A8%EC%9C%A8_%EA%B0%9C%EC%84%A0" target="_blank"><code>14_Contextual_Retrieval을_통한_검색_효율_개선</code></a> — 처음 여는 폴더면 그 폴더 README의 「시작하기」부터 (<a href="../#main-folder">홈</a>)<br />
+<span class="lb-k">브랜치</span> <code>contextual-retrieval</code> &nbsp;—&nbsp; <code>git switch contextual-retrieval</code><br />
+<span class="lb-k">영상</span> 약 21분 · 섹션 5 · 최적화를 통한 지표 개선<br />
+<span class="lb-k">이전 · 다음</span> <a href="../13-hybrid-search/">◀ 13. 하이브리드 검색으로 놓친 문서 찾기</a> &nbsp;·&nbsp; <a href="../15-model-routing/">15. 쉬운 질문을 작은 모델로 routing ▶</a></p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">브랜치를 옮기기 전에</p>
+<p>앞 강의에서 스코어보드를 돌렸다면 <code>datasets/scoreboard.csv</code>가 바뀌어 있어서 <code>git switch contextual-retrieval</code>가 막힙니다. <a href="../#switch-branch">홈의 「브랜치를 옮길 때」</a> 순서대로 내 줄을 저장하고 옮기세요.</p>
+</div>
+<h2 id="이-강의에서는">이 강의에서는<a class="headerlink" href="#이-강의에서는" title="Permanent link">&para;</a></h2>
+<p>13강에서 하이브리드 검색으로 문서 recall을 1까지 올렸어요. 그런데 검색은 처음에 저장을 잘해야 잘 됩니다. 청크 「사용 후 3영업일 내 정산 / 정산 시 영수증 첨부 필수」에는 무엇을 정산하는지가 없어요. '법인카드'라는 말은 메타데이터에만 있고, 검색기는 청크의 글만 봅니다.</p>
+<p>이번 강의에서는 Anthropic이 소개한 <strong>Contextual Retrieval</strong>로 청크마다 LLM이 쓴 맥락 한두 문장을 앞에 붙여 새 컬렉션(<code>inhouse-contextual</code>)에 색인하고, 서비스를 그 컬렉션으로 옮겨 탑니다. 이어서 RRF 뒤에 <strong>리랭커</strong>(작은 LLM · cross-encoder)를 붙여 스코어보드로 비교합니다. 끝에서는 LLM 리랭커가 정확도 0.95로 가장 높게 나옵니다.</p>
+<p><strong>이번 강의가 끝나면</strong></p>
+<ul>
+<li><code>scripts/contextual_reindex.py</code>로 맥락을 붙인 컬렉션을 만들고, <code>CHROMA_COLLECTION</code> 하나로 서비스를 옮길 수 있습니다</li>
+<li>RRF로 후보를 좁히고(top N) 리랭커로 최종 문서를 고르는(top K) 2단계 구조를 설명할 수 있습니다</li>
+<li><code>RERANK=llm</code> · <code>RERANK=cross-encoder</code>를 켜고 정확도 · 비용 · 지연을 스코어보드에서 견줄 수 있습니다</li>
+</ul>
+<h2 id="핵심-개념">핵심 개념<a class="headerlink" href="#핵심-개념" title="Permanent link">&para;</a></h2>
+<h3 id="청크에-문맥이-없으면-검색에-안-걸린다">청크에 문맥이 없으면 검색에 안 걸린다<a class="headerlink" href="#청크에-문맥이-없으면-검색에-안-걸린다" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Garbage in, garbage out. 전처리가 엉성하면 검색 방식을 아무리 바꿔도 잘 안 걸립니다.</li>
+<li>예: 법인카드 정산 청크(33자)는 두 줄뿐이고 주어 · 목적어가 없습니다. 그 정보는 메타데이터에 있어요: <code>doc_title</code> = 경비 관리 가이드 · <code>title</code> = 제 4장 법인카드 사용 규정 · <code>chapter</code> = 제 11조 (법인카드 정산).</li>
+<li>벡터 검색도, BM25 키워드 검색도 <code>page_content</code>(청크의 글)만 봅니다. 메타데이터에만 있는 말로는 이 청크가 잘 안 잡힙니다.</li>
+<li>가장 간단한 방법은 문서 이름 · 장 · 조 제목을 청크 글에 같이 넣는 것입니다. 핵심은 <strong>청크에 문맥을 더 주는 것</strong>이에요. 그러면 검색이 잘 걸리고, 답하는 모델도 맥락이 붙은 청크를 읽습니다.</li>
+</ul>
+<h3 id="contextual-retrieval">Contextual Retrieval<a class="headerlink" href="#contextual-retrieval" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Anthropic이 2024년에 소개한 방법입니다. 청크마다 <strong>문서 전체 + 그 청크</strong>를 LLM에 보내고, 이 청크가 문서의 어디에 있는 글인지 "short succinct context"를 쓰게 합니다. succinct = 짧고 간결하지만 필요한 정보는 다 있다는 뜻입니다.</li>
+<li>맥락은 청크마다 다릅니다. 「매출이 지난 분기보다 3% 올랐다」 → 「2023년 2분기 …」처럼 그 청크에 빠진 정보를 채워요.</li>
+<li>맥락을 붙인 청크로 임베딩과 BM25 색인을 <strong>둘 다</strong> 만듭니다. 두 검색기가 같은 청크 집합을 봐야 RRF로 순위를 합칠 수 있어요.</li>
+<li>Anthropic 글의 수치: 임베딩만 쓸 때 검색 실패율(상위 20개에 근거가 없을 확률) 5.7% → 맥락 + BM25 + 리랭킹으로 2% 아래. 문서 recall이 잘 안 나오는 에이전트라면 시도해 볼 만합니다.</li>
+</ul>
+<pre class="mermaid"><code>flowchart LR
+  A["원래 컬렉션&lt;br/&gt;inhouse-collection"] --&gt;|"청크 26개"| L["gpt-5.4-mini&lt;br/&gt;문서 전체 + 청크"]
+  D["documents/*.md&lt;br/&gt;원본 문서"] --&gt; L
+  L --&gt;|"맥락 한두 문장"| C["맥락 + 청크"]
+  C --&gt;|"임베딩"| N["새 컬렉션&lt;br/&gt;inhouse-contextual"]</code></pre>
+<h3 id="rrf-다음에-리랭커--top-n--top-k">RRF 다음에 리랭커 — top N → top K<a class="headerlink" href="#rrf-다음에-리랭커--top-n--top-k" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>RRF</strong>는 두 검색기의 순위(숫자)만 합칩니다. 글을 읽지 않아서 빠르고 쌉니다. <strong>리랭커</strong>는 AI가 질문과 청크를 같이 읽고 점수를 매깁니다(cross-encoder는 한 쌍씩, LLM은 후보를 한꺼번에). 순위를 다시 매긴다는 점은 같지만 비쌉니다.</li>
+<li>그래서 싼 단계(RRF)로 후보를 N개로 좁히고, 비싼 단계(리랭커)로 K개를 고릅니다. K = LLM에 넣을 최종 문서 수. 광고 랭킹이 100만 개 → 1,000개 → 20개로 단계마다 줄이는 것과 같은 구조예요.</li>
+<li>이 코드: BM25 4개 + 벡터 4개 → RRF 후보 최대 8개(N) → 리랭커 → 위의 4개(K = <code>TOP_K</code>). Anthropic 글은 150개 → 20개입니다.</li>
+</ul>
+<pre class="mermaid"><code>flowchart LR
+  Q["질문"] --&gt; B["BM25 키워드 검색&lt;br/&gt;4개"]
+  Q --&gt; V["벡터 검색&lt;br/&gt;4개"]
+  B --&gt; R["RRF&lt;br/&gt;후보 최대 8개"]
+  V --&gt; R
+  R --&gt;|"RERANK=off"| K["앞에서 4개"]
+  R --&gt;|"llm · cross-encoder"| X["리랭커 점수&lt;br/&gt;질문 + 청크"]
+  X --&gt; K
+  K --&gt; M["답하는 모델"]</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>RERANK=llm</code></th>
+<th><code>RERANK=cross-encoder</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>무엇</td>
+<td>작은 LLM(<code>small_llm_model</code> = gpt-5.4-mini)이 후보를 한 번에 읽고 0~10점</td>
+<td>리랭킹 전용 모델 <code>bge-reranker-v2-m3</code>를 내려받아 로컬에서 실행(ONNX = torch 없이 돌릴 수 있게 바꾼 모델 형식)</td>
+</tr>
+<tr>
+<td>비용</td>
+<td>토큰 비용 (요청마다 모델 호출 1번 추가)</td>
+<td>토큰 비용 없음, 대신 연산 비용</td>
+</tr>
+<tr>
+<td>특징</td>
+<td>문맥 파악이 됨. <code>temperature=1</code>이라 점수가 조금씩 흔들린다</td>
+<td>이 코드는 CPU로만 돌아서 느리다(GPU를 쓰려면 따로 설정해야 한다)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="따라-하기">따라 하기<a class="headerlink" href="#따라-하기" title="Permanent link">&para;</a></h2>
+<p><strong>준비</strong></p>
+<ul>
+<li>브랜치 <code>contextual-retrieval</code>, 저장소 루트에서 실행합니다. <code>.env</code>에 <code>OPENAI_API_KEY=sk-...</code>, <code>LANGSMITH_API_KEY=...</code>(스코어보드가 LangSmith에서 비용 · 지연을 읽습니다).</li>
+<li>Docker가 떠 있어야 합니다. 색인 스크립트는 compose가 열어 둔 Chroma(<code>localhost:8001</code>)에 붙습니다.</li>
+<li>
+<p>숫자(비용 · 지연 · 정확도)는 머신, 네트워크, 모델 응답에 따라 달라집니다. "영상에서는"과 "csv에서는"(브랜치의 <code>datasets/scoreboard.csv</code>에 남은 줄)은 참고용이에요.</p>
+</li>
+<li>
+<p><strong>브랜치를 바꾸고 새로 빌드한다</strong> — 서버 코드(<code>rerank.py</code>)와 의존성(<code>fastembed</code>)이 바뀌었습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>switch<span class="w"> </span>contextual-retrieval
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>uv<span class="w"> </span>sync
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>--build<span class="w"> </span>--wait
+</code></pre></div>
+<p>→ app · postgres · chroma · redis가 healthy로 뜨면 됩니다.</p>
+</li>
+<li>
+<p><strong>청크 하나를 꺼내 본다</strong> — 글과 메타데이터에 무엇이 들어 있는지 봅니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import chromadb; r = chromadb.HttpClient(host="localhost", port=8001).get_collection("inhouse-collection").get(where_document={"$contains": "3영업일"}, include=["documents", "metadatas"]); print(repr(r["documents"][0])); print(r["metadatas"][0])'</span>
+</code></pre></div>
+<p>→ 글에는 '법인카드'가 없고, <code>chapter</code> · <code>title</code> · <code>doc_title</code>에만 있습니다.</p>
+</li>
+<li>
+<p><strong>맥락을 붙여 새 컬렉션에 색인한다</strong> — 원래 컬렉션은 건드리지 않습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/contextual_reindex.py<span class="w"> </span>inhouse-contextual
+</code></pre></div>
+<p>→ <code>청크 26개를 읽었습니다</code> → <code>맥락 26개를 썼습니다 (gpt-5.4-mini · 입력 …토큰 · 출력 …토큰)</code> → 가장 짧은 청크(33자)에 붙인 글 → <code>청크 26개를 색인했습니다</code>. 33자 청크 앞에 법인카드 정산이라는 맥락이 붙었는지 봅니다. 이미 만든 적이 있으면 거절하니 <code>--replace</code>를 붙입니다.</p>
+</li>
+<li>
+<p><strong>서비스를 새 컬렉션으로 옮긴다</strong> — 컬렉션 이름은 환경 변수라서 이름만 바꿔 다시 띄웁니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nv">CHROMA_COLLECTION</span><span class="o">=</span>inhouse-contextual<span class="w"> </span><span class="nv">HYBRID_SEARCH</span><span class="o">=</span><span class="nb">true</span><span class="w"> </span><span class="nv">SEMANTIC_CACHE</span><span class="o">=</span><span class="nb">true</span><span class="w"> </span>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>--wait
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>app<span class="w"> </span>env<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s2">"^(CHROMA_COLLECTION|HYBRID_SEARCH|RERANK)="</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort
+</code></pre></div>
+<p>→ <code>CHROMA_COLLECTION=inhouse-contextual</code> · <code>HYBRID_SEARCH=true</code> · <code>RERANK=off</code>.</p>
+</li>
+<li>
+<p><strong>스코어보드로 잰다</strong> — 13강의 <code>hybrid-search</code> 줄과 견줍니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/scoreboard.py<span class="w"> </span>contextual-retrieval<span class="w"> </span>--note<span class="w"> </span><span class="s2">"contextual retrieval"</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/show_scoreboard.py<span class="w"> </span>--base<span class="w"> </span>hybrid-search
+</code></pre></div>
+<p>→ 영상에서는 recall은 그대로이고 정확도가 조금 떨어졌습니다(csv에서는 recall 1, 정확도 0.9 → 0.8). recall은 13강에서 이미 1이라 더 좋아질 게 없습니다. 한 번 잰 값이라 여러 번 돌려 평균을 봐야 해요(아래 Q&amp;A).</p>
+</li>
+<li>
+<p><strong>cross-encoder 리랭커를 켜고 잰다</strong> — 처음 한 번은 모델(약 570MB)을 받느라 서버가 늦게 뜹니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nv">CHROMA_COLLECTION</span><span class="o">=</span>inhouse-contextual<span class="w"> </span><span class="nv">HYBRID_SEARCH</span><span class="o">=</span><span class="nb">true</span><span class="w"> </span><span class="nv">SEMANTIC_CACHE</span><span class="o">=</span><span class="nb">true</span><span class="w"> </span><span class="nv">RERANK</span><span class="o">=</span>cross-encoder<span class="w"> </span>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>--wait
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/scoreboard.py<span class="w"> </span>rerank-cross-encoder<span class="w"> </span>--note<span class="w"> </span><span class="s2">"rerank local"</span>
+</code></pre></div>
+<p>→ 영상에서는 맥락만 붙인 줄보다 정확도가 조금 올라 그때까지 가장 높았습니다(csv에서는 0.925). 다운로드가 길어 <code>--wait</code>가 unhealthy로 끝나면, <code>docker compose logs -f app</code>으로 다운로드가 끝나길 기다리고 <code>docker compose ps</code>로 healthy를 확인한 뒤 스코어보드를 돌립니다.</p>
+</li>
+<li>
+<p><strong>LLM 리랭커로 바꿔서 잰다</strong> — 환경 변수만 바뀌니까 빌드는 다시 하지 않습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nv">CHROMA_COLLECTION</span><span class="o">=</span>inhouse-contextual<span class="w"> </span><span class="nv">HYBRID_SEARCH</span><span class="o">=</span><span class="nb">true</span><span class="w"> </span><span class="nv">SEMANTIC_CACHE</span><span class="o">=</span><span class="nb">true</span><span class="w"> </span><span class="nv">RERANK</span><span class="o">=</span>llm<span class="w"> </span>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>--wait
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/scoreboard.py<span class="w"> </span>rerank-llm<span class="w"> </span>--note<span class="w"> </span><span class="s2">"rerank llm"</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/show_scoreboard.py<span class="w"> </span>--base<span class="w"> </span>contextual-retrieval
+</code></pre></div>
+<p>→ 영상에서는 LLM 리랭커가 정확도 0.95로, 맥락만 붙인 줄보다 비용 약 20% · 정확도 15%p · 입력 토큰이 늘었습니다. cross-encoder는 비용 차이는 작지만 p50이 약 12초로 2배 넘게 느렸어요(CPU로 실행). 비용이 크게 문제가 되지 않는다면 LLM 리랭커가 나은 선택입니다.</p>
+</li>
+</ul>
+<h2 id="코드-살펴보기">코드 살펴보기<a class="headerlink" href="#코드-살펴보기" title="Permanent link">&para;</a></h2>
+<h3 id="scriptscontextual_reindexpy--맥락을-쓰게-하는-프롬프트"><code>scripts/contextual_reindex.py</code> — 맥락을 쓰게 하는 프롬프트<a class="headerlink" href="#scriptscontextual_reindexpy--맥락을-쓰게-하는-프롬프트" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">scripts/contextual_reindex.py</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">PROMPT</span> <span class="o">=</span> <span class="n">ChatPromptTemplate</span><span class="o">.</span><span class="n">from_messages</span><span class="p">(</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="p">[</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>        <span class="p">(</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>            <span class="s2">"user"</span><span class="p">,</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">            </span><span class="sd">"""&lt;document&gt;</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="sd">{document}</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="sd">&lt;/document&gt;</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="sd">Here is the chunk we want to situate within the whole document</span>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="sd">&lt;chunk&gt;</span>
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="sd">{chunk}</span>
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="sd">&lt;/chunk&gt;</span>
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="sd">Please give a short succinct context to situate this chunk within the overall document for the purposes of improving search retrieval of the chunk.</span>
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a><span class="sd">Write it in Korean, in one or two sentences, and name the document and the chapter and article headings the chunk belongs to.</span>
+<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a><span class="sd">Answer only with the succinct context and nothing else."""</span><span class="p">,</span>
+<a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>        <span class="p">)</span>
+<a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>    <span class="p">]</span>
+<a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a><span class="p">)</span>
+</code></pre></div>
+<ul>
+<li>Anthropic 글의 프롬프트 그대로이고, <code>Write it in Korean …</code> 한 줄을 더했습니다. 이 한 줄에 지시가 둘 들어 있어요: 한국어로 쓸 것, 그리고 문서 · 장 · 조 제목을 넣을 것. 제목이 메타데이터에만 있던 청크도 이 지시 덕분에 글 안에 '법인카드 정산' 같은 말이 들어갑니다.</li>
+<li>한국어로 쓰게 한 이유: 질문이 한국어로 들어옵니다. 해외 임베딩 모델은 언어가 다른 같은 뜻의 단어(queen · 여왕)를 가깝게 놓지 못할 때가 있어서, 맥락도 질문과 같은 언어로 둡니다.</li>
+</ul>
+<h3 id="scriptscontextual_reindexpy--청크를-읽고-맥락을-써서-앞에-붙여-새-컬렉션에-넣는다"><code>scripts/contextual_reindex.py</code> — 청크를 읽고, 맥락을 써서, 앞에 붙여 새 컬렉션에 넣는다<a class="headerlink" href="#scriptscontextual_reindexpy--청크를-읽고-맥락을-써서-앞에-붙여-새-컬렉션에-넣는다" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">scripts/contextual_reindex.py</span><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>    <span class="n">stored</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">get_collection</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">chroma_collection</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">include</span><span class="o">=</span><span class="p">[</span><span class="s2">"documents"</span><span class="p">,</span> <span class="s2">"metadatas"</span><span class="p">])</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>    <span class="c1"># 읽어 온 컬렉션이 이미 맥락을 붙인 것일 수 있다(서비스를 옮긴 뒤에 다시 돌릴 때) → 붙인 글을 떼고 원래 글에서 다시 시작한다</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>    <span class="n">chunks</span> <span class="o">=</span> <span class="p">[</span><span class="n">chunk</span><span class="p">[</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"context_chars"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="p">:]</span> <span class="k">for</span> <span class="n">chunk</span><span class="p">,</span> <span class="n">meta</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">stored</span><span class="p">[</span><span class="s2">"documents"</span><span class="p">],</span> <span class="n">stored</span><span class="p">[</span><span class="s2">"metadatas"</span><span class="p">],</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)]</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    <span class="n">metadatas</span> <span class="o">=</span> <span class="p">[{</span><span class="n">key</span><span class="p">:</span> <span class="n">value</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">meta</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">key</span> <span class="o">!=</span> <span class="s2">"context_chars"</span><span class="p">}</span> <span class="k">for</span> <span class="n">meta</span> <span class="ow">in</span> <span class="n">stored</span><span class="p">[</span><span class="s2">"metadatas"</span><span class="p">]]</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>    <span class="c1"># ...</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>    <span class="n">documents</span> <span class="o">=</span> <span class="p">{</span><span class="n">meta</span><span class="p">[</span><span class="s2">"source"</span><span class="p">]:</span> <span class="p">(</span><span class="n">DOCUMENTS</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">meta</span><span class="p">[</span><span class="s1">'source'</span><span class="p">]</span><span class="si">}</span><span class="s2">.md"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">for</span> <span class="n">meta</span> <span class="ow">in</span> <span class="n">metadatas</span><span class="p">}</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>    <span class="n">replies</span> <span class="o">=</span> <span class="p">(</span><span class="n">PROMPT</span> <span class="o">|</span> <span class="n">ChatOpenAI</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">small_llm_model</span><span class="p">))</span><span class="o">.</span><span class="n">batch</span><span class="p">(</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>        <span class="p">[{</span><span class="s2">"document"</span><span class="p">:</span> <span class="n">documents</span><span class="p">[</span><span class="n">meta</span><span class="p">[</span><span class="s2">"source"</span><span class="p">]],</span> <span class="s2">"chunk"</span><span class="p">:</span> <span class="n">chunk</span><span class="p">}</span> <span class="k">for</span> <span class="n">chunk</span><span class="p">,</span> <span class="n">meta</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">chunks</span><span class="p">,</span> <span class="n">metadatas</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)],</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>        <span class="n">config</span><span class="o">=</span><span class="p">{</span><span class="s2">"max_concurrency"</span><span class="p">:</span> <span class="mi">4</span><span class="p">},</span>
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>    <span class="p">)</span>
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>    <span class="n">contexts</span> <span class="o">=</span> <span class="p">[</span><span class="n">reply</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">reply</span> <span class="ow">in</span> <span class="n">replies</span><span class="p">]</span>
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>    <span class="c1"># ...</span>
+<a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>    <span class="n">prefixes</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">context</span><span class="si">}</span><span class="se">\n\n</span><span class="s2">"</span> <span class="k">for</span> <span class="n">context</span> <span class="ow">in</span> <span class="n">contexts</span><span class="p">]</span>
+<a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>    <span class="n">chunks</span> <span class="o">=</span> <span class="p">[</span><span class="n">prefix</span> <span class="o">+</span> <span class="n">chunk</span> <span class="k">for</span> <span class="n">prefix</span><span class="p">,</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">prefixes</span><span class="p">,</span> <span class="n">chunks</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)]</span>
+<a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>    <span class="n">metadatas</span> <span class="o">=</span> <span class="p">[</span><span class="n">meta</span> <span class="o">|</span> <span class="p">{</span><span class="s2">"context_chars"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">prefix</span><span class="p">)}</span> <span class="k">for</span> <span class="n">prefix</span><span class="p">,</span> <span class="n">meta</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">prefixes</span><span class="p">,</span> <span class="n">metadatas</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)]</span>
+<a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>
+<a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a>    <span class="n">target</span> <span class="o">=</span> <span class="n">Chroma</span><span class="p">(</span><span class="n">collection_name</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">target</span><span class="p">,</span> <span class="n">embedding_function</span><span class="o">=</span><span class="n">OpenAIEmbeddings</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">embedding_model</span><span class="p">),</span> <span class="n">client</span><span class="o">=</span><span class="n">client</span><span class="p">)</span>
+<a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a>    <span class="n">target</span><span class="o">.</span><span class="n">add_texts</span><span class="p">(</span><span class="n">chunks</span><span class="p">,</span> <span class="n">metadatas</span><span class="o">=</span><span class="n">metadatas</span><span class="p">)</span>
+</code></pre></div>
+<ul>
+<li>이 앞에 가드레일이 둘 있습니다(61~70행): 서비스가 쓰는 컬렉션 이름이면 거절, 이미 있는 이름이면 <code>--replace</code> 없이는 거절. Chroma 주소 · 임베딩 모델 · 작은 모델은 서비스의 <code>Settings</code>에서 읽어요. 질문과 청크를 임베딩하는 모델이 달라지면 안 되니까요.</li>
+<li><code>get_collection(...).get(...)</code>으로 지금 컬렉션의 청크와 메타데이터를 통째로 가져옵니다. 이미 맥락이 붙은 컬렉션이면 <code>context_chars</code>만큼 떼어 원래 글로 <code>chunks</code> · <code>metadatas</code>를 만듭니다.</li>
+<li>청크마다 원본 문서(<code>documents/&lt;source&gt;.md</code>) 전체와 청크를 채워 <code>batch</code>로 부릅니다(동시에 4개까지). 생략한 줄은 읽은 개수 출력, 토큰 합계 로그, 가장 짧은 청크 출력입니다.</li>
+<li>맥락 + 빈 줄을 <code>prefix</code>로 청크 앞에 붙이고, 붙인 글의 길이만 <code>context_chars</code>로 메타데이터에 적습니다.</li>
+<li>새 이름의 컬렉션에 넣습니다. 운영에서는 기존 컬렉션을 지우고 다시 넣어도 되지만, 여기서는 비교하려고 새로 만듭니다.</li>
+</ul>
+<h3 id="serverappagentpy--하이브리드-검색-도구에-리랭커를-끼운다"><code>server/app/agent.py</code> — 하이브리드 검색 도구에 리랭커를 끼운다<a class="headerlink" href="#serverappagentpy--하이브리드-검색-도구에-리랭커를-끼운다" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">server/app/agent.py</span><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>    <span class="k">if</span> <span class="n">settings</span><span class="o">.</span><span class="n">hybrid_search</span><span class="p">:</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>        <span class="n">hybrid</span> <span class="o">=</span> <span class="n">build_hybrid_retriever</span><span class="p">(</span><span class="n">store</span><span class="p">)</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>        <span class="n">scorer</span> <span class="o">=</span> <span class="n">build_scorer</span><span class="p">(</span><span class="n">settings</span><span class="p">)</span>  <span class="c1"># contextual-retrieval: RERANK=off면 None</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>        <span class="nd">@tool</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>        <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">search_documents</span><span class="p">(</span><span class="n">question</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Document</span><span class="p">]:</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">            </span><span class="sd">"""Search all company documents, the FAQ included, for passages relevant to the question."""</span>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>            <span class="c1"># EnsembleRetriever는 두 검색기의 결과를 합쳐서 최대 2 × TOP_K개를 돌려준다 → 앞에서부터 TOP_K개만 쓴다</span>
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>            <span class="n">found</span> <span class="o">=</span> <span class="k">await</span> <span class="n">hybrid</span><span class="o">.</span><span class="n">ainvoke</span><span class="p">(</span><span class="n">question</span><span class="p">)</span>
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>            <span class="n">scores</span> <span class="o">=</span> <span class="k">await</span> <span class="n">rerank_scores</span><span class="p">(</span><span class="n">scorer</span><span class="p">,</span> <span class="n">question</span><span class="p">,</span> <span class="n">found</span><span class="p">)</span> <span class="k">if</span> <span class="n">scorer</span> <span class="k">else</span> <span class="kc">None</span>  <span class="c1"># 리랭커: 후보를 질문과 같이 다시 읽는다</span>
+<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>            <span class="c1"># ...</span>
+<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>            <span class="k">return</span> <span class="p">(</span><span class="n">reorder</span><span class="p">(</span><span class="n">found</span><span class="p">,</span> <span class="n">scores</span><span class="p">)</span> <span class="k">if</span> <span class="n">scores</span> <span class="k">else</span> <span class="n">found</span><span class="p">)[:</span><span class="n">TOP_K</span><span class="p">]</span>
+</code></pre></div>
+<ul>
+<li>설정: <code>server/app/config.py</code>의 <code>rerank: Literal["off", "llm", "cross-encoder"] = "off"</code>, <code>docker-compose.yml</code>의 <code>RERANK: ${RERANK:-off}</code>. 하이브리드 검색이 켜져 있을 때만 씁니다.</li>
+<li><code>build_scorer()</code>(<code>server/app/rerank.py</code>)가 <code>RERANK</code> 값에 맞는 점수 함수를 고르고, <code>off</code>면 <code>None</code> → RRF 순서 그대로입니다.</li>
+<li><code>found</code>가 RRF 후보(top N), <code>[:TOP_K]</code>가 최종 4개(top K)입니다.</li>
+</ul>
+<h3 id="serverapprerankpy--llm-리랭커"><code>server/app/rerank.py</code> — LLM 리랭커<a class="headerlink" href="#serverapprerankpy--llm-리랭커" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">server/app/rerank.py</span><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">_llm_scorer</span><span class="p">(</span><span class="n">settings</span><span class="p">:</span> <span class="n">Settings</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Scorer</span><span class="p">:</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>    <span class="c1"># 순위만 매기면 되니 길게 생각하지 않게 한다 (reasoning effort low)</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>    <span class="n">chain</span> <span class="o">=</span> <span class="n">RERANK_PROMPT</span> <span class="o">|</span> <span class="n">ChatOpenAI</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">small_llm_model</span><span class="p">,</span> <span class="n">use_responses_api</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">reasoning_effort</span><span class="o">=</span><span class="s2">"low"</span><span class="p">)</span><span class="o">.</span><span class="n">with_structured_output</span><span class="p">(</span><span class="n">Relevance</span><span class="p">)</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">score</span><span class="p">(</span><span class="n">question</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">docs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Document</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]:</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>        <span class="n">passages</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"PASSAGE </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">:</span><span class="se">\n</span><span class="si">{</span><span class="n">doc</span><span class="o">.</span><span class="n">page_content</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">doc</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">docs</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>        <span class="n">relevance</span> <span class="o">=</span> <span class="k">await</span> <span class="n">chain</span><span class="o">.</span><span class="n">ainvoke</span><span class="p">({</span><span class="s2">"question"</span><span class="p">:</span> <span class="n">question</span><span class="p">,</span> <span class="s2">"passages"</span><span class="p">:</span> <span class="n">passages</span><span class="p">})</span>
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">relevance</span><span class="o">.</span><span class="n">scores</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">docs</span><span class="p">):</span>  <span class="c1"># 점수 개수가 틀리면 어느 점수가 어느 청크인지 모른다</span>
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">docs</span><span class="p">)</span><span class="si">}</span><span class="s2">개 후보에 점수 </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">relevance</span><span class="o">.</span><span class="n">scores</span><span class="p">)</span><span class="si">}</span><span class="s2">개"</span><span class="p">)</span>
+<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>        <span class="k">return</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">relevance</span><span class="o">.</span><span class="n">scores</span><span class="p">]</span>
+<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>
+<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>    <span class="k">return</span> <span class="n">score</span>
+</code></pre></div>
+<ul>
+<li><code>RERANK_PROMPT</code>는 짧습니다: 10 = 답이 있다 · 5 = 같은 주제지만 답은 없다 · 0 = 무관. 순서를 정해야 하니 숫자를 받습니다.</li>
+<li>후보를 한 번에 읽고 후보마다 점수 하나(<code>Relevance.scores</code>)를 structured output으로 받습니다. <code>temperature=1</code>이라 같은 입력에도 점수가 조금씩 다를 수 있어요.</li>
+</ul>
+<h3 id="serverapprerankpy--cross-encoder"><code>server/app/rerank.py</code> — cross-encoder<a class="headerlink" href="#serverapprerankpy--cross-encoder" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">server/app/rerank.py</span><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">score</span><span class="p">(</span><span class="n">question</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">docs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Document</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]:</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>        <span class="k">return</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">to_thread</span><span class="p">(</span><span class="n">run</span><span class="p">,</span> <span class="n">question</span><span class="p">,</span> <span class="n">docs</span><span class="p">)</span>  <span class="c1"># CPU 계산이라 스레드에서 — 그동안 다른 요청이 멈추지 않게</span>
+</code></pre></div>
+<ul>
+<li>모델은 <code>onnx-community/bge-reranker-v2-m3-ONNX</code>의 8비트 파일이고, <code>fastembed</code>로 CPU에서 돌립니다. <code>run()</code>은 후보를 하나씩(<code>batch_size=1</code>) 읽어 0~1 점수로 바꿉니다. 8개를 한 묶음으로 읽으면 메모리를 2GB 넘게 더 쓰기 때문입니다.</li>
+<li>CPU 계산이 event loop를 막으면 그동안 다른 요청이 멈춥니다. 그래서 <code>asyncio.to_thread</code>로 스레드에서 계산합니다.</li>
+<li>두 리랭커 모두 점수를 받으면 <code>reorder()</code>가 높은 순서로 다시 줄 세웁니다. 실패하면(<code>OpenAIError</code> · <code>ValueError</code>) <code>rerank_scores()</code>가 <code>None</code>을 돌려주고 RRF 순서 그대로 갑니다. 점수가 같으면 <code>sorted</code>가 RRF 순서를 지킵니다.</li>
+</ul>
+<h2 id="영상에서-다-말하지-않은-것">영상에서 다 말하지 않은 것<a class="headerlink" href="#영상에서-다-말하지-않은-것" title="Permanent link">&para;</a></h2>
+<details class="question">
+<summary>다음에 띄우면 원래 컬렉션으로 돌아가요. <code>--replace</code> 뒤에는 500이 나요</summary>
+<p>명령 앞에 붙인 <code>CHROMA_COLLECTION=…</code>은 그 한 번의 <code>docker compose up</code>에만 들어갑니다. 계속 쓰려면 <code>.env</code>에 적습니다. BM25 색인은 서버가 뜰 때 컬렉션에서 메모리로 만들기 때문에(<code>server/app/retrieval.py</code>의 <code>build_hybrid_retriever</code>) 컬렉션을 바꾸면 다시 띄워야 해요. 또 서비스는 뜰 때 컬렉션 id를 받아 둡니다. 같은 이름으로 <code>--replace</code> 하면 id가 바뀌어서 모든 요청이 실패하니 <code>docker compose restart app</code>으로 다시 띄웁니다(스크립트도 경고를 찍습니다).</p>
+</details>
+<details class="question">
+<summary>맥락을 메타데이터가 아니라 왜 본문 앞에 붙이나요? <code>context_chars</code>는 뭔가요?</summary>
+<p>검색기는 본문만 보니 본문에 붙여야 검색이 달라집니다. 도구가 돌려주는 <code>Document</code>에는 메타데이터도 실려 모델에게 갑니다. 맥락을 메타데이터에 통째로 넣으면 모델이 같은 글을 두 번 읽게 돼요. 대신 붙인 길이만 <code>context_chars</code>로 적어 원래 글이 어디서 시작하는지 압니다. 색인 스크립트는 다시 돌릴 때 이만큼 떼고, <code>scripts/retrieval_eval.py</code>의 <code>body()</code>는 근거를 원래 글에서만 찾습니다.</p>
+</details>
+<details class="question">
+<summary>맥락을 쓰는 데 비용이 얼마나 드나요?</summary>
+<p>청크마다 문서 전체를 한 번씩 읽으니 호출 26번 × 문서 길이입니다. 스크립트가 찍는 토큰 합계로 계산합니다. 요청마다가 아니라 색인할 때 한 번 드는 비용이에요. 문서가 앞, 청크가 뒤라서 문서가 길면 같은 문서의 청크끼리 Prompt Caching이 걸릴 수 있습니다(→ <a href="../10-prompt-caching/">10강</a>). 이 강의의 문서는 1,100~1,300토큰이라 걸리지 않았습니다(스크립트 35~36행 주석).</p>
+</details>
+<details class="question">
+<summary>cross-encoder는 LLM을 안 부르는데 왜 비용이 올랐고, 왜 이렇게 느린가요?</summary>
+<p>스코어보드의 비용은 트레이스 안의 LLM 호출 합계입니다. cross-encoder는 LLM 호출을 더하지 않으니, 늘어난 몫은 답하는 모델이 읽은 청크가 바뀐 데서 나옵니다(<code>datasets/scoreboard.csv</code>에서 입력 토큰 11,913 → 14,155). 느린 건 CPU 계산 때문입니다. 처음 켤 때 모델을 <code>rerank_models</code> 볼륨에 받느라 기동도 늦고, 워커(<code>WEB_CONCURRENCY</code>)마다 모델을 하나씩 올려 메모리를 많이 씁니다. Docker에 준 메모리가 작으면 서버가 죽을 수 있어요.</p>
+</details>
+<details class="question">
+<summary>맥락을 붙였더니 정확도가 떨어졌는데, 맥락이 오히려 해로운 건가요?</summary>
+<p>한 번 잰 값으로는 판단하기 어렵습니다. csv에서 이 줄은 0.9 → 0.8입니다. 같은 하이브리드 설정을 다섯 번 돌린 <code>hybrid-search-5</code> 줄은 40문항 중 33 · 37 · 36 · 35 · 36개를 맞혀서, 한 번에 0.825~0.925를 오갑니다. 0.8은 32개예요. <code>--runs 5</code>처럼 여러 번 돌려 평균을 보고 판단합니다. 리랭커 점수가 얼마나 흔들리는지도 직접 볼 수 있어요. <code>RETRIEVAL_LOG=true</code>를 더해 띄우고 같은 질문을 세 번 보낸 뒤, 로그를 <code>scripts/show_retrieval.py</code>로 보면 <code>리랭커</code> 칸을 세 번 견줄 수 있습니다. <code>temperature=1</code>인 LLM 리랭커는 점수가 달라질 수 있습니다.</p>
+</details>
+<details class="question">
+<summary>브랜치에 영상에 안 나온 스크립트가 있어요</summary>
+<p><code>README.md</code>에 쓰는 법이 있습니다. <code>CHROMA_COLLECTION=inhouse-contextual uv run python scripts/retrieval_eval.py</code>는 서비스 없이 검색기만 잽니다(13강의 표). <code>scripts/show_chunks.py inhouse-collection inhouse-contextual</code>은 같은 청크가 두 컬렉션에서 어떻게 다른지(붙인 글자 수 · 임베딩이 움직인 거리) 보여 줍니다. <code>scripts/ask_repeat.py "법인카드 사용 후 정산 기한은 언제까지인가요?"</code>는 한 문항을 20번 물어 몇 번 맞는지 셉니다(골든 문항 그대로여야 채점됩니다 · <code>SEMANTIC_CACHE=false</code>로 띄운 채). <code>RETRIEVAL_LOG=true</code>로 띄우고 로그를 <code>scripts/show_retrieval.py</code>에 넘기면 리랭커 점수와 RRF 순위가 나란히 보입니다.</p>
+</details>
+<h2 id="다음-강의">다음 강의<a class="headerlink" href="#다음-강의" title="Permanent link">&para;</a></h2>
+<p>LLM 리랭커로 정확도는 0.95까지 올랐지만, 맥락만 붙인 줄보다 비용이 약 20% 늘었습니다. 다음 강의에서는 쉬운 질문을 작은 모델로 보내서 이 비용을 줄입니다 → <a href="../15-model-routing/">15. 쉬운 질문을 작은 모델로 routing</a></p>
+<hr />
+<div class="lesson-nav">
+<p><a href="../13-hybrid-search/">◀ 13. 하이브리드 검색으로 놓친 문서 찾기</a> &nbsp;·&nbsp; <a href="../15-model-routing/">15. 쉬운 질문을 작은 모델로 routing ▶</a></p>
+</div>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../13-hybrid-search/" class="md-footer__link md-footer__link--prev" aria-label="이전: 13. 하이브리드 검색으로 놓친 문서 찾기">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                13. 하이브리드 검색으로 놓친 문서 찾기
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../15-model-routing/" class="md-footer__link md-footer__link--next" aria-label="다음: 15. 쉬운 질문을 작은 모델로 routing">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                15. 쉬운 질문을 작은 모델로 routing
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.footer", "navigation.top", "navigation.sections", "navigation.indexes", "toc.follow", "search.highlight", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
