@@ -5,20 +5,20 @@
 | 강의 | 폴더 | 브랜치 |
 |---|---|---|
 | 1. 강의 소개 및 수강 권장 방법 | — | — |
-| 2. 데모와 서비스의 간극: 상태·동시성·장애·패키징 | [`02_데모와_서비스의_간극_상태·동시성·장애·패키징`](02_데모와_서비스의_간극_상태·동시성·장애·패키징/) | `notebook-demo` |
-| 3. FastAPI로 감싸기: 노트북 에이전트 ➡️ POST API | [`03_FastAPI로_감싸기_노트북_에이전트_POST_API`](03_FastAPI로_감싸기_노트북_에이전트_POST_API/) | `fastapi-server` |
-| 4. 클라이언트 붙이기: CORS와 동시 요청 | [`04_클라이언트_붙이기_CORS와_동시_요청`](04_클라이언트_붙이기_CORS와_동시_요청/) | `react-client` |
+| 2. 내 에이전트는 몇 점일까? 골든 데이터셋으로 성능 측정하기 | [`02_내_에이전트는_몇_점일까_골든_데이터셋으로_성능_측정하기`](02_내_에이전트는_몇_점일까_골든_데이터셋으로_성능_측정하기/) | `notebook-demo` |
+| 3. FastAPI를 활용한 에이전트 API 구현 | [`03_FastAPI를_활용한_에이전트_API_구현`](03_FastAPI를_활용한_에이전트_API_구현/) | `fastapi-server` |
+| 4. 클라이언트 연동: CORS와 동시 요청 처리 | [`04_클라이언트_연동_CORS와_동시_요청_처리`](04_클라이언트_연동_CORS와_동시_요청_처리/) | `react-client` |
 | 5. 데이터베이스 연결하기: 에이전트와 대화 이어가기 | [`05_데이터베이스_연결하기_에이전트와_대화_이어가기`](05_데이터베이스_연결하기_에이전트와_대화_이어가기/) | `conversation-memory` |
 | 6. 사용자 경험 개선: 스트리밍과 진행상황 공유 | [`06_사용자_경험_개선_스트리밍과_진행상황_공유`](06_사용자_경험_개선_스트리밍과_진행상황_공유/) | `streaming` |
-| 7. Docker 활용을 위한 Dockerfile 작성 | [`07_Docker_활용을_위한_Dockerfile_작성`](07_Docker_활용을_위한_Dockerfile_작성/) | `docker-image` |
+| 7. Dockerfile 작성과 이미지 최적화 | [`07_Dockerfile_작성과_이미지_최적화`](07_Dockerfile_작성과_이미지_최적화/) | `docker-image` |
 | 8. docker-compose를 활용한 의존성 관리 | [`08_docker-compose를_활용한_의존성_관리`](08_docker-compose를_활용한_의존성_관리/) | `docker-compose` |
-| 9. 트레이싱과 구조화 로깅 그리고 최적화 baseline | [`09_트레이싱과_구조화_로깅_그리고_최적화_baseline`](09_트레이싱과_구조화_로깅_그리고_최적화_baseline/) | `tracing-baseline` |
+| 9. 트레이싱·구조화 로깅과 최적화 베이스라인 측정 | [`09_트레이싱·구조화_로깅과_최적화_베이스라인_측정`](09_트레이싱·구조화_로깅과_최적화_베이스라인_측정/) | `tracing-baseline` |
 | 10. Prompt Caching과 대화 이력 관리 | [`10_Prompt_Caching과_대화_이력_관리`](10_Prompt_Caching과_대화_이력_관리/) | `prompt-caching` |
-| 11. 저렴한 비용으로 최신 모델 사용 (Batch API) | [`11_저렴한_비용으로_최신_모델_사용_Batch_API`](11_저렴한_비용으로_최신_모델_사용_Batch_API/) | `batch-api` |
-| 12. Redis를 활용한 Semantic Caching | [`12_Redis를_활용한_Semantic_Caching`](12_Redis를_활용한_Semantic_Caching/) | `redis-cache` |
+| 11. Batch API를 활용한 평가 비용 절감 | [`11_Batch_API를_활용한_평가_비용_절감`](11_Batch_API를_활용한_평가_비용_절감/) | `batch-api` |
+| 12. Redis Semantic Caching으로 응답 속도 개선 | [`12_Redis_Semantic_Caching으로_응답_속도_개선`](12_Redis_Semantic_Caching으로_응답_속도_개선/) | `redis-cache` |
 | 13. 하이브리드 검색으로 놓친 문서 찾기 | [`13_하이브리드_검색으로_놓친_문서_찾기`](13_하이브리드_검색으로_놓친_문서_찾기/) | `hybrid-search` |
-| 14. Contextual Retrieval을 통한 검색 효율 개선 | [`14_Contextual_Retrieval을_통한_검색_효율_개선`](14_Contextual_Retrieval을_통한_검색_효율_개선/) | `contextual-retrieval` |
-| 15. 쉬운 질문을 작은 모델로 routing | [`15_쉬운_질문을_작은_모델로_routing`](15_쉬운_질문을_작은_모델로_routing/) | `model-routing` |
+| 14. Contextual Retrieval과 리랭킹으로 검색 품질 개선 | [`14_Contextual_Retrieval과_리랭킹으로_검색_품질_개선`](14_Contextual_Retrieval과_리랭킹으로_검색_품질_개선/) | `contextual-retrieval` |
+| 15. 모델 라우팅을 통한 추론 비용 절감 | [`15_모델_라우팅을_통한_추론_비용_절감`](15_모델_라우팅을_통한_추론_비용_절감/) | `model-routing` |
 | 16. 온라인 평가를 통한 프롬프트 개선 루프 | [`16_온라인_평가를_통한_프롬프트_개선_루프`](16_온라인_평가를_통한_프롬프트_개선_루프/) | `online-eval` |
 | 17. [전체 요약] 우리 서비스엔 어떤 최적화 방식(들)이 제일 적합할까?(업데이트 예정) | 16번 폴더 그대로 | `online-eval` |
 
