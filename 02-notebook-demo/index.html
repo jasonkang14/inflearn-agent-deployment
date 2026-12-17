@@ -23,11 +23,11 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
-        <title>2. 데모와 서비스의 간극: 상태·동시성·장애·패키징 - AI 에이전트 배포와 최적화 — 강의 노트</title>
+        <title>2. 내 에이전트는 몇 점일까? 골든 데이터셋으로 성능 측정하기 - AI 에이전트 배포와 최적화 — 강의 노트</title>
       
     
     
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -82,7 +82,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#2-데모와-서비스의-간극-상태동시성장애패키징" class="md-skip">
+        <a href="#2-내-에이전트는-몇-점일까-골든-데이터셋으로-성능-측정하기" class="md-skip">
           콘텐츠로 이동
         </a>
       
@@ -118,7 +118,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              2. 데모와 서비스의 간극: 상태·동시성·장애·패키징
+              2. 내 에이전트는 몇 점일까? 골든 데이터셋으로 성능 측정하기
             
           </span>
         </div>
@@ -320,7 +320,7 @@
   <span class="md-ellipsis">
     
   
-    섹션 2. 데모와 서비스의 간극
+    섹션 2. 데모에서 서비스로: 에이전트 성능 평가
   
 
     
@@ -336,7 +336,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    섹션 2. 데모와 서비스의 간극
+    섹션 2. 데모에서 서비스로: 에이전트 성능 평가
   
 
           </label>
@@ -365,7 +365,7 @@
   <span class="md-ellipsis">
     
   
-    2. 데모와 서비스의 간극: 상태·동시성·장애·패키징
+    2. 내 에이전트는 몇 점일까? 골든 데이터셋으로 성능 측정하기
   
 
     
@@ -383,7 +383,7 @@
   <span class="md-ellipsis">
     
   
-    2. 데모와 서비스의 간극: 상태·동시성·장애·패키징
+    2. 내 에이전트는 몇 점일까? 골든 데이터셋으로 성능 측정하기
   
 
     
@@ -630,7 +630,7 @@
   <span class="md-ellipsis">
     
   
-    섹션 3. 에이전트 서버 설계
+    섹션 3. 실서비스를 위한 에이전트 서버 구축
   
 
     
@@ -646,7 +646,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    섹션 3. 에이전트 서버 설계
+    섹션 3. 실서비스를 위한 에이전트 서버 구축
   
 
           </label>
@@ -666,7 +666,7 @@
   <span class="md-ellipsis">
     
   
-    3. FastAPI로 감싸기: 노트북 에이전트 ➡️ POST API
+    3. FastAPI를 활용한 에이전트 API 구현
   
 
     
@@ -694,7 +694,7 @@
   <span class="md-ellipsis">
     
   
-    4. 클라이언트 붙이기: CORS와 동시 요청
+    4. 클라이언트 연동: CORS와 동시 요청 처리
   
 
     
@@ -809,7 +809,7 @@
   <span class="md-ellipsis">
     
   
-    섹션 4. 컨테이너와 인프라 관리
+    섹션 4. 안정적인 운영을 위한 에이전트 인프라 구축
   
 
     
@@ -825,7 +825,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    섹션 4. 컨테이너와 인프라 관리
+    섹션 4. 안정적인 운영을 위한 에이전트 인프라 구축
   
 
           </label>
@@ -845,7 +845,7 @@
   <span class="md-ellipsis">
     
   
-    7. Docker 활용을 위한 Dockerfile 작성
+    7. Dockerfile 작성과 이미지 최적화
   
 
     
@@ -901,7 +901,7 @@
   <span class="md-ellipsis">
     
   
-    9. 트레이싱과 구조화 로깅 그리고 최적화 baseline
+    9. 트레이싱·구조화 로깅과 최적화 베이스라인 측정
   
 
     
@@ -970,7 +970,7 @@
   <span class="md-ellipsis">
     
   
-    섹션 5. 최적화를 통한 지표 개선
+    섹션 5. 정확도·속도·비용을 개선하는 7가지 최적화 전략
   
 
     
@@ -986,7 +986,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    섹션 5. 최적화를 통한 지표 개선
+    섹션 5. 정확도·속도·비용을 개선하는 7가지 최적화 전략
   
 
           </label>
@@ -1034,7 +1034,7 @@
   <span class="md-ellipsis">
     
   
-    11. 저렴한 비용으로 최신 모델 사용 (Batch API)
+    11. Batch API를 활용한 평가 비용 절감
   
 
     
@@ -1062,7 +1062,7 @@
   <span class="md-ellipsis">
     
   
-    12. Redis를 활용한 Semantic Caching
+    12. Redis Semantic Caching으로 응답 속도 개선
   
 
     
@@ -1118,7 +1118,7 @@
   <span class="md-ellipsis">
     
   
-    14. Contextual Retrieval을 통한 검색 효율 개선
+    14. Contextual Retrieval과 리랭킹으로 검색 품질 개선
   
 
     
@@ -1146,7 +1146,7 @@
   <span class="md-ellipsis">
     
   
-    15. 쉬운 질문을 작은 모델로 routing
+    15. 모델 라우팅을 통한 추론 비용 절감
   
 
     
@@ -1267,7 +1267,7 @@
   <span class="md-ellipsis">
     
   
-    섹션 6. 멀티에이전트 시스템의 지표 측정
+    섹션 6. 멀티에이전트 도입 기준과 설계 전략
   
 
     
@@ -1283,7 +1283,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    섹션 6. 멀티에이전트 시스템의 지표 측정
+    섹션 6. 멀티에이전트 도입 기준과 설계 전략
   
 
           </label>
@@ -1303,7 +1303,7 @@
   <span class="md-ellipsis">
     
   
-    18. 멀티에이전트는 언제 쓰나
+    18. 멀티에이전트의 장점과 트레이드오프
   
 
     
@@ -1331,7 +1331,7 @@
   <span class="md-ellipsis">
     
   
-    19. 서브 에이전트로 나누기
+    19. 서브 에이전트 설계와 역할 분리
   
 
     
@@ -1359,7 +1359,7 @@
   <span class="md-ellipsis">
     
   
-    20. 웹 검색 에이전트와 리뷰어
+    20. 웹 검색 에이전트와 리뷰어 구현
   
 
     
@@ -1387,7 +1387,7 @@
   <span class="md-ellipsis">
     
   
-    21. 멀티 에이전트 스코어보드
+    21. 스코어보드를 활용한 멀티에이전트 성능 비교
   
 
     
@@ -1415,7 +1415,7 @@
   <span class="md-ellipsis">
     
   
-    22. 필요한 질문만 멀티 에이전트로 routing
+    22. 라우팅으로 불필요한 멀티에이전트 호출 줄이기
   
 
     
@@ -1443,7 +1443,7 @@
   <span class="md-ellipsis">
     
   
-    23. 서브 에이전트가 실패할 때
+    23. 서브 에이전트 실패에 대비하기
   
 
     
@@ -1673,12 +1673,12 @@
 
 
 
-<h1 id="2-데모와-서비스의-간극-상태동시성장애패키징">2. 데모와 서비스의 간극: 상태·동시성·장애·패키징<a class="headerlink" href="#2-데모와-서비스의-간극-상태동시성장애패키징" title="Permanent link">&para;</a></h1>
+<h1 id="2-내-에이전트는-몇-점일까-골든-데이터셋으로-성능-측정하기">2. 내 에이전트는 몇 점일까? 골든 데이터셋으로 성능 측정하기<a class="headerlink" href="#2-내-에이전트는-몇-점일까-골든-데이터셋으로-성능-측정하기" title="Permanent link">&para;</a></h1>
 <div class="lesson-box">
-<p><span class="lb-k">실습 코드</span> <span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 18H4V8h16m0-2h-8l-2-2H4c-1.11 0-2 .89-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2"/></svg></span> <a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/02_%EB%8D%B0%EB%AA%A8%EC%99%80_%EC%84%9C%EB%B9%84%EC%8A%A4%EC%9D%98_%EA%B0%84%EA%B7%B9_%EC%83%81%ED%83%9C%C2%B7%EB%8F%99%EC%8B%9C%EC%84%B1%C2%B7%EC%9E%A5%EC%95%A0%C2%B7%ED%8C%A8%ED%82%A4%EC%A7%95" target="_blank"><code>02_데모와_서비스의_간극_상태·동시성·장애·패키징</code></a> — 처음 여는 폴더면 그 폴더 README의 「시작하기」부터<br />
+<p><span class="lb-k">실습 코드</span> <span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 18H4V8h16m0-2h-8l-2-2H4c-1.11 0-2 .89-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2"/></svg></span> <a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/02_%EB%82%B4_%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8%EB%8A%94_%EB%AA%87_%EC%A0%90%EC%9D%BC%EA%B9%8C_%EA%B3%A8%EB%93%A0_%EB%8D%B0%EC%9D%B4%ED%84%B0%EC%85%8B%EC%9C%BC%EB%A1%9C_%EC%84%B1%EB%8A%A5_%EC%B8%A1%EC%A0%95%ED%95%98%EA%B8%B0" target="_blank"><code>02_내_에이전트는_몇_점일까_골든_데이터셋으로_성능_측정하기</code></a> — 처음 여는 폴더면 그 폴더 README의 「시작하기」부터<br />
 <span class="lb-k">브랜치</span> <code>notebook-demo</code> &nbsp;—&nbsp; <code>git switch notebook-demo</code><br />
-<span class="lb-k">영상</span> 약 17분 · 섹션 2 · 데모와 서비스의 간극<br />
-<span class="lb-k">이전 · 다음</span> <a href="../03-fastapi-server/">3. FastAPI로 감싸기: 노트북 에이전트 ➡️ POST API ▶</a></p>
+<span class="lb-k">영상</span> 약 17분 · 섹션 2 · 데모에서 서비스로: 에이전트 성능 평가<br />
+<span class="lb-k">이전 · 다음</span> <a href="../03-fastapi-server/">3. FastAPI를 활용한 에이전트 API 구현 ▶</a></p>
 </div>
 <h2 id="이-강의에서는">이 강의에서는<a class="headerlink" href="#이-강의에서는" title="Permanent link">&para;</a></h2>
 <p>이 강의 전체에서 쓸 사내 문서 Q&amp;A 에이전트를 노트북에서 먼저 돌려 봅니다. 에이전트는 새로 만들지 않고, LangGraph 기반으로 이미 만들어 둔 것을 그대로 가져와요. 질문 하나를 넣어 답과 LangSmith 트레이스를 확인한 뒤, 골든 데이터셋 14문항으로 비용 · p50 지연 · 정확도 · 검색 recall을 잽니다. 이 네 숫자가 앞으로 최적화를 비교할 baseline이고, 마지막에는 "노트북 그대로는 서비스가 될 수 없다"는 데서 다음 강의로 넘어갑니다.</p>
@@ -1938,10 +1938,10 @@
 <p>정상입니다. 답변 모델, 채점기, 문서를 고르는 <code>get_document_name</code>이 모두 LLM이라 실행마다 조금씩 흔들려요. 14문항에서 한 문항은 7.1%p라, 정확도 · recall이 한 문항 차이로 오르내리는 건 노이즈 범위로 봅니다. 지연은 네트워크와 OpenAI 응답 시간에 따라 몇 초씩 달라져서 평균이 아니라 중앙값(p50)으로 봐요. 튀는 한두 문항에 숫자가 끌려가지 않습니다.</p>
 </details>
 <h2 id="다음-강의">다음 강의<a class="headerlink" href="#다음-강의" title="Permanent link">&para;</a></h2>
-<p>노트북에서 에이전트가 잘 돈다는 건 확인했지만, 사용자가 늘 때마다 노트북을 내려받아 실행하라고 할 수는 없습니다. 다음 강의에서는 이 에이전트를 FastAPI로 감싸 서버에서 호출해 봅니다 → <a href="../03-fastapi-server/">3. FastAPI로 감싸기: 노트북 에이전트 ➡️ POST API</a></p>
+<p>노트북에서 에이전트가 잘 돈다는 건 확인했지만, 사용자가 늘 때마다 노트북을 내려받아 실행하라고 할 수는 없습니다. 다음 강의에서는 이 에이전트를 FastAPI로 감싸 서버에서 호출해 봅니다 → <a href="../03-fastapi-server/">3. FastAPI를 활용한 에이전트 API 구현</a></p>
 <hr />
 <div class="lesson-nav">
-<p><a href="../03-fastapi-server/">3. FastAPI로 감싸기: 노트북 에이전트 ➡️ POST API ▶</a></p>
+<p><a href="../03-fastapi-server/">3. FastAPI를 활용한 에이전트 API 구현 ▶</a></p>
 </div>
 
 
@@ -1998,13 +1998,13 @@
         
         
           
-          <a href="../03-fastapi-server/" class="md-footer__link md-footer__link--next" aria-label="다음: 3. FastAPI로 감싸기: 노트북 에이전트 ➡️ POST API">
+          <a href="../03-fastapi-server/" class="md-footer__link md-footer__link--next" aria-label="다음: 3. FastAPI를 활용한 에이전트 API 구현">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 다음
               </span>
               <div class="md-ellipsis">
-                3. FastAPI로 감싸기: 노트북 에이전트 ➡️ POST API
+                3. FastAPI를 활용한 에이전트 API 구현
               </div>
             </div>
             <div class="md-footer__button md-icon">

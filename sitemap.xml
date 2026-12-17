@@ -2,94 +2,94 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://agent-deployment-optimization.kangsium.com/</loc>
-         <lastmod>2026-12-12</lastmod>
+         <lastmod>2026-12-17</lastmod>
     </url>
     <url>
          <loc>https://agent-deployment-optimization.kangsium.com/02-notebook-demo/</loc>
-         <lastmod>2026-12-12</lastmod>
+         <lastmod>2026-12-17</lastmod>
     </url>
     <url>
          <loc>https://agent-deployment-optimization.kangsium.com/03-fastapi-server/</loc>
-         <lastmod>2026-12-12</lastmod>
+         <lastmod>2026-12-17</lastmod>
     </url>
     <url>
          <loc>https://agent-deployment-optimization.kangsium.com/04-react-client/</loc>
-         <lastmod>2026-12-12</lastmod>
+         <lastmod>2026-12-17</lastmod>
     </url>
     <url>
          <loc>https://agent-deployment-optimization.kangsium.com/05-conversation-memory/</loc>
-         <lastmod>2026-12-12</lastmod>
+         <lastmod>2026-12-17</lastmod>
     </url>
     <url>
          <loc>https://agent-deployment-optimization.kangsium.com/06-streaming/</loc>
-         <lastmod>2026-12-12</lastmod>
+         <lastmod>2026-12-17</lastmod>
     </url>
     <url>
          <loc>https://agent-deployment-optimization.kangsium.com/07-docker-image/</loc>
-         <lastmod>2026-12-12</lastmod>
+         <lastmod>2026-12-17</lastmod>
     </url>
     <url>
          <loc>https://agent-deployment-optimization.kangsium.com/08-docker-compose/</loc>
-         <lastmod>2026-12-12</lastmod>
+         <lastmod>2026-12-17</lastmod>
     </url>
     <url>
          <loc>https://agent-deployment-optimization.kangsium.com/09-tracing-baseline/</loc>
-         <lastmod>2026-12-12</lastmod>
+         <lastmod>2026-12-17</lastmod>
     </url>
     <url>
          <loc>https://agent-deployment-optimization.kangsium.com/10-prompt-caching/</loc>
-         <lastmod>2026-12-12</lastmod>
+         <lastmod>2026-12-17</lastmod>
     </url>
     <url>
          <loc>https://agent-deployment-optimization.kangsium.com/11-batch-api/</loc>
-         <lastmod>2026-12-12</lastmod>
+         <lastmod>2026-12-17</lastmod>
     </url>
     <url>
          <loc>https://agent-deployment-optimization.kangsium.com/12-redis-cache/</loc>
-         <lastmod>2026-12-12</lastmod>
+         <lastmod>2026-12-17</lastmod>
     </url>
     <url>
          <loc>https://agent-deployment-optimization.kangsium.com/13-hybrid-search/</loc>
-         <lastmod>2026-12-12</lastmod>
+         <lastmod>2026-12-17</lastmod>
     </url>
     <url>
          <loc>https://agent-deployment-optimization.kangsium.com/14-contextual-retrieval/</loc>
-         <lastmod>2026-12-12</lastmod>
+         <lastmod>2026-12-17</lastmod>
     </url>
     <url>
          <loc>https://agent-deployment-optimization.kangsium.com/15-model-routing/</loc>
-         <lastmod>2026-12-12</lastmod>
+         <lastmod>2026-12-17</lastmod>
     </url>
     <url>
          <loc>https://agent-deployment-optimization.kangsium.com/16-online-eval/</loc>
-         <lastmod>2026-12-12</lastmod>
+         <lastmod>2026-12-17</lastmod>
     </url>
     <url>
          <loc>https://agent-deployment-optimization.kangsium.com/17-optimization-choice/</loc>
-         <lastmod>2026-12-12</lastmod>
+         <lastmod>2026-12-17</lastmod>
     </url>
     <url>
          <loc>https://agent-deployment-optimization.kangsium.com/18-multi-agent-tasks/</loc>
-         <lastmod>2026-12-12</lastmod>
+         <lastmod>2026-12-17</lastmod>
     </url>
     <url>
          <loc>https://agent-deployment-optimization.kangsium.com/19-subagents/</loc>
-         <lastmod>2026-12-12</lastmod>
+         <lastmod>2026-12-17</lastmod>
     </url>
     <url>
          <loc>https://agent-deployment-optimization.kangsium.com/20-web-search-reviewer/</loc>
-         <lastmod>2026-12-12</lastmod>
+         <lastmod>2026-12-17</lastmod>
     </url>
     <url>
          <loc>https://agent-deployment-optimization.kangsium.com/21-multi-agent-scoreboard/</loc>
-         <lastmod>2026-12-12</lastmod>
+         <lastmod>2026-12-17</lastmod>
     </url>
     <url>
          <loc>https://agent-deployment-optimization.kangsium.com/22-multi-agent-routing/</loc>
-         <lastmod>2026-12-12</lastmod>
+         <lastmod>2026-12-17</lastmod>
     </url>
     <url>
          <loc>https://agent-deployment-optimization.kangsium.com/23-subagent-fallback/</loc>
-         <lastmod>2026-12-12</lastmod>
+         <lastmod>2026-12-17</lastmod>
     </url>
 </urlset>

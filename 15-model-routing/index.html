@@ -23,11 +23,11 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
-        <title>15. 쉬운 질문을 작은 모델로 routing - AI 에이전트 배포와 최적화 — 강의 노트</title>
+        <title>15. 모델 라우팅을 통한 추론 비용 절감 - AI 에이전트 배포와 최적화 — 강의 노트</title>
       
     
     
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -82,7 +82,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#15-쉬운-질문을-작은-모델로-routing" class="md-skip">
+        <a href="#15-모델-라우팅을-통한-추론-비용-절감" class="md-skip">
           콘텐츠로 이동
         </a>
       
@@ -118,7 +118,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              15. 쉬운 질문을 작은 모델로 routing
+              15. 모델 라우팅을 통한 추론 비용 절감
             
           </span>
         </div>
@@ -318,7 +318,7 @@
   <span class="md-ellipsis">
     
   
-    섹션 2. 데모와 서비스의 간극
+    섹션 2. 데모에서 서비스로: 에이전트 성능 평가
   
 
     
@@ -334,7 +334,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    섹션 2. 데모와 서비스의 간극
+    섹션 2. 데모에서 서비스로: 에이전트 성능 평가
   
 
           </label>
@@ -354,7 +354,7 @@
   <span class="md-ellipsis">
     
   
-    2. 데모와 서비스의 간극: 상태·동시성·장애·패키징
+    2. 내 에이전트는 몇 점일까? 골든 데이터셋으로 성능 측정하기
   
 
     
@@ -415,7 +415,7 @@
   <span class="md-ellipsis">
     
   
-    섹션 3. 에이전트 서버 설계
+    섹션 3. 실서비스를 위한 에이전트 서버 구축
   
 
     
@@ -431,7 +431,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    섹션 3. 에이전트 서버 설계
+    섹션 3. 실서비스를 위한 에이전트 서버 구축
   
 
           </label>
@@ -451,7 +451,7 @@
   <span class="md-ellipsis">
     
   
-    3. FastAPI로 감싸기: 노트북 에이전트 ➡️ POST API
+    3. FastAPI를 활용한 에이전트 API 구현
   
 
     
@@ -479,7 +479,7 @@
   <span class="md-ellipsis">
     
   
-    4. 클라이언트 붙이기: CORS와 동시 요청
+    4. 클라이언트 연동: CORS와 동시 요청 처리
   
 
     
@@ -594,7 +594,7 @@
   <span class="md-ellipsis">
     
   
-    섹션 4. 컨테이너와 인프라 관리
+    섹션 4. 안정적인 운영을 위한 에이전트 인프라 구축
   
 
     
@@ -610,7 +610,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    섹션 4. 컨테이너와 인프라 관리
+    섹션 4. 안정적인 운영을 위한 에이전트 인프라 구축
   
 
           </label>
@@ -630,7 +630,7 @@
   <span class="md-ellipsis">
     
   
-    7. Docker 활용을 위한 Dockerfile 작성
+    7. Dockerfile 작성과 이미지 최적화
   
 
     
@@ -686,7 +686,7 @@
   <span class="md-ellipsis">
     
   
-    9. 트레이싱과 구조화 로깅 그리고 최적화 baseline
+    9. 트레이싱·구조화 로깅과 최적화 베이스라인 측정
   
 
     
@@ -757,7 +757,7 @@
   <span class="md-ellipsis">
     
   
-    섹션 5. 최적화를 통한 지표 개선
+    섹션 5. 정확도·속도·비용을 개선하는 7가지 최적화 전략
   
 
     
@@ -773,7 +773,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    섹션 5. 최적화를 통한 지표 개선
+    섹션 5. 정확도·속도·비용을 개선하는 7가지 최적화 전략
   
 
           </label>
@@ -821,7 +821,7 @@
   <span class="md-ellipsis">
     
   
-    11. 저렴한 비용으로 최신 모델 사용 (Batch API)
+    11. Batch API를 활용한 평가 비용 절감
   
 
     
@@ -849,7 +849,7 @@
   <span class="md-ellipsis">
     
   
-    12. Redis를 활용한 Semantic Caching
+    12. Redis Semantic Caching으로 응답 속도 개선
   
 
     
@@ -905,7 +905,7 @@
   <span class="md-ellipsis">
     
   
-    14. Contextual Retrieval을 통한 검색 효율 개선
+    14. Contextual Retrieval과 리랭킹으로 검색 품질 개선
   
 
     
@@ -942,7 +942,7 @@
   <span class="md-ellipsis">
     
   
-    15. 쉬운 질문을 작은 모델로 routing
+    15. 모델 라우팅을 통한 추론 비용 절감
   
 
     
@@ -960,7 +960,7 @@
   <span class="md-ellipsis">
     
   
-    15. 쉬운 질문을 작은 모델로 routing
+    15. 모델 라우팅을 통한 추론 비용 절감
   
 
     
@@ -1256,7 +1256,7 @@
   <span class="md-ellipsis">
     
   
-    섹션 6. 멀티에이전트 시스템의 지표 측정
+    섹션 6. 멀티에이전트 도입 기준과 설계 전략
   
 
     
@@ -1272,7 +1272,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    섹션 6. 멀티에이전트 시스템의 지표 측정
+    섹션 6. 멀티에이전트 도입 기준과 설계 전략
   
 
           </label>
@@ -1292,7 +1292,7 @@
   <span class="md-ellipsis">
     
   
-    18. 멀티에이전트는 언제 쓰나
+    18. 멀티에이전트의 장점과 트레이드오프
   
 
     
@@ -1320,7 +1320,7 @@
   <span class="md-ellipsis">
     
   
-    19. 서브 에이전트로 나누기
+    19. 서브 에이전트 설계와 역할 분리
   
 
     
@@ -1348,7 +1348,7 @@
   <span class="md-ellipsis">
     
   
-    20. 웹 검색 에이전트와 리뷰어
+    20. 웹 검색 에이전트와 리뷰어 구현
   
 
     
@@ -1376,7 +1376,7 @@
   <span class="md-ellipsis">
     
   
-    21. 멀티 에이전트 스코어보드
+    21. 스코어보드를 활용한 멀티에이전트 성능 비교
   
 
     
@@ -1404,7 +1404,7 @@
   <span class="md-ellipsis">
     
   
-    22. 필요한 질문만 멀티 에이전트로 routing
+    22. 라우팅으로 불필요한 멀티에이전트 호출 줄이기
   
 
     
@@ -1432,7 +1432,7 @@
   <span class="md-ellipsis">
     
   
-    23. 서브 에이전트가 실패할 때
+    23. 서브 에이전트 실패에 대비하기
   
 
     
@@ -1651,12 +1651,12 @@
 
 
 
-<h1 id="15-쉬운-질문을-작은-모델로-routing">15. 쉬운 질문을 작은 모델로 routing<a class="headerlink" href="#15-쉬운-질문을-작은-모델로-routing" title="Permanent link">&para;</a></h1>
+<h1 id="15-모델-라우팅을-통한-추론-비용-절감">15. 모델 라우팅을 통한 추론 비용 절감<a class="headerlink" href="#15-모델-라우팅을-통한-추론-비용-절감" title="Permanent link">&para;</a></h1>
 <div class="lesson-box">
-<p><span class="lb-k">실습 코드</span> <span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 18H4V8h16m0-2h-8l-2-2H4c-1.11 0-2 .89-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2"/></svg></span> <a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/15_%EC%89%AC%EC%9A%B4_%EC%A7%88%EB%AC%B8%EC%9D%84_%EC%9E%91%EC%9D%80_%EB%AA%A8%EB%8D%B8%EB%A1%9C_routing" target="_blank"><code>15_쉬운_질문을_작은_모델로_routing</code></a> — 처음 여는 폴더면 그 폴더 README의 「시작하기」부터<br />
+<p><span class="lb-k">실습 코드</span> <span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 18H4V8h16m0-2h-8l-2-2H4c-1.11 0-2 .89-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2"/></svg></span> <a href="https://github.com/jasonkang14/inflearn-agent-deployment/tree/main/15_%EB%AA%A8%EB%8D%B8_%EB%9D%BC%EC%9A%B0%ED%8C%85%EC%9D%84_%ED%86%B5%ED%95%9C_%EC%B6%94%EB%A1%A0_%EB%B9%84%EC%9A%A9_%EC%A0%88%EA%B0%90" target="_blank"><code>15_모델_라우팅을_통한_추론_비용_절감</code></a> — 처음 여는 폴더면 그 폴더 README의 「시작하기」부터<br />
 <span class="lb-k">브랜치</span> <code>model-routing</code> &nbsp;—&nbsp; <code>git switch model-routing</code><br />
-<span class="lb-k">영상</span> 약 8분 · 섹션 5 · 최적화를 통한 지표 개선<br />
-<span class="lb-k">이전 · 다음</span> <a href="../14-contextual-retrieval/">◀ 14. Contextual Retrieval을 통한 검색 효율 개선</a> &nbsp;·&nbsp; <a href="../16-online-eval/">16. 온라인 평가를 통한 프롬프트 개선 루프 ▶</a></p>
+<span class="lb-k">영상</span> 약 8분 · 섹션 5 · 정확도·속도·비용을 개선하는 7가지 최적화 전략<br />
+<span class="lb-k">이전 · 다음</span> <a href="../14-contextual-retrieval/">◀ 14. Contextual Retrieval과 리랭킹으로 검색 품질 개선</a> &nbsp;·&nbsp; <a href="../16-online-eval/">16. 온라인 평가를 통한 프롬프트 개선 루프 ▶</a></p>
 </div>
 <div class="admonition tip">
 <p class="admonition-title">브랜치를 옮기기 전에</p>
@@ -1825,7 +1825,7 @@
 <p>라우팅으로 비용은 약 40% 줄었지만 정확도는 5%p 내려갔습니다. 다음 강의에서는 그동안 쌓인 평가 기록에서 자주 틀리는 질문을 찾아 프롬프트를 고쳐서, 정확도를 되찾습니다 → <a href="../16-online-eval/">16. 온라인 평가를 통한 프롬프트 개선 루프</a></p>
 <hr />
 <div class="lesson-nav">
-<p><a href="../14-contextual-retrieval/">◀ 14. Contextual Retrieval을 통한 검색 효율 개선</a> &nbsp;·&nbsp; <a href="../16-online-eval/">16. 온라인 평가를 통한 프롬프트 개선 루프 ▶</a></p>
+<p><a href="../14-contextual-retrieval/">◀ 14. Contextual Retrieval과 리랭킹으로 검색 품질 개선</a> &nbsp;·&nbsp; <a href="../16-online-eval/">16. 온라인 평가를 통한 프롬프트 개선 루프 ▶</a></p>
 </div>
 
 
@@ -1865,7 +1865,7 @@
       <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
         
           
-          <a href="../14-contextual-retrieval/" class="md-footer__link md-footer__link--prev" aria-label="이전: 14. Contextual Retrieval을 통한 검색 효율 개선">
+          <a href="../14-contextual-retrieval/" class="md-footer__link md-footer__link--prev" aria-label="이전: 14. Contextual Retrieval과 리랭킹으로 검색 품질 개선">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -1875,7 +1875,7 @@
                 이전
               </span>
               <div class="md-ellipsis">
-                14. Contextual Retrieval을 통한 검색 효율 개선
+                14. Contextual Retrieval과 리랭킹으로 검색 품질 개선
               </div>
             </div>
           </a>
